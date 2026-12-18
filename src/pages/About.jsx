@@ -2,12 +2,13 @@
  * About.jsx — who we are, what we cook, hours and location.
  * Hours, address and tagline come from the owner's saved settings (dashboard), not from code.
  */
+import { Flame, BadgeIndianRupee, Leaf } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 
 const VALUES = [
-  { icon: "🍳", title: "Cooked to order", desc: "Each dish is made when you order it, in small batches." },
-  { icon: "💰", title: "Simple prices",   desc: "We keep prices plain, so you know what you will pay." },
-  { icon: "🌿", title: "Mostly vegetarian", desc: "Most of our menu is vegetarian. Ask us about any dish." },
+  { Icon: Flame,            title: "Cooked to order",   desc: "Each dish is made when you order it, in small batches." },
+  { Icon: BadgeIndianRupee, title: "Simple prices",     desc: "We keep prices plain, so you know what you will pay." },
+  { Icon: Leaf,             title: "Mostly vegetarian", desc: "Most of our menu is vegetarian. Ask us about any dish." },
 ];
 
 export default function About({ setView }) {
@@ -29,13 +30,16 @@ export default function About({ setView }) {
 
         <section className="value-grid" aria-labelledby="values-title">
           <h2 id="values-title" className="sr-only">What we value</h2>
-          {VALUES.map(v => (
-            <article className="value-card" key={v.title}>
-              <span className="value-icon" aria-hidden="true">{v.icon}</span>
-              <h3>{v.title}</h3>
-              <p>{v.desc}</p>
-            </article>
-          ))}
+          {VALUES.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <article className="value-card" key={item.title}>
+                <span className="value-icon" aria-hidden="true"><Icon size={24} /></span>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </article>
+            );
+          })}
         </section>
 
         <section className="visit-grid" aria-labelledby="visit-title">

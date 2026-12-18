@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { UtensilsCrossed, CalendarCheck } from "lucide-react";
 
 const LINKS = [
   ["home", "Home"],
@@ -25,7 +26,8 @@ export function Navbar({ view, setView }) {
     <header className={`site-header${scrolled ? " scrolled" : ""}`}>
       <nav className="container nav" aria-label="Main">
         <button className="brand" onClick={() => setView("home")} aria-label="Food Menu home">
-          FOOD MENU
+          <UtensilsCrossed size={20} strokeWidth={2.3} className="brand-icon" aria-hidden="true" />
+          <span>FOOD MENU</span>
         </button>
 
         <div className="nav-links">
@@ -42,7 +44,8 @@ export function Navbar({ view, setView }) {
         </div>
 
         <button className="nav-cta" onClick={() => setView("contact")}>
-          Book a Table
+          <CalendarCheck size={16} aria-hidden="true" />
+          <span>Book a Table</span>
         </button>
       </nav>
     </header>

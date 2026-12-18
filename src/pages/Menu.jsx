@@ -2,6 +2,7 @@
  * Menu.jsx — full menu page: search, category filter, result count, loading and error states.
  */
 import { useMemo, useState } from "react";
+import { Search, Printer, UtensilsCrossed } from "lucide-react";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { categories, catEmoji } from "../constants.js";
@@ -45,6 +46,7 @@ export default function MenuPage() {
         )}
 
         <div className="search-bar-wrap">
+          <Search size={18} className="search-icon" aria-hidden="true" />
           <label htmlFor="menu-search" className="sr-only">Search dishes</label>
           <input
             id="menu-search"
@@ -68,7 +70,10 @@ export default function MenuPage() {
             <span className="veg-mark is-veg" aria-hidden="true" style={{ marginRight: 8, verticalAlign: "middle" }} />
             Vegetarian only
           </button>
-          <button className="btn-ghost small" onClick={() => window.print()}>Print or save as PDF</button>
+          <button className="btn-ghost small" onClick={() => window.print()}>
+            <Printer size={15} aria-hidden="true" />
+            <span>Print or save as PDF</span>
+          </button>
         </div>
 
         <div className="category-tabs" role="group" aria-label="Filter by category">
@@ -98,7 +103,7 @@ export default function MenuPage() {
 
         {!loading && !error && filtered.length === 0 && (
           <div className="empty-state">
-            <p style={{ fontSize: "3rem" }}>🍽️</p>
+            <p style={{ marginBottom: "8px", opacity: 0.7 }}><UtensilsCrossed size={40} aria-hidden="true" /></p>
             <h3>No dishes found</h3>
             <p>Try a different search term or category.</p>
             <button className="btn-ghost" style={{ marginTop: "20px" }} onClick={() => { setSearch(""); setCategory("all"); }}>

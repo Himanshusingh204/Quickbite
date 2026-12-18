@@ -3,6 +3,7 @@
  * Sections: hero, why-us strip, popular dishes (category filter), about strip.
  */
 import { useMemo, useState } from "react";
+import { Flame, Zap, Leaf, BadgeIndianRupee, ArrowRight, CalendarCheck, Sparkles } from "lucide-react";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { DishTags } from "../components/DishTags.jsx";
 import { OpenBadge } from "../components/OpenBadge.jsx";
@@ -10,10 +11,10 @@ import { useApp } from "../store/AppStore.jsx";
 import { categories, catEmoji, placeholderFor } from "../constants.js";
 
 const WHY_ITEMS = [
-  { icon: "🍳", title: "Made to Order",  desc: "Cooked when you order, not kept warm." },
-  { icon: "⚡", title: "Quick Service",  desc: "Ask the team for a rough wait time at the counter." },
-  { icon: "🌿", title: "Fresh Ingredients", desc: "Vegetables and dairy bought fresh, most days." },
-  { icon: "💰", title: "Fair Prices",    desc: "Good food at prices students and families can afford." },
+  { Icon: Flame,            title: "Made to Order",     desc: "Cooked when you order, not kept warm." },
+  { Icon: Zap,              title: "Quick Service",     desc: "Ask the team for a rough wait time at the counter." },
+  { Icon: Leaf,             title: "Fresh Ingredients", desc: "Vegetables and dairy bought fresh, most days." },
+  { Icon: BadgeIndianRupee, title: "Fair Prices",       desc: "Good food at prices students and families can afford." },
 ];
 
 export default function Home({ setView }) {
@@ -48,8 +49,14 @@ export default function Home({ setView }) {
             <h1>Good Food,<br /><span>Served Hot.</span></h1>
             <p>Snacks, main course, Chinese, South Indian, desserts and drinks. Come in, or call to reserve a table.</p>
             <div className="hero-actions">
-              <button className="btn-red" onClick={() => setView("menu")}>View Full Menu</button>
-              <button className="btn-ghost" onClick={() => setView("contact")}>Reserve a Table</button>
+              <button className="btn-red" onClick={() => setView("menu")}>
+                <span>View Full Menu</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              <button className="btn-ghost" onClick={() => setView("contact")}>
+                <CalendarCheck size={18} aria-hidden="true" />
+                <span>Reserve a Table</span>
+              </button>
             </div>
           </div>
         </div>
@@ -66,7 +73,7 @@ export default function Home({ setView }) {
                 onError={e => { e.currentTarget.src = "/placeholders/dish-default.svg"; }}
               />
               <div>
-                <span className="eyebrow">Today's special</span>
+                <span className="eyebrow"><Sparkles size={14} aria-hidden="true" /> Today&apos;s special</span>
                 <h2 id="special-title" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.6rem)", marginBottom: "12px" }}>
                   <a href={`#dish/${special.id}`}>{special.name}</a>
                 </h2>
@@ -82,12 +89,15 @@ export default function Home({ setView }) {
       {/* ── WHY US ── */}
       <section className="why-strip">
         <div className="container why-grid">
-          {WHY_ITEMS.map(({ icon, title, desc }) => (
-            <div className="why-item" key={title}>
-              <span className="why-icon">{icon}</span>
-              <div><h3>{title}</h3><p>{desc}</p></div>
-            </div>
-          ))}
+          {WHY_ITEMS.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <div className="why-item" key={item.title}>
+                <span className="why-icon" aria-hidden="true"><Icon size={22} /></span>
+                <div><h3>{item.title}</h3><p>{item.desc}</p></div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
