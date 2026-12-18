@@ -3,7 +3,7 @@
  * Shared constants used across pages and components.
  */
 
-/** All available menu categories, ordered for display */
+/** Menu categories, in display order. "all" is a UI-only filter. */
 export const categories = [
   "all",
   "fast-food",
@@ -15,7 +15,7 @@ export const categories = [
   "drinks",
 ];
 
-/** Emoji icon for each category — used in tabs and filters */
+/** Emoji icon for each category, used in tabs and filters */
 export const catEmoji = {
   "all":          "🍽️",
   "fast-food":    "🍔",
@@ -27,11 +27,22 @@ export const catEmoji = {
   "drinks":       "🥤",
 };
 
-/** Restaurant contact information (single source of truth) */
+/**
+ * Restaurant details that live in code.
+ * Hours and address are edited in the dashboard (site settings), not here.
+ * The phone number is masked on purpose (open-source repo).
+ * The real number is read from VITE_PHONE_TEL in .env.local on the owner's machine.
+ */
 export const RESTAURANT_INFO = {
-  phone:    "+91 1234567890",
-  tel:      "tel:+911234567890",
-  address:  "Sardarpura, Jodhpur, Rajasthan",
-  mapsUrl:  "https://maps.google.com/?q=Sardarpura,+Jodhpur,+Rajasthan,+India",
-  hours:    "Daily · 10:00 AM – 11:00 PM",
+  name:  "Food Menu",
+  phone: "+91 *** *** 7890",
+  tel:   import.meta.env?.VITE_PHONE_TEL || "",
 };
+
+/** Placeholder image used when a dish has no image or the image fails to load */
+export const PLACEHOLDER_IMAGE = "/placeholders/dish-default.svg";
+
+/** Category-specific placeholder image */
+export function placeholderFor(category) {
+  return `/placeholders/${category || "dish"}.svg`;
+}

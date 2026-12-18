@@ -1,100 +1,205 @@
 /**
- * Contact.jsx — Contact & reservation page
- * Features: clickable phone, clickable Google Maps link, embedded map, contact form
+ * Contact.jsx — location, hours, phone, map, and two forms:
+ *  - Message (contact form)
+ *  - Table reservation request
+ * Both forms send their details to the owner by email (via the backend).
  */
 import { useState } from "react";
 import { RESTAURANT_INFO } from "../constants.js";
+import { useApp } from "../store/AppStore.jsx";
+import { api } from "../lib/api.js";
+import { OpenBadge } from "../components/OpenBadge.jsx";
+
+const FORM_STATES = { idle: "idle", sending: "sending", sent: "sent", error: "error" };
+
+/** Posts an enquiry to the backend and returns { ok, error } */
+async function postForm(path, body) {
+  try {
+    await api(path, { method: "POST", body });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message || "Something went wrong. Please call us instead." };
+  }
+}
+
+/** Shared status message for both forms */
+function Status({ state, error, successText }) {
+  if (state === FORM_STATES.sent)  return <div className="notice notice-ok" role="status">{successText}</div>;
+  if (state === FORM_STATES.error) return <div className="notice notice-error" role="alert">{error}</div>;
+  return null;
+}
+
+function MessageForm() {
+  const [state, setState] = useState(FORM_STATES.idle);
+  const [error, setError] = useState("");
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    setState(FORM_STATES.sending);
+    const res = await postForm("/contact", data);
+    if (res.ok) { setState(FORM_STATES.sent); form.reset(); }
+    else { setError(res.error); setState(FORM_STATES.error); }
+  }
+
+  return (
+    <form className="contact-form" onSubmit={onSubmit}>
+      <h3 className="form-title">Send us a message</h3>
+
+      <div className="field">
+        <label htmlFor="msg-name">Your name</label>
+        <input id="msg-name" name="name" className="input" type="text" autoComplete="name" maxLength={80} required />
+      </div>
+      <div className="field">
+        <label htmlFor="msg-phone">Phone number</label>
+        <input id="msg-phone" name="phone" className="input" type="tel" autoComplete="tel" maxLength={20} required />
+      </div>
+      <div className="field">
+        <label htmlFor="msg-text">Message</label>
+        <textarea id="msg-text" name="message" className="input" rows="5" maxLength={1000} required />
+      </div>
+      {/* Honeypot: hidden from people, filled in by bots */}
+      <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
+
+      <Status state={state} error={error} successText="Thanks, your message was sent. We will get back to you." />
+      <button className="btn-red submit" type="submit" disabled={state === FORM_STATES.sending}>
+        {state === FORM_STATES.sending ? "Sending…" : "Send message"}
+      </button>
+    </form>
+  );
+}
+
+function ReservationForm() {
+  const [state, setState] = useState(FORM_STATES.idle);
+  const [error, setError] = useState("");
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    setState(FORM_STATES.sending);
+    const res = await postForm("/reservations", data);
+    if (res.ok) { setState(FORM_STATES.sent); form.reset(); }
+    else { setError(res.error); setState(FORM_STATES.error); }
+  }
+
+  return (
+    <form className="contact-form" onSubmit={onSubmit}>
+      <h3 className="form-title">Request a table</h3>
+      <p className="form-note">This is a request, not a confirmed booking. We will call you to confirm.</p>
+
+      <div className="field">
+        <label htmlFor="res-name">Your name</label>
+        <input id="res-name" name="name" className="input" type="text" autoComplete="name" maxLength={80} required />
+      </div>
+      <div className="field">
+        <label htmlFor="res-phone">Phone number</label>
+        <input id="res-phone" name="phone" className="input" type="tel" autoComplete="tel" maxLength={20} required />
+      </div>
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="res-date">Date</label>
+          <input id="res-date" name="date" className="input" type="date" required />
+        </div>
+        <div className="field">
+          <label htmlFor="res-time">Time</label>
+          <input id="res-time" name="time" className="input" type="time" required />
+        </div>
+        <div className="field">
+          <label htmlFor="res-guests">Guests</label>
+          <input id="res-guests" name="guests" className="input" type="number" min="1" max="50" defaultValue="2" required />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="res-note">Note (optional)</label>
+        <textarea id="res-note" name="note" className="input" rows="3" maxLength={300} />
+      </div>
+      <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
+
+      <Status state={state} error={error} successText="Thanks, we received your request. We will call to confirm." />
+      <button className="btn-red submit" type="submit" disabled={state === FORM_STATES.sending}>
+        {state === FORM_STATES.sending ? "Sending…" : "Request table"}
+      </button>
+    </form>
+  );
+}
 
 export default function Contact() {
-  const [sent, setSent] = useState(false);
+  const { settings } = useApp();
+  // Hours and address come from the dashboard settings; phone stays in env
+  const info = {
+    ...RESTAURANT_INFO,
+    hours: settings.hours,
+    address: settings.address,
+    mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(settings.address)}`,
+  };
 
   return (
     <main className="page section">
       <div className="container">
         <div className="contact-grid">
 
-          {/* ── LEFT: Info + Map ── */}
           <div className="contact-info">
-            <span className="eyebrow">📞 Get in Touch</span>
-            <h2>Visit Us or Call Ahead</h2>
-            <p>Have a question about our menu or want to book a table? We're happy to help.</p>
+            <span className="eyebrow">Contact</span>
+            <h2>Visit us or call ahead</h2>
+            <p>Questions about the menu, or want to book a table? Send a message or call during opening hours.</p>
 
-            {/* Clickable phone number */}
             <div className="contact-detail">
-              <h4>📞 Phone</h4>
-              <a href={RESTAURANT_INFO.tel} style={{ color: "var(--text)", fontSize: "1.2rem", fontWeight: "600", textDecoration: "none" }}>
-                {RESTAURANT_INFO.phone}
+              <h4>Phone</h4>
+              {info.tel
+                ? <a className="contact-link" href={info.tel}>{info.phone}</a>
+                : <p>{info.phone}</p>}
+            </div>
+
+            <div className="contact-detail">
+              <h4>Location</h4>
+              <a className="contact-link" href={info.mapsUrl} target="_blank" rel="noopener noreferrer">
+                {info.address} <span aria-hidden="true">↗</span>
               </a>
             </div>
 
-            {/* Clickable Google Maps address */}
             <div className="contact-detail">
-              <h4>📍 Location</h4>
-              <a
-                href={RESTAURANT_INFO.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--red)", fontWeight: "600", textDecoration: "underline", display: "flex", alignItems: "center", gap: "6px" }}
-              >
-                {RESTAURANT_INFO.address}
-                <span style={{ fontSize: "0.8rem" }}>↗</span>
-              </a>
-              <p style={{ marginTop: "4px", fontSize: "0.875rem" }}>Tap to open in Google Maps</p>
+              <h4>Hours</h4>
+              <p>{info.hours}</p>
+              <div style={{ marginTop: "10px" }}><OpenBadge /></div>
             </div>
 
-            {/* Opening hours */}
-            <div className="contact-detail">
-              <h4>🕙 Hours</h4>
-              <p style={{ color: "var(--text)" }}>{RESTAURANT_INFO.hours}</p>
-            </div>
+            {settings.whatsapp && (
+              <div className="contact-detail">
+                <h4>WhatsApp</h4>
+                <a className="contact-link" href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hello, I would like to ask about the menu.")}`} target="_blank" rel="noopener noreferrer">
+                  Chat on WhatsApp <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            )}
 
-            {/* Embedded Google Map iframe */}
-            <div style={{ marginTop: "24px", borderRadius: "12px", overflow: "hidden", border: "1px solid var(--border)", height: "220px" }}>
+            {settings.review_url && (
+              <div className="contact-detail">
+                <h4>Reviews</h4>
+                <a className="contact-link" href={settings.review_url} target="_blank" rel="noopener noreferrer">
+                  Leave a review <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            )}
+
+            <div className="map-frame">
               <iframe
-                title="Restaurant location on Google Maps"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3578.6!2d73.0243!3d26.2789!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39418c5cc3c3b40d%3A0xae46527fe2f2e5b8!2sSardarpura%2C%20Jodhpur%2C%20Rajasthan!5e0!3m2!1sen!2sin!4v1"
+                title="Map of the restaurant location in Sardarpura, Jodhpur"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(info.address)}&output=embed`}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
-                allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
           </div>
 
-          {/* ── RIGHT: Contact Form ── */}
-          <form className="contact-form" onSubmit={e => { e.preventDefault(); setSent(true); }}>
-            <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: "1.5rem", marginBottom: "24px", color: "var(--text)" }}>
-              Send Us a Message
-            </h3>
-
-            <div className="field">
-              <label>Your Name</label>
-              <input className="input" type="text" placeholder="Ramesh Kumar" required />
-            </div>
-            <div className="field">
-              <label>Phone Number</label>
-              <input className="input" type="tel" placeholder="+91 9876543210" required />
-            </div>
-            <div className="field">
-              <label>Message</label>
-              <textarea className="input" rows="5" placeholder="I'd like to book a table for 4 this Sunday…" required />
-            </div>
-
-            {sent
-              ? (
-                <div style={{ background: "rgba(76,175,80,0.1)", border: "1px solid rgba(76,175,80,0.3)", borderRadius: "10px", padding: "16px", textAlign: "center", color: "#4caf50", fontWeight: "600" }}>
-                  ✓ Message sent! We'll call you shortly.
-                </div>
-              )
-              : (
-                <button className="btn-red" type="submit" style={{ width: "100%", padding: "14px", fontSize: "1rem" }}>
-                  Send Message
-                </button>
-              )
-            }
-          </form>
+          <div className="contact-forms">
+            <ReservationForm />
+            <MessageForm />
+          </div>
 
         </div>
       </div>

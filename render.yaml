@@ -1,0 +1,34 @@
+# Render blueprint for the API. Connect the repo in Render: New > Blueprint.
+services:
+  - type: web
+    name: food-menu-api
+    runtime: node
+    plan: starter            # free plans have no persistent disk
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    disk:
+      name: menu-data
+      mountPath: /var/data   # keeps the SQLite menu and enquiry log between deploys
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/menu.sqlite
+      - key: LOG_PATH
+        value: /var/data/messages.log
+      - key: FRONTEND_URL
+        sync: false          # set to your website address
+      - key: ADMIN_PASSWORD_HASH
+        sync: false          # npm run hash-password -- "..."
+      - key: OWNER_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false

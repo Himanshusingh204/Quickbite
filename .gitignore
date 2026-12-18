@@ -18,6 +18,9 @@ build/
 .DS_Store
 Thumbs.db
 
-# Database file (optional: keep if you want to push default data, 
-# but usually excluded if it changes frequently)
-# db.json
+# Runtime data: enquiry log and temporary write files
+data/
+*.tmp
+
+# Database file. db.json is the menu seed and is tracked on purpose.
+# Local edits made through the admin should not be committed by accident.

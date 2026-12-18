@@ -1,20 +1,31 @@
 import js from "@eslint/js";
+import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
+  { ignores: ["dist/**", "node_modules/**", "public/**"] },
   js.configs.recommended,
   {
+    files: ["src/**/*.{js,jsx}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: {
-        document: "readonly",
-        window: "readonly",
-        localStorage: "readonly"
-      }
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    plugins: { "react-hooks": reactHooks },
     rules: {
-      "no-unused-vars": "warn",
-      "no-undef": "error"
-    }
-  }
+      ...reactHooks.configs.recommended.rules,
+      "no-unused-vars": ["warn", { varsIgnorePattern: "^[A-Z_]" }],
+    },
+  },
+  {
+    files: ["server.js", "eslint.config.js", "vite.config.js", "scripts/**/*.mjs", "lib/**/*.mjs", "tests/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: globals.node,
+    },
+    rules: { "no-unused-vars": ["warn", { argsIgnorePattern: "^(req|res|next|err)$" }] },
+  },
 ];

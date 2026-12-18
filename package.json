@@ -1,21 +1,47 @@
 {
-  "name": "crave-corner-fast-food-demo",
-  "version": "1.0.0",
+  "name": "food-menu",
+  "version": "1.1.0",
+  "description": "Restaurant menu website with a small Express API. Open source.",
+  "license": "MIT",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "start:backend": "node server.js"
+    "start:backend": "node server.js",
+    "lint": "eslint .",
+    "hash-password": "node scripts/hash-password.mjs",
+    "test": "node --test",
+    "test:e2e": "node tests/e2e.mjs",
+    "backup": "node scripts/backup-db.mjs",
+    "sitemap": "node scripts/make-sitemap.mjs",
+    "test:ui": "vitest run tests/ui",
+    "test:a11y": "node tests/a11y.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.3.0",
+    "nodemailer": "^10.6.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "vite": "^7.1.12"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "axe-core": "^4.14.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.5.0",
+    "lighthouse": "^13.6.0",
+    "playwright-core": "^1.65.1",
+    "vitest": "^5.1.1"
   }
 }

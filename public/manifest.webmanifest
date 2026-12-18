@@ -1,0 +1,15 @@
+{
+  "name": "Food Menu, Sardarpura",
+  "short_name": "Food Menu",
+  "description": "Menu, opening hours and table requests for Food Menu, Sardarpura, Jodhpur.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D0D0D",
+  "theme_color": "#FF2D2D",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

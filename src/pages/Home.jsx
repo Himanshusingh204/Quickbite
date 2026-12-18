@@ -1,46 +1,37 @@
 /**
- * Home.jsx — Landing page
- * Sections: Hero, Why Us, Featured Dishes (with category filter), About Strip, Testimonials
+ * Home.jsx — landing page.
+ * Sections: hero, why-us strip, popular dishes (category filter), about strip.
  */
-import { useEffect, useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MenuCard } from "../components/MenuCard.jsx";
+import { DishTags } from "../components/DishTags.jsx";
+import { OpenBadge } from "../components/OpenBadge.jsx";
 import { useApp } from "../store/AppStore.jsx";
-import { categories, catEmoji } from "../constants.js";
+import { categories, catEmoji, placeholderFor } from "../constants.js";
 
-// Testimonials data — update these with real customer quotes
-const TESTIMONIALS = [
-  { quote: "The Dal Makhani here is absolutely outstanding. Best I've had in Jodhpur!", name: "Priya S.", stars: "★★★★★" },
-  { quote: "Veg momos and cold coffee combo is unbeatable. The service is super fast.", name: "Rahul M.", stars: "★★★★★" },
-  { quote: "Great value for money. The paneer dishes are authentic and delicious.", name: "Anjali R.", stars: "★★★★☆" },
-];
-
-// Why-us feature items
 const WHY_ITEMS = [
-  { icon: "🍳", title: "Made Fresh Daily",     desc: "Every dish prepared fresh, no shortcuts." },
-  { icon: "⚡", title: "Quick Service",         desc: "From kitchen to table in under 15 minutes." },
-  { icon: "🌿", title: "Local Ingredients",     desc: "Sourced fresh from Jodhpur markets every morning." },
-  { icon: "💰", title: "Great Value",           desc: "Premium taste at prices that make sense." },
+  { icon: "🍳", title: "Made to Order",  desc: "Cooked when you order, not kept warm." },
+  { icon: "⚡", title: "Quick Service",  desc: "Ask the team for a rough wait time at the counter." },
+  { icon: "🌿", title: "Fresh Ingredients", desc: "Vegetables and dairy bought fresh, most days." },
+  { icon: "💰", title: "Fair Prices",    desc: "Good food at prices students and families can afford." },
 ];
 
 export default function Home({ setView }) {
-  const { menu } = useApp();
-  const popular     = useMemo(() => menu.filter(i => i.popular), [menu]);
+  const { menu, settings, loading, error, retry } = useApp();
   const [homeCat, setHomeCat] = useState("all");
 
-  // Dishes shown on the home page — popular items filtered by selected category
-  const homeFiltered = useMemo(() => {
-    if (homeCat === "all") return popular.slice(0, 6);
-    return menu.filter(i => i.category === homeCat && i.popular).slice(0, 6);
-  }, [homeCat, popular, menu]);
+  // Today's special: the dish the owner picked in the dashboard, if it is on the menu today
+  const special = useMemo(
+    () => menu.find(i => i.id === settings.special && i.available !== false) || null,
+    [menu, settings.special]
+  );
 
-  // Add/remove "scrolled" class on navbar as user scrolls down
-  useEffect(() => {
-    const header = document.querySelector(".site-header");
-    if (!header) return;
-    const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 60);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  // Popular dishes, optionally filtered by category, capped at six
+  const featured = useMemo(() => {
+    const popular = menu.filter(i => i.popular && i.available !== false);
+    const list = homeCat === "all" ? popular : popular.filter(i => i.category === homeCat);
+    return list.slice(0, 6);
+  }, [homeCat, menu]);
 
   return (
     <main>
@@ -48,55 +39,76 @@ export default function Home({ setView }) {
       {/* ── HERO ── */}
       <section className="hero">
         <div className="hero-bg" />
-        <div className="hero-bg-img" />
+        <div className="hero-bg-img" role="img" aria-label="Restaurant hero image (placeholder)" />
         <div className="hero-glow" />
         <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <div className="hero-content">
-            <span className="eyebrow">🔥 Fresh · Fast · Delicious</span>
-            <h1>Taste That<br /><span>Hits Different.</span></h1>
-            <p>Explore our complete menu — from sizzling street snacks to rich main courses. Dine in or call us for a table.</p>
+            <span className="eyebrow">Food Menu · Sardarpura, Jodhpur</span>
+            <div style={{ marginBottom: "20px" }}><OpenBadge /></div>
+            <h1>Good Food,<br /><span>Served Hot.</span></h1>
+            <p>Snacks, main course, Chinese, South Indian, desserts and drinks. Come in, or call to reserve a table.</p>
             <div className="hero-actions">
-              <button className="btn-red"   onClick={() => setView("menu")}>Explore Full Menu</button>
+              <button className="btn-red" onClick={() => setView("menu")}>View Full Menu</button>
               <button className="btn-ghost" onClick={() => setView("contact")}>Reserve a Table</button>
-            </div>
-            <div className="hero-stats">
-              <div className="stat"><b>30+</b><span>Menu Items</span></div>
-              <div className="stat"><b>4.8★</b><span>Avg Rating</span></div>
-              <div className="stat"><b>10+</b><span>Years Serving</span></div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── WHY US STRIP ── */}
+      {/* ── TODAY'S SPECIAL (only when the owner picks one) ── */}
+      {special && (
+        <section className="section" aria-labelledby="special-title">
+          <div className="container">
+            <div className="special-card">
+              <img
+                src={special.image || placeholderFor(special.category)}
+                alt=""
+                onError={e => { e.currentTarget.src = "/placeholders/dish-default.svg"; }}
+              />
+              <div>
+                <span className="eyebrow">Today's special</span>
+                <h2 id="special-title" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.6rem)", marginBottom: "12px" }}>
+                  <a href={`#dish/${special.id}`}>{special.name}</a>
+                </h2>
+                <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>{special.description}</p>
+                <p style={{ margin: "16px 0", fontWeight: 800, color: "var(--red)", fontSize: "1.3rem" }}>₹{special.price}</p>
+                <DishTags item={special} />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── WHY US ── */}
       <section className="why-strip">
         <div className="container why-grid">
           {WHY_ITEMS.map(({ icon, title, desc }) => (
             <div className="why-item" key={title}>
               <span className="why-icon">{icon}</span>
-              <div><h4>{title}</h4><p>{desc}</p></div>
+              <div><h3>{title}</h3><p>{desc}</p></div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── FEATURED DISHES (with home-page filter) ── */}
+      {/* ── POPULAR DISHES ── */}
       <section className="section">
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="eyebrow">🌟 Customer Picks</span>
-              <h2>What's Popular Today</h2>
-              <p>Dishes our guests keep coming back for.</p>
+              <span className="eyebrow">Popular Dishes</span>
+              <h2>Most Ordered</h2>
+              <p>A few dishes people ask for most often.</p>
             </div>
             <button className="btn-ghost" onClick={() => setView("menu")}>See All →</button>
           </div>
 
-          <div className="category-tabs" style={{ marginBottom: "32px" }}>
+          <div className="category-tabs" style={{ marginBottom: "32px" }} role="group" aria-label="Filter popular dishes">
             {categories.slice(0, 5).map(cat => (
               <button
                 key={cat}
                 className={homeCat === cat ? "selected" : ""}
+                aria-pressed={homeCat === cat}
                 onClick={() => setHomeCat(cat)}
               >
                 {catEmoji[cat]} {cat}
@@ -104,56 +116,42 @@ export default function Home({ setView }) {
             ))}
           </div>
 
-          {homeFiltered.length > 0
-            ? <div className="card-grid">{homeFiltered.map(item => <MenuCard key={item.id} item={item} />)}</div>
-            : (
-              <div style={{ textAlign: "center", padding: "60px", color: "var(--muted)" }}>
-                <p>No popular items in this category yet.</p>
-                <button className="btn-ghost" style={{ marginTop: "16px" }} onClick={() => setHomeCat("all")}>Show All</button>
-              </div>
-            )
-          }
+          {error && (
+            <div className="notice notice-error" role="alert">
+              <span>{error}</span>
+              <button className="btn-ghost" onClick={retry}>Try again</button>
+            </div>
+          )}
+
+          {loading && !error && <div className="card-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="menu-card skeleton" />)}</div>}
+
+          {!loading && !error && (
+            featured.length > 0
+              ? <div className="card-grid">{featured.map(item => <MenuCard key={item.id} item={item} />)}</div>
+              : (
+                <div className="empty-state">
+                  <p>No popular dishes in this category yet.</p>
+                  <button className="btn-ghost" style={{ marginTop: "16px" }} onClick={() => setHomeCat("all")}>Show all</button>
+                </div>
+              )
+          )}
         </div>
       </section>
 
-      {/* ── ABOUT STRIP ── */}
+      {/* ── ABOUT ── */}
       <section className="about-strip section">
         <div className="container about-grid">
-          <img
-            src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1000&q=80"
-            alt="Our kitchen and team"
-          />
+          <img src="/placeholders/about.svg" alt="Restaurant photo (placeholder)" />
           <div className="about-text">
-            <span className="eyebrow">Our Story</span>
-            <h2>A Kitchen Built on Passion.</h2>
-            <p>For over a decade, we have been serving the Sardarpura neighbourhood with food that feels like home. Every recipe is made from scratch using fresh, locally sourced ingredients.</p>
+            <span className="eyebrow">About Us</span>
+            <h2>Our Kitchen</h2>
+            <p>A neighbourhood restaurant in Sardarpura. We cook the menu every day, in small batches, and we keep the prices simple.</p>
             <ul>
-              <li>Freshly sourced ingredients every morning</li>
-              <li>Traditional recipes with a modern twist</li>
-              <li>Fast service without compromising quality</li>
+              <li>Dishes made to order</li>
+              <li>Vegetarian menu</li>
+              <li>Dine in, or call ahead to reserve</li>
             </ul>
             <button className="btn-red" style={{ marginTop: "32px" }} onClick={() => setView("contact")}>Visit Us</button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── TESTIMONIALS ── */}
-      <section className="section" style={{ background: "var(--surface)" }}>
-        <div className="container">
-          <div className="section-header" style={{ justifyContent: "center", textAlign: "center" }}>
-            <div>
-              <span className="eyebrow">💬 Guest Reviews</span>
-              <h2>What People Are Saying</h2>
-            </div>
-          </div>
-          <div className="testimonial-grid">
-            {TESTIMONIALS.map((t, i) => (
-              <div className="testimonial-card" key={i}>
-                <p className="t-stars">{t.stars}</p>
-                <p className="t-quote">"{t.quote}"</p>
-                <p className="t-name">— {t.name}</p>
-              </div>
-            ))}
           </div>
         </div>
       </section>

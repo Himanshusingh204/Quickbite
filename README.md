@@ -1,61 +1,119 @@
-<<<<<<< HEAD
-# Food Menu - Premium Fast Food Showcase
+# Food Menu
 
-A high-end, full-stack fast food showcase application designed with a stunning modern "Food Tech" aesthetic.
+A restaurant menu website for a small restaurant in Sardarpura, Jodhpur. Customers browse the menu, search dishes, see opening hours and location, and send a reservation request or a message. Both go by email to the owner. There is no online ordering.
+
+Open source under the [MIT licence](LICENSE).
 
 ## Features
 
-- **Premium UI/UX:** Built with a vibrant dark theme, glassmorphism, custom typography (Syne & Inter), and sleek micro-animations.
-- **Fullstack Architecture:** 
-  - Frontend: React (Vite)
-  - Backend: Node.js / Express API with a local JSON database.
-- **Dynamic Menu:** Menu items are fetched from the backend API, allowing for easy updates.
-- **Advanced Filtering:** Live search and category filtering for the menu.
-- **Interactive Contact:** Clickable phone numbers, Google Maps integration, and an embedded map.
+- Menu with category filter, search, and "Sold out today" marking
+- Popular dishes on the home page
+- Contact page with a map, a tap-to-call link, and two forms: table reservation request and general message
+- Reservation and message details emailed to the owner (also logged locally, so nothing is lost)
+- Placeholder images for every dish until real photos are added
+- Admin editing of the menu through a password login with a session cookie
+- Vegetarian mark and spice level on every dish, with a "Vegetarian only" filter and a print or save-as-PDF button
+- Today's special on the home page (picked in the dashboard)
+- "Open now" / "Closed" badge from the opening and closing times (India time)
+- Optional WhatsApp chat button and review link on the contact page
+- Sold-out dishes come back automatically at opening time each day
+- Installable web app (add to home screen on Android or iPhone) that keeps the menu available offline after one visit
+- Owner back office in the dashboard: stock with low-stock alerts, expenses, daily sales, and profit reports by month
+- Download a full database backup from the dashboard
+- Change the admin password from the dashboard (needs the current password)
 
-## How to Run Locally
+## Tech stack
 
-You need two terminals open to run both the frontend and backend.
+- Frontend: React 19, Vite 7, plain CSS
+- Backend: Express 5, SQLite (built into Node 22.13+), Nodemailer for email
+- No database server required
 
-### 1. Start the Backend API
-The backend stores your menu persistently in `db.json`.
+## Quick start (local)
+
+You need Node.js 22.13 or newer.
+
 ```bash
-npm run start:backend
-# Or double click start-backend.bat on Windows
+npm install
+cp .env.example .env              # set ADMIN_PASSWORD_HASH (npm run hash-password) and SMTP if you have it
+npm run start:backend             # API on http://localhost:3001
+npm run dev                       # website on http://localhost:5173
 ```
-The backend will run on `http://localhost:3001`
 
-### 2. Start the Frontend Application
-The frontend runs on Vite and communicates with the backend API.
-```bash
-npm run dev
-# Or double click start.bat on Windows
+On Windows you can also double-click `start-backend.bat` and `start.bat`.
+
+The frontend reads `VITE_API_URL`. If you leave it empty, it uses `http://localhost:3001/api`.
+
+## Configuration
+
+All settings are in `.env.example`, with a comment on each. Key points:
+
+| Variable | Purpose |
+|---|---|
+| `ADMIN_PASSWORD_HASH` | Admin login. Create with `npm run hash-password -- "your-password"`. Without it, admin is disabled. |
+| `FRONTEND_URL` | Comma-separated list of website addresses allowed to call the API. |
+| `OWNER_EMAIL`, `SMTP_*` | Where reservation and contact emails go. If SMTP is not set, enquiries are only logged to `data/messages.log`. |
+| `VITE_API_URL` | Backend address used by the website build. |
+| `VITE_PHONE_TEL` | The real phone number for the tap-to-call link. The number shown on the page is masked. |
+
+Never commit `.env` or `.env.local`.
+
+## Editing the menu
+
+Menu data is stored in SQLite (`data/menu.sqlite`). On first start, dishes are imported once from `db.json`. Use the admin API (or the admin screen, when built) to change dishes. Each dish looks like this:
+
+```json
+{
+  "id": "paneer-tikka",
+  "name": "Classic Paneer Tikka",
+  "category": "snacks",
+  "price": 320,
+  "description": "Paneer cubes marinated in yogurt and spices, grilled in the tandoor.",
+  "image": "/placeholders/snacks.svg",
+  "popular": true,
+  "available": true
+}
 ```
-The frontend will run on `http://localhost:5173`
 
-## Deployment to Production
+Allowed categories: `fast-food`, `snacks`, `main-course`, `chinese`, `south-indian`, `desserts`, `drinks`.
 
-To deploy this application for the client, you will need to host the frontend and backend separately.
+To add real photos, put the file in `public/` (for example `public/photos/paneer-tikka.jpg`) and set `image` to `/photos/paneer-tikka.jpg`. Image URLs must be `https://` or a `/placeholders/…` path.
 
-### Frontend Deployment (e.g., Vercel, Netlify)
-1. Change the `API_URL` in `src/store/AppStore.jsx` from `http://localhost:3001/api` to your deployed backend URL.
-2. Build the project:
-   ```bash
-   npm run build
-   ```
-3. Deploy the `dist` folder to your static hosting provider.
+## API
 
-### Backend Deployment (e.g., Render, Railway, Heroku)
-1. Deploy the root directory to your Node.js hosting provider.
-2. Ensure the hosting provider allows writing to the local filesystem (for `db.json`) if you intend to update the menu via API, or transition to a real database (like MongoDB) for robust production use.
-3. The server runs on the port specified by the `PORT` environment variable (default 3001).
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/menu` | No | List dishes. Optional: `category`, `q`, `popular=1`, `available=1` |
+| GET | `/api/menu/:id` | No | One dish |
+| PATCH | `/api/menu/:id/availability` | Admin login | Mark sold out or back in stock |
+| POST | `/api/menu` | Admin login | Create or update a dish |
+| DELETE | `/api/menu/:id` | Admin login | Delete a dish |
+| POST | `/api/auth/login` | No (rate-limited) | Admin login |
+| POST | `/api/contact` | No (rate-limited) | Send a message to the owner |
+| POST | `/api/reservations` | No (rate-limited) | Send a reservation request to the owner |
+| GET | `/api/health` | No | Health check |
 
-## Technologies Used
-- React 18
-- Vite
-- Express.js
-- Vanilla CSS
-- Context API
-=======
-# restaurant-menu
->>>>>>> 3ed8606940f05ee89724832430eb5bda5bd69aef
+Admin uses `POST /api/auth/login` with `{"password"}`, which sets an HTTP-only session cookie. See `docs/SECURITY.md`.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the website in development mode |
+| `npm run start:backend` | Start the API |
+| `npm run build` | Build the website into `dist/` |
+| `npm run preview` | Serve the built website locally |
+| `npm run lint` | Check the code with ESLint |
+
+## Deployment
+
+The website and the API are deployed separately.
+
+1. **API** (for example Render): deploy this repository, set the environment variables from `.env.example`, and set `DATABASE_PATH` to a persistent disk path. Health check: `/api/health`.
+2. **Website** (for example Netlify or Vercel): set `VITE_API_URL` to the API's public address, run `npm run build`, and publish the `dist/` folder.
+3. Set `FRONTEND_URL` on the API to the website's public address.
+
+A custom domain is not required. Hosting providers give free addresses.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep changes small, run `npm run lint` and `npm run build` before opening a pull request, and do not commit real phone numbers, email addresses, or tokens.

@@ -1,63 +1,82 @@
 /**
- * Menu.jsx — Full menu browsing page
- * Features: live text search + category filter tabs with results count
+ * Menu.jsx — full menu page: search, category filter, result count, loading and error states.
  */
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { categories, catEmoji } from "../constants.js";
 
 export default function MenuPage() {
-  const { menu } = useApp();
+  const { menu, loading, error, retry } = useApp();
   const [category, setCategory] = useState("all");
   const [search, setSearch]     = useState("");
+  const [vegOnly, setVegOnly]   = useState(false);
 
-  // Filter by category AND search query simultaneously
   const filtered = useMemo(() => {
     let result = category === "all" ? menu : menu.filter(i => i.category === category);
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (vegOnly) result = result.filter(i => i.veg !== false);
+    const q = search.trim().toLowerCase();
+    if (q) {
       result = result.filter(i =>
         i.name.toLowerCase().includes(q) ||
         i.description.toLowerCase().includes(q)
       );
     }
     return result;
-  }, [category, menu, search]);
+  }, [category, menu, search, vegOnly]);
 
   return (
     <main className="page section">
       <div className="container">
 
-        {/* Page heading */}
         <div className="section-header">
           <div>
-            <span className="eyebrow">🍽️ Full Menu</span>
+            <span className="eyebrow">Full Menu</span>
             <h2>Everything We Serve</h2>
-            <p>Browse {menu.length} dishes across all categories.</p>
+            <p>{loading ? "Loading dishes…" : `${menu.length} dishes across all categories.`}</p>
           </div>
         </div>
 
-        {/* Live search input */}
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <span>{error}</span>
+            <button className="btn-ghost" onClick={retry}>Try again</button>
+          </div>
+        )}
+
         <div className="search-bar-wrap">
+          <label htmlFor="menu-search" className="sr-only">Search dishes</label>
           <input
+            id="menu-search"
             className="search-bar"
-            type="text"
-            placeholder="🔍  Search dishes, e.g. 'paneer', 'biryani', 'burger'…"
+            type="search"
+            placeholder="Search dishes, e.g. paneer, dosa, burger"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
-            <button className="search-clear" onClick={() => setSearch("")}>✕</button>
+            <button className="search-clear" onClick={() => setSearch("")} aria-label="Clear search">✕</button>
           )}
         </div>
 
-        {/* Category filter tabs */}
-        <div className="category-tabs">
+        <div className="filter-row">
+          <button
+            className="btn-ghost small"
+            aria-pressed={vegOnly}
+            onClick={() => setVegOnly(v => !v)}
+          >
+            <span className="veg-mark is-veg" aria-hidden="true" style={{ marginRight: 8, verticalAlign: "middle" }} />
+            Vegetarian only
+          </button>
+          <button className="btn-ghost small" onClick={() => window.print()}>Print or save as PDF</button>
+        </div>
+
+        <div className="category-tabs" role="group" aria-label="Filter by category">
           {categories.map(cat => (
             <button
               key={cat}
               className={category === cat ? "selected" : ""}
+              aria-pressed={category === cat}
               onClick={() => setCategory(cat)}
             >
               {catEmoji[cat]} {cat}
@@ -65,30 +84,28 @@ export default function MenuPage() {
           ))}
         </div>
 
-        {/* Results counter */}
-        <p style={{ marginBottom: "24px", fontSize: "0.875rem", color: "var(--muted)" }}>
-          Showing <strong style={{ color: "var(--text)" }}>{filtered.length}</strong> dishes
-          {search && ` for "${search}"`}
-        </p>
+        {!loading && (
+          <p className="result-count">
+            Showing <strong>{filtered.length}</strong> dishes{search.trim() && ` for "${search.trim()}"`}
+          </p>
+        )}
 
-        {/* Dishes grid or empty state */}
-        {filtered.length > 0
-          ? <div className="card-grid">{filtered.map(item => <MenuCard key={item.id} item={item} />)}</div>
-          : (
-            <div style={{ textAlign: "center", padding: "80px 0", color: "var(--muted)" }}>
-              <p style={{ fontSize: "3rem" }}>🍽️</p>
-              <h3 style={{ color: "var(--text)", marginTop: "16px" }}>No dishes found</h3>
-              <p>Try a different search term or category.</p>
-              <button
-                className="btn-ghost"
-                style={{ marginTop: "20px" }}
-                onClick={() => { setSearch(""); setCategory("all"); }}
-              >
-                Clear Filters
-              </button>
-            </div>
-          )
-        }
+        {loading && <div className="card-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="menu-card skeleton" />)}</div>}
+
+        {!loading && filtered.length > 0 && (
+          <div className="card-grid">{filtered.map(item => <MenuCard key={item.id} item={item} />)}</div>
+        )}
+
+        {!loading && !error && filtered.length === 0 && (
+          <div className="empty-state">
+            <p style={{ fontSize: "3rem" }}>🍽️</p>
+            <h3>No dishes found</h3>
+            <p>Try a different search term or category.</p>
+            <button className="btn-ghost" style={{ marginTop: "20px" }} onClick={() => { setSearch(""); setCategory("all"); }}>
+              Clear filters
+            </button>
+          </div>
+        )}
 
       </div>
     </main>
