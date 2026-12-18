@@ -1,10 +1,8 @@
 /**
- * Contact.jsx — location, hours, phone, map, and two forms:
- *  - Message (contact form)
- *  - Table reservation request
- * Both forms send their details to the owner by email (via the backend).
+ * Contact.jsx — page hero, location/hours/phone cards, map, and reservation + message forms.
  */
 import { useState } from "react";
+import { Phone, MapPin, Clock, MessageSquare, Star, CalendarCheck, Send } from "lucide-react";
 import { RESTAURANT_INFO } from "../constants.js";
 import { useApp } from "../store/AppStore.jsx";
 import { api } from "../lib/api.js";
@@ -12,7 +10,6 @@ import { OpenBadge } from "../components/OpenBadge.jsx";
 
 const FORM_STATES = { idle: "idle", sending: "sending", sent: "sent", error: "error" };
 
-/** Posts an enquiry to the backend and returns { ok, error } */
 async function postForm(path, body) {
   try {
     await api(path, { method: "POST", body });
@@ -22,7 +19,6 @@ async function postForm(path, body) {
   }
 }
 
-/** Shared status message for both forms */
 function Status({ state, error, successText }) {
   if (state === FORM_STATES.sent)  return <div className="notice notice-ok" role="status">{successText}</div>;
   if (state === FORM_STATES.error) return <div className="notice notice-error" role="alert">{error}</div>;
@@ -45,7 +41,10 @@ function MessageForm() {
 
   return (
     <form className="contact-form" onSubmit={onSubmit}>
-      <h3 className="form-title">Send us a message</h3>
+      <h3 className="form-title">
+        <MessageSquare size={20} aria-hidden="true" style={{ color: "var(--orange)", marginRight: 8, verticalAlign: "-3px" }} />
+        Send us a message
+      </h3>
 
       <div className="field">
         <label htmlFor="msg-name">Your name</label>
@@ -57,14 +56,14 @@ function MessageForm() {
       </div>
       <div className="field">
         <label htmlFor="msg-text">Message</label>
-        <textarea id="msg-text" name="message" className="input" rows="5" maxLength={1000} required />
+        <textarea id="msg-text" name="message" className="input" rows="4" maxLength={1000} required />
       </div>
-      {/* Honeypot: hidden from people, filled in by bots */}
       <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
 
       <Status state={state} error={error} successText="Thanks, your message was sent. We will get back to you." />
-      <button className="btn-red submit" type="submit" disabled={state === FORM_STATES.sending}>
-        {state === FORM_STATES.sending ? "Sending…" : "Send message"}
+      <button className="btn-ghost submit" style={{ width: "100%", padding: "14px" }} type="submit" disabled={state === FORM_STATES.sending}>
+        <Send size={16} aria-hidden="true" />
+        <span>{state === FORM_STATES.sending ? "Sending…" : "Send message"}</span>
       </button>
     </form>
   );
@@ -86,7 +85,10 @@ function ReservationForm() {
 
   return (
     <form className="contact-form" onSubmit={onSubmit}>
-      <h3 className="form-title">Request a table</h3>
+      <h3 className="form-title">
+        <CalendarCheck size={20} aria-hidden="true" style={{ color: "var(--orange)", marginRight: 8, verticalAlign: "-3px" }} />
+        Request a table
+      </h3>
       <p className="form-note">This is a request, not a confirmed booking. We will call you to confirm.</p>
 
       <div className="field">
@@ -119,7 +121,8 @@ function ReservationForm() {
 
       <Status state={state} error={error} successText="Thanks, we received your request. We will call to confirm." />
       <button className="btn-red submit" type="submit" disabled={state === FORM_STATES.sending}>
-        {state === FORM_STATES.sending ? "Sending…" : "Request table"}
+        <CalendarCheck size={16} aria-hidden="true" />
+        <span>{state === FORM_STATES.sending ? "Sending…" : "Request table"}</span>
       </button>
     </form>
   );
@@ -127,61 +130,85 @@ function ReservationForm() {
 
 export default function Contact() {
   const { settings } = useApp();
-  // Hours and address come from the dashboard settings; phone stays in env
   const info = {
     ...RESTAURANT_INFO,
     hours: settings.hours,
     address: settings.address,
-    mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(settings.address)}`,
+    mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(settings.address || "Sardarpura, Jodhpur")}`,
   };
 
   return (
-    <main className="page section">
-      <div className="container">
+    <main>
+      {/* ── CONTACT HERO ── */}
+      <section className="page-hero compact">
+        <div className="page-hero-bg" style={{ backgroundImage: "url('/photos/hero.jpg')" }} aria-hidden="true" />
+        <div className="page-hero-overlay" aria-hidden="true" />
+        <div className="container page-hero-content">
+          <span className="eyebrow">Visit &amp; Reservations</span>
+          <h1 className="page-hero-title">Visit Us or Call Ahead</h1>
+          <p className="page-hero-lead">
+            Questions about the menu, group seating, or want to book a table? Send a request below or drop by during opening hours.
+          </p>
+          <div style={{ marginTop: "8px" }}><OpenBadge /></div>
+        </div>
+      </section>
+
+      <div className="container section">
         <div className="contact-grid">
-
           <div className="contact-info">
-            <span className="eyebrow">Contact</span>
-            <h2>Visit us or call ahead</h2>
-            <p>Questions about the menu, or want to book a table? Send a message or call during opening hours.</p>
-
-            <div className="contact-detail">
-              <h4>Phone</h4>
-              {info.tel
-                ? <a className="contact-link" href={info.tel}>{info.phone}</a>
-                : <p>{info.phone}</p>}
-            </div>
-
-            <div className="contact-detail">
-              <h4>Location</h4>
-              <a className="contact-link" href={info.mapsUrl} target="_blank" rel="noopener noreferrer">
-                {info.address} <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-
-            <div className="contact-detail">
-              <h4>Hours</h4>
-              <p>{info.hours}</p>
-              <div style={{ marginTop: "10px" }}><OpenBadge /></div>
-            </div>
-
-            {settings.whatsapp && (
-              <div className="contact-detail">
-                <h4>WhatsApp</h4>
-                <a className="contact-link" href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hello, I would like to ask about the menu.")}`} target="_blank" rel="noopener noreferrer">
-                  Chat on WhatsApp <span aria-hidden="true">↗</span>
-                </a>
+            <div className="contact-cards">
+              <div className="contact-card-item">
+                <span className="why-icon" aria-hidden="true"><Phone size={20} /></span>
+                <div>
+                  <h4>Phone</h4>
+                  {info.tel
+                    ? <a className="contact-link" href={info.tel}>{info.phone}</a>
+                    : <p>{info.phone}</p>}
+                </div>
               </div>
-            )}
 
-            {settings.review_url && (
-              <div className="contact-detail">
-                <h4>Reviews</h4>
-                <a className="contact-link" href={settings.review_url} target="_blank" rel="noopener noreferrer">
-                  Leave a review <span aria-hidden="true">↗</span>
-                </a>
+              <div className="contact-card-item">
+                <span className="why-icon" aria-hidden="true"><MapPin size={20} /></span>
+                <div>
+                  <h4>Location</h4>
+                  <a className="contact-link" href={info.mapsUrl} target="_blank" rel="noopener noreferrer">
+                    {info.address} <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
               </div>
-            )}
+
+              <div className="contact-card-item">
+                <span className="why-icon" aria-hidden="true"><Clock size={20} /></span>
+                <div>
+                  <h4>Hours</h4>
+                  <p>{info.hours}</p>
+                </div>
+              </div>
+
+              {settings.whatsapp && (
+                <div className="contact-card-item">
+                  <span className="why-icon" aria-hidden="true"><MessageSquare size={20} /></span>
+                  <div>
+                    <h4>WhatsApp</h4>
+                    <a className="contact-link" href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hello, I would like to ask about the menu.")}`} target="_blank" rel="noopener noreferrer">
+                      Chat on WhatsApp <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {settings.review_url && (
+                <div className="contact-card-item">
+                  <span className="why-icon" aria-hidden="true"><Star size={20} /></span>
+                  <div>
+                    <h4>Reviews</h4>
+                    <a className="contact-link" href={settings.review_url} target="_blank" rel="noopener noreferrer">
+                      Leave a review <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="map-frame">
               <iframe
@@ -200,7 +227,6 @@ export default function Contact() {
             <ReservationForm />
             <MessageForm />
           </div>
-
         </div>
       </div>
     </main>

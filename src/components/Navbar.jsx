@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { UtensilsCrossed, CalendarCheck } from "lucide-react";
+import { OpenBadge } from "./OpenBadge.jsx";
 
 const LINKS = [
   ["home", "Home"],
@@ -9,14 +10,13 @@ const LINKS = [
 ];
 
 /**
- * Navbar — brand, page links, and a "Book a Table" call to action.
- * The header gets a `scrolled` class on every page, not only the home page.
+ * Navbar — brand, page links, live open status, and a "Book a Table" call to action.
  */
 export function Navbar({ view, setView }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -26,8 +26,10 @@ export function Navbar({ view, setView }) {
     <header className={`site-header${scrolled ? " scrolled" : ""}`}>
       <nav className="container nav" aria-label="Main">
         <button className="brand" onClick={() => setView("home")} aria-label="Food Menu home">
-          <UtensilsCrossed size={20} strokeWidth={2.3} className="brand-icon" aria-hidden="true" />
-          <span>FOOD MENU</span>
+          <span className="brand-badge" aria-hidden="true">
+            <UtensilsCrossed size={18} strokeWidth={2.4} />
+          </span>
+          <span className="brand-text">FOOD MENU</span>
         </button>
 
         <div className="nav-links">
@@ -43,10 +45,15 @@ export function Navbar({ view, setView }) {
           ))}
         </div>
 
-        <button className="nav-cta" onClick={() => setView("contact")}>
-          <CalendarCheck size={16} aria-hidden="true" />
-          <span>Book a Table</span>
-        </button>
+        <div className="nav-right">
+          <div className="nav-status">
+            <OpenBadge />
+          </div>
+          <button className="nav-cta" onClick={() => setView("contact")}>
+            <CalendarCheck size={16} aria-hidden="true" />
+            <span>Book a Table</span>
+          </button>
+        </div>
       </nav>
     </header>
   );
