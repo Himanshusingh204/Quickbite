@@ -6,7 +6,7 @@
       "category": "snacks",
       "price": 320,
       "description": "Paneer cubes marinated in yogurt and spices, grilled in the tandoor.",
-      "image": "/placeholders/snacks.svg",
+      "image": "/photos/paneer-tikka.jpg",
       "popular": true,
       "available": true
     },
@@ -16,7 +16,7 @@
       "category": "snacks",
       "price": 120,
       "description": "Spiced potato fritter in a soft bun, with green chutney.",
-      "image": "/placeholders/snacks.svg",
+      "image": "/photos/paneer-tikka.jpg",
       "popular": false,
       "available": true
     },
@@ -26,7 +26,7 @@
       "category": "snacks",
       "price": 280,
       "description": "Spinach and green pea patties, served with mint chutney.",
-      "image": "/placeholders/snacks.svg",
+      "image": "/photos/paneer-tikka.jpg",
       "popular": true,
       "available": true
     },
@@ -36,7 +36,7 @@
       "category": "snacks",
       "price": 240,
       "description": "Crispy rolls filled with mixed vegetables.",
-      "image": "/placeholders/snacks.svg",
+      "image": "/photos/paneer-tikka.jpg",
       "popular": false,
       "available": true
     },
@@ -46,7 +46,7 @@
       "category": "main-course",
       "price": 420,
       "description": "Black lentils cooked slowly with butter and cream.",
-      "image": "/placeholders/main-course.svg",
+      "image": "/photos/dal-makhani.jpg",
       "popular": true,
       "available": true
     },
@@ -56,7 +56,7 @@
       "category": "main-course",
       "price": 450,
       "description": "Paneer in a mild, rich gravy of tomato, cream and cashew.",
-      "image": "/placeholders/main-course.svg",
+      "image": "/photos/dal-makhani.jpg",
       "popular": true,
       "available": true
     },
@@ -66,7 +66,7 @@
       "category": "main-course",
       "price": 380,
       "description": "Mixed vegetables cooked in a clay pot with onion and tomato gravy.",
-      "image": "/placeholders/main-course.svg",
+      "image": "/photos/dal-makhani.jpg",
       "popular": false,
       "available": true
     },
@@ -76,7 +76,7 @@
       "category": "main-course",
       "price": 480,
       "description": "Basmati rice layered with vegetables and saffron, slow-cooked.",
-      "image": "/placeholders/main-course.svg",
+      "image": "/photos/dum-biryani.jpg",
       "popular": true,
       "available": true
     },
@@ -86,7 +86,7 @@
       "category": "main-course",
       "price": 410,
       "description": "Spinach gravy with paneer and garlic.",
-      "image": "/placeholders/main-course.svg",
+      "image": "/photos/dal-makhani.jpg",
       "popular": false,
       "available": true
     },
@@ -96,7 +96,7 @@
       "category": "chinese",
       "price": 350,
       "description": "Paneer with capsicum and onion in a spicy sauce.",
-      "image": "/placeholders/chinese.svg",
+      "image": "/photos/chili-paneer.jpg",
       "popular": true,
       "available": true
     },
@@ -106,7 +106,7 @@
       "category": "chinese",
       "price": 320,
       "description": "Noodles tossed with vegetables in a spicy schezwan sauce.",
-      "image": "/placeholders/chinese.svg",
+      "image": "/photos/chili-paneer.jpg",
       "popular": false,
       "available": true
     },
@@ -116,7 +116,7 @@
       "category": "chinese",
       "price": 340,
       "description": "Vegetable balls in a ginger and garlic gravy.",
-      "image": "/placeholders/chinese.svg",
+      "image": "/photos/chili-paneer.jpg",
       "popular": false,
       "available": true
     },
@@ -126,7 +126,7 @@
       "category": "south-indian",
       "price": 220,
       "description": "Crisp dosa brushed with butter, served with chutney and sambar.",
-      "image": "/placeholders/south-indian.svg",
+      "image": "/photos/butter-dosa.jpg",
       "popular": true,
       "available": true
     },
@@ -136,7 +136,7 @@
       "category": "south-indian",
       "price": 180,
       "description": "Steamed rice cakes with sambar and chutneys.",
-      "image": "/placeholders/south-indian.svg",
+      "image": "/photos/butter-dosa.jpg",
       "popular": false,
       "available": true
     },
@@ -146,7 +146,7 @@
       "category": "south-indian",
       "price": 160,
       "description": "Crispy lentil fritters soaked in sambar.",
-      "image": "/placeholders/south-indian.svg",
+      "image": "/photos/butter-dosa.jpg",
       "popular": false,
       "available": true
     },
@@ -156,7 +156,7 @@
       "category": "desserts",
       "price": 180,
       "description": "Soft cottage cheese discs in saffron-flavoured milk.",
-      "image": "/placeholders/desserts.svg",
+      "image": "/photos/kesar-rasmalai.jpg",
       "popular": true,
       "available": true
     },
@@ -166,7 +166,7 @@
       "category": "desserts",
       "price": 250,
       "description": "Warm chocolate brownie with vanilla ice cream.",
-      "image": "/placeholders/desserts.svg",
+      "image": "/photos/kesar-rasmalai.jpg",
       "popular": true,
       "available": true
     },
@@ -176,7 +176,7 @@
       "category": "desserts",
       "price": 150,
       "description": "Sweet halwa made with moong dal and ghee.",
-      "image": "/placeholders/desserts.svg",
+      "image": "/photos/kesar-rasmalai.jpg",
       "popular": false,
       "available": true
     },
@@ -186,7 +186,7 @@
       "category": "drinks",
       "price": 210,
       "description": "Cold blended coffee with hazelnut flavour.",
-      "image": "/placeholders/drinks.svg",
+      "image": "/photos/hazelnut-frappe.jpg",
       "popular": true,
       "available": true
     },
@@ -196,7 +196,7 @@
       "category": "drinks",
       "price": 160,
       "description": "Non-alcoholic mojito with mint, lime and soda.",
-      "image": "/placeholders/drinks.svg",
+      "image": "/photos/hazelnut-frappe.jpg",
       "popular": false,
       "available": true
     },
@@ -206,7 +206,7 @@
       "category": "drinks",
       "price": 90,
       "description": "Spiced buttermilk with cumin and mint.",
-      "image": "/placeholders/drinks.svg",
+      "image": "/photos/hazelnut-frappe.jpg",
       "popular": false,
       "available": true
     },
@@ -216,7 +216,7 @@
       "category": "fast-food",
       "price": 180,
       "description": "Vegetable patty with sauce, lettuce and onion in a bun.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-burger.jpg",
       "popular": true,
       "available": true
     },
@@ -226,7 +226,7 @@
       "category": "fast-food",
       "price": 320,
       "description": "Classic pizza with tomato sauce and mozzarella.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/cheese-pizza.jpg",
       "popular": true,
       "available": true
     },
@@ -236,7 +236,7 @@
       "category": "fast-food",
       "price": 160,
       "description": "Fries seasoned with peri peri, topped with cheese sauce.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/cheese-pizza.jpg",
       "popular": true,
       "available": true
     },
@@ -246,7 +246,7 @@
       "category": "fast-food",
       "price": 200,
       "description": "Grilled paneer and vegetables rolled in a flatbread.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-momos.jpg",
       "popular": false,
       "available": true
     },
@@ -256,7 +256,7 @@
       "category": "fast-food",
       "price": 140,
       "description": "Steamed dumplings filled with spiced vegetables, with chutney.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-momos.jpg",
       "popular": true,
       "available": true
     },
@@ -266,7 +266,7 @@
       "category": "fast-food",
       "price": 120,
       "description": "Potato patties with yogurt, chutneys and sev.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-burger.jpg",
       "popular": false,
       "available": true
     },
@@ -276,7 +276,7 @@
       "category": "fast-food",
       "price": 170,
       "description": "Grilled sandwich with vegetables and cheese.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-burger.jpg",
       "popular": false,
       "available": true
     },
@@ -286,7 +286,7 @@
       "category": "fast-food",
       "price": 80,
       "description": "Roasted corn with butter, lime and spices.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/veg-momos.jpg",
       "popular": false,
       "available": true
     },
@@ -296,7 +296,7 @@
       "category": "fast-food",
       "price": 260,
       "description": "Tortilla chips with cheese, salsa and jalapenos.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/cheese-pizza.jpg",
       "popular": true,
       "available": true
     },
@@ -306,7 +306,7 @@
       "category": "fast-food",
       "price": 130,
       "description": "Mango yogurt drink, sweetened, with cardamom.",
-      "image": "/placeholders/fast-food.svg",
+      "image": "/photos/hazelnut-frappe.jpg",
       "popular": false,
       "available": true
     }

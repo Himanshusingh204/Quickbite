@@ -64,6 +64,8 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '100kb' }));
+app.use('/photos', express.static(path.resolve('public/photos'), { maxAge: '7d' }));
+app.use('/placeholders', express.static(path.resolve('public/placeholders'), { maxAge: '7d' }));
 
 // ── CSRF guard for state-changing requests ─────────────
 // The admin cookie is SameSite=None in production (site and API are on different hosts).
@@ -185,10 +187,11 @@ function validateItem(body, existingId) {
   const image = body.image || '';
   if (image) {
     const isLocalPlaceholder = /^\/placeholders\/[a-z0-9-]+\.svg$/.test(image);
+    const isLocalPhoto = /^\/photos\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(image);
     let isHttps = false;
     try { isHttps = new URL(image).protocol === 'https:'; } catch { /* not a URL */ }
-    if (!isLocalPlaceholder && !isHttps) {
-      return { error: 'Image must be an https URL or a /placeholders/ path.' };
+    if (!isLocalPlaceholder && !isLocalPhoto && !isHttps) {
+      return { error: 'Image must be an https URL or a /placeholders/ or /photos/ path.' };
     }
   }
 

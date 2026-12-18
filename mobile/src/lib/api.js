@@ -1,6 +1,15 @@
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL || "http://localhost:3001/api";
 
+export const ASSET_BASE_URL = API_URL.replace(/\/api\/?$/, "");
+
+export function resolveImageUrl(imagePath) {
+  if (!imagePath || imagePath.endsWith(".svg")) return null;
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  if (imagePath.startsWith("/")) return `${ASSET_BASE_URL}${imagePath}`;
+  return null;
+}
+
 async function request(path, { method = "GET", body } = {}) {
   let res;
   try {

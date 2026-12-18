@@ -18,7 +18,7 @@ export default function About({ setView }) {
     <main className="page section">
       <div className="container">
         <div className="about-grid">
-          <img src="/placeholders/about.svg" alt="Placeholder for a restaurant photo" width="800" height="600" />
+          <img src="/photos/about.jpg" alt="Our kitchen and dining counter" width="800" height="600" />
           <div className="about-text">
             <span className="eyebrow">About us</span>
             <h1 className="page-title">A neighbourhood kitchen</h1>

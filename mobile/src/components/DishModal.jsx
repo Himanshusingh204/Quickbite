@@ -1,17 +1,22 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
 import { COLORS, CAT_EMOJI, SPICE_LABELS, formatCategory } from "../constants";
+import { resolveImageUrl } from "../lib/api";
 
 export default function DishModal({ dish, onClose, onReserve }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [dish?.id]);
   if (!dish) return null;
   const soldOut = dish.available === false;
   const spiceLabel = SPICE_LABELS[dish.spice ?? 1] || "Medium";
+  const imageUri = !imgFailed ? resolveImageUrl(dish.image) : null;
 
   return (
     <Modal
@@ -23,6 +28,14 @@ export default function DishModal({ dish, onClose, onReserve }) {
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
+
+          {imageUri ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={styles.heroPhoto}
+              onError={() => setImgFailed(true)}
+            />
+          ) : null}
 
           <View style={styles.header}>
             <View style={styles.emojiBox}>
@@ -95,6 +108,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface2,
     alignSelf: "center",
     marginBottom: 18,
+  },
+  heroPhoto: {
+    width: "100%",
+    height: 180,
+    borderRadius: 16,
+    marginBottom: 16,
+    backgroundColor: COLORS.surface2,
   },
   header: {
     flexDirection: "row",

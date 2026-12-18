@@ -77,7 +77,7 @@ img { display: block; max-width: 100%; }
 }
 .hero-bg-img {
   position: absolute; inset: 0;
-  background-image: url('/placeholders/hero.svg');
+  background-image: url('/photos/hero.jpg');
   background-size: cover; background-position: center;
   opacity: 0.55;
 }

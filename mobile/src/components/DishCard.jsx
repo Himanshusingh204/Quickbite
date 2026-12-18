@@ -1,10 +1,13 @@
-import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { COLORS, CAT_EMOJI, SPICE_LABELS, formatCategory } from "../constants";
+import { resolveImageUrl } from "../lib/api";
 
 export default function DishCard({ dish, onPress }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const soldOut = dish.available === false;
   const spiceLabel = SPICE_LABELS[dish.spice ?? 1] || "Medium";
+  const imageUri = !imgFailed ? resolveImageUrl(dish.image) : null;
 
   return (
     <TouchableOpacity
@@ -14,7 +17,15 @@ export default function DishCard({ dish, onPress }) {
     >
       <View style={styles.topRow}>
         <View style={styles.emojiBox}>
-          <Text style={styles.emoji}>{CAT_EMOJI[dish.category] || "🍽️"}</Text>
+          {imageUri ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={styles.thumb}
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <Text style={styles.emoji}>{CAT_EMOJI[dish.category] || "🍽️"}</Text>
+          )}
         </View>
 
         <View style={styles.headerInfo}>
@@ -86,12 +97,17 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emojiBox: {
-    width: 44,
-    height: 44,
+    width: 56,
+    height: 56,
     borderRadius: 12,
     backgroundColor: COLORS.surface2,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  thumb: {
+    width: "100%",
+    height: "100%",
   },
   emoji: {
     fontSize: 22,

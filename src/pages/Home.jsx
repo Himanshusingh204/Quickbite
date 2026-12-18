@@ -141,7 +141,7 @@ export default function Home({ setView }) {
       {/* ── ABOUT ── */}
       <section className="about-strip section">
         <div className="container about-grid">
-          <img src="/placeholders/about.svg" alt="Restaurant photo (placeholder)" />
+          <img src="/photos/about.jpg" alt="Our kitchen and dining counter" />
           <div className="about-text">
             <span className="eyebrow">About Us</span>
             <h2>Our Kitchen</h2>
