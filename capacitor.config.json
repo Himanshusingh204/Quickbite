@@ -1,0 +1,9 @@
+{
+  "appId": "com.foodmenu.web",
+  "appName": "Food Menu",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

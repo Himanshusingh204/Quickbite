@@ -1,8 +1,16 @@
 # Food Menu
 
-A restaurant menu website for a small restaurant in Sardarpura, Jodhpur. Customers browse the menu, search dishes, see opening hours and location, and send a reservation request or a message. Both go by email to the owner. There is no online ordering.
+![Food Menu Banner](docs/images/banner.jpg)
+
+A restaurant menu website and mobile app for a small restaurant in Sardarpura, Jodhpur. Customers browse the menu, search dishes, see opening hours and location, and send a reservation request or a message. Both go by email to the owner. There is no online ordering.
 
 Open source under the [MIT licence](LICENSE).
+
+## Screenshots
+
+| Home (Desktop) | Menu (Desktop) | Mobile View |
+|---|---|---|
+| ![Home Desktop](docs/images/home-desktop.png) | ![Menu Desktop](docs/images/menu-desktop.png) | ![Home Mobile](docs/images/home-mobile.png) |
 
 ## Features
 
@@ -24,9 +32,10 @@ Open source under the [MIT licence](LICENSE).
 
 ## Tech stack
 
-- Frontend: React 19, Vite 7, plain CSS
-- Backend: Express 5, SQLite (built into Node 22.13+), Nodemailer for email
-- No database server required
+- **Web**: React 19, Vite 7, plain CSS (installable PWA)
+- **Mobile (Native)**: Expo / React Native in [`mobile/`](mobile/) + Capacitor config (`capacitor.config.json`)
+- **Backend**: Express 5, SQLite (built into Node 22.13+), Nodemailer for email
+- **Database**: Embedded SQLite — no database server required
 
 ## Quick start (local)
 
@@ -94,6 +103,34 @@ To add real photos, put the file in `public/` (for example `public/photos/paneer
 
 Admin uses `POST /api/auth/login` with `{"password"}`, which sets an HTTP-only session cookie. See `docs/SECURITY.md`.
 
+## Mobile applications
+
+This repository includes two ways to run **Food Menu** on iOS and Android:
+
+### 1. Native Expo / React Native app (`mobile/`)
+
+A dedicated native mobile app in [`mobile/`](mobile/) connected to the same Express API (`/api/menu`, `/api/settings`, `/api/reservations`, `/api/contact`).
+
+```bash
+cd mobile
+npm install
+cp .env.example .env    # set EXPO_PUBLIC_API_URL (use http://10.0.2.2:3001/api on Android emulator)
+npx expo start
+```
+
+See [`mobile/README.md`](mobile/README.md) for device and emulator details.
+
+### 2. Capacitor wrapper (package the web app for Android & iOS)
+
+`capacitor.config.json` wraps the built `dist/` web bundle for native stores:
+
+```bash
+npm run build
+npx @capacitor/cli add android   # or ios (macOS)
+npm run cap:sync
+npm run cap:android              # or npm run cap:ios
+```
+
 ## Scripts
 
 | Command | What it does |
@@ -103,6 +140,8 @@ Admin uses `POST /api/auth/login` with `{"password"}`, which sets an HTTP-only s
 | `npm run build` | Build the website into `dist/` |
 | `npm run preview` | Serve the built website locally |
 | `npm run lint` | Check the code with ESLint |
+| `npm test` | Run backend unit & API tests |
+| `npm run cap:sync` | Build `dist/` and sync with Capacitor native projects |
 
 ## Deployment
 

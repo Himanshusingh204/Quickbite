@@ -20,7 +20,10 @@
     "backup": "node scripts/backup-db.mjs",
     "sitemap": "node scripts/make-sitemap.mjs",
     "test:ui": "vitest run tests/ui",
-    "test:a11y": "node tests/a11y.mjs"
+    "test:a11y": "node tests/a11y.mjs",
+    "cap:sync": "npm run build && npx @capacitor/cli sync",
+    "cap:android": "npx @capacitor/cli open android",
+    "cap:ios": "npx @capacitor/cli open ios"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
