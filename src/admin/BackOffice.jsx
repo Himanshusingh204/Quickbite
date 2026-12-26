@@ -4,13 +4,19 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { api } from "../lib/api.js";
-import { downloadCSV } from "./csv.js";
+import { ExportBar } from "./ExportBar.jsx";
+import { printReceipt } from "./print.js";
+import StaffPay from "./StaffPay.jsx";
 
 const SECTIONS = [
   ["stock", "Stock"],
+  ["purchases", "Purchases"],
   ["expenses", "Expenses"],
   ["sales", "Daily sales"],
   ["reports", "Reports"],
+  ["gst", "Bills and GST"],
+  ["dayend", "Day end"],
+  ["pay", "Staff pay"],
 ];
 
 const EXPENSE_CATEGORIES = ["rent", "salary", "ingredients", "utilities", "marketing", "gas", "repairs", "other"];
@@ -54,9 +60,13 @@ export default function BackOffice({ can }) {
         ))}
       </nav>
       {section === "stock" && <Stock />}
+      {section === "pay" && <StaffPay />}
+      {section === "purchases" && <Purchases />}
       {section === "expenses" && <Expenses />}
+      {section === "dayend" && <DayEnd />}
       {section === "sales" && <Sales />}
       {section === "reports" && <Reports />}
+      {section === "gst" && <Gst />}
     </section>
   );
 }
@@ -123,6 +133,7 @@ function Stock() {
       </div>
 
       {error && <div className="notice bad" role="alert">{error}</div>}
+      <ExportBar name="stock" rows={rows} />
       {loading ? <p>Loading stock…</p> : rows.length === 0 ? <p className="empty-cell">No stock items yet. Add paneer, oil, flour and so on.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
@@ -195,6 +206,7 @@ function Expenses() {
       </form>
 
       {error && <div className="notice bad" role="alert">{error}</div>}
+      <ExportBar name="expenses" rows={rows} />
       {loading ? <p>Loading expenses…</p> : rows.length === 0 ? <p className="empty-cell">No expenses recorded yet.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
@@ -269,6 +281,7 @@ function Sales() {
       </form>
 
       {error && <div className="notice bad" role="alert">{error}</div>}
+      <ExportBar name="daily-sales" rows={rows} />
       {loading ? <p>Loading sales…</p> : rows.length === 0 ? <p className="empty-cell">No sales days recorded yet. Save today's totals above.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
@@ -334,19 +347,16 @@ function Reports() {
             <div className="stat-card"><span>Guests served</span><b>{report.covers}</b></div>
           </div>
 
-          <div className="row-actions no-print" style={{ marginBottom: 16 }}>
-            <button className="btn ghost small" type="button" onClick={() => window.print()}>Print report</button>
-            <button className="btn ghost small" type="button" onClick={() => downloadCSV("monthly-report", report.months)}>Export months (CSV)</button>
-            <button className="btn ghost small" type="button" onClick={() => downloadCSV("best-sellers", orders?.top)}>Export best sellers (CSV)</button>
-          </div>
           {orders?.top.length > 0 && <>
             <h4 style={{ marginBottom: 8 }}>Best sellers from table orders</h4>
+            <ExportBar name="best-sellers" rows={orders.top} />
             <div className="table-wrap" tabIndex={0} role="region" aria-label="Table"><table className="admin-table">
               <thead><tr><th scope="col">Dish</th><th scope="col">Sold</th><th scope="col">Amount</th></tr></thead>
               <tbody>{orders.top.map(d => <tr key={d.name}><td>{d.name}</td><td>{d.qty}</td><td>{rupees(d.total)}</td></tr>)}</tbody>
             </table></div>
           </>}
           <h4 style={{ marginBottom: 8 }}>By month</h4>
+          <ExportBar name="profit-and-loss" rows={report.months} />
           {report.months.length === 0 ? <p className="empty-cell">Nothing recorded in this period.</p> : (
             <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
               <table className="admin-table">
@@ -372,6 +382,133 @@ function Reports() {
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+// ── Bills and GST ───────────────────────────────────────
+function Gst() {
+  const [from, setFrom] = useState(`${todayIST().slice(0, 7)}-01`);
+  const [to, setTo] = useState(todayIST);
+  const { rows, loading, error } = useList(`/admin/gst?from=${from}&to=${to}`);
+  const paid = rows.filter(r => r.status === "paid");
+  const own = paid.filter(r => !r.source);
+  const sum = (list, key) => Math.round(list.reduce((s, r) => s + r[key], 0) * 100) / 100;
+  const totals = [
+    ["Bills paid", paid.length],
+    ["Taxable value", sum(own, "taxable")],
+    ["CGST", sum(own, "cgst")],
+    ["SGST", sum(own, "sgst")],
+    ["Collected", rupees(sum(own, "total"))],
+    ["Via delivery apps (GST paid by app)", rupees(sum(paid.filter(r => r.source), "total"))],
+  ];
+  const sheet = rows.map(r => ({
+    Invoice: r.invoice_no, Date: r.invoice_day, Status: r.status, Channel: r.source || "restaurant", Subtotal: r.subtotal, Discount: r.discount,
+    Taxable: r.taxable, "GST %": r.tax_rate, CGST: r.cgst, SGST: r.sgst, "Round off": r.roundOff, Total: r.total,
+  }));
+
+  return (
+    <div>
+      <div className="inline-form">
+        <div className="field"><label htmlFor="gst-from">From</label><input id="gst-from" className="input" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+        <div className="field"><label htmlFor="gst-to">To</label><input id="gst-to" className="input" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+      </div>
+      <ExportBar name={`gst-${from}-to-${to}`} rows={sheet} />
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      <div className="stat-row">{totals.map(([label, value]) => <div className="stat-card" key={label}><span>{label}</span><b>{value}</b></div>)}</div>
+      {loading ? <p>Loading bills…</p> : rows.length === 0 ? <p className="empty-cell">No bills in these dates.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Bills">
+          <table className="admin-table">
+            <thead><tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Taxable</th><th scope="col">CGST + SGST</th><th scope="col">Total</th></tr></thead>
+            <tbody>{rows.map(r => <tr key={r.id}><td>{r.invoice_no}</td><td>{r.invoice_day}</td><td>{r.status}{r.source && `, ${r.source}`}</td><td>{r.taxable}</td><td>{r.tax}</td><td>{rupees(r.total)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Purchases ───────────────────────────────────────────
+function Purchases() {
+  const { rows, loading, error, load } = useList("/admin/purchases");
+  const stock = useList("/admin/inventory");
+  const [notice, setNotice] = useState({ type: "", text: "" });
+  const [form, setForm] = useState({ day: todayIST(), supplier: "", itemId: "", quantity: "", amount: "" });
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  const done = text => { setNotice({ type: "ok", text }); load(); stock.load(); };
+  const fail = err => setNotice({ type: "error", text: err.message });
+
+  function add(e) {
+    e.preventDefault();
+    api("/admin/purchases", { method: "POST", body: { ...form, itemId: Number(form.itemId), quantity: Number(form.quantity), amount: Number(form.amount) } })
+      .then(() => { setForm(f => ({ ...f, itemId: "", quantity: "", amount: "" })); done("Purchase saved. Stock and expenses are updated."); })
+      .catch(fail);
+  }
+  const remove = p => window.confirm(`Delete the purchase of ${p.item} from ${p.supplier}? Stock and expense are reversed.`)
+    && api(`/admin/purchases/${p.id}`, { method: "DELETE", body: {} }).then(() => done("Purchase deleted.")).catch(fail);
+
+  return (
+    <div>
+      <Notice notice={notice} />
+      <form className="inline-form" onSubmit={add} aria-label="Add purchase">
+        <div className="field"><label htmlFor="pur-day">Date</label><input id="pur-day" className="input" type="date" required value={form.day} onChange={set("day")} /></div>
+        <div className="field"><label htmlFor="pur-sup">Supplier</label><input id="pur-sup" className="input" required maxLength={60} list="suppliers" value={form.supplier} onChange={set("supplier")} />
+          <datalist id="suppliers">{[...new Set(rows.map(r => r.supplier))].map(s => <option key={s} value={s} />)}</datalist></div>
+        <div className="field"><label htmlFor="pur-item">Stock item</label>
+          <select id="pur-item" className="input" required value={form.itemId} onChange={set("itemId")}>
+            <option value="">Choose</option>{stock.rows.map(i => <option key={i.id} value={i.id}>{i.name} ({i.unit})</option>)}
+          </select></div>
+        <div className="field"><label htmlFor="pur-qty">Quantity</label><input id="pur-qty" className="input" type="number" min="0" step="any" required value={form.quantity} onChange={set("quantity")} /></div>
+        <div className="field"><label htmlFor="pur-amt">Amount paid (₹)</label><input id="pur-amt" className="input" type="number" min="1" step="1" required value={form.amount} onChange={set("amount")} /></div>
+        <button className="btn" type="submit">Save purchase</button>
+      </form>
+      {!stock.loading && stock.rows.length === 0 && <p className="lead">Add your items under Stock first.</p>}
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      <ExportBar name="purchases" rows={rows} />
+      {loading ? <p>Loading purchases…</p> : rows.length === 0 ? <p className="empty-cell">No purchases recorded yet.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Purchases">
+          <table className="admin-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Supplier</th><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Paid</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
+            <tbody>{rows.map(p => (
+              <tr key={p.id}><td>{p.day}</td><td>{p.supplier}</td><td>{p.item}</td><td>{p.quantity} {p.unit}</td><td>{rupees(p.amount)}</td>
+                <td><button className="btn ghost small danger" onClick={() => remove(p)}>Delete</button></td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Day end ─────────────────────────────────────────────
+function DayEnd() {
+  const [day, setDay] = useState(todayIST);
+  const [s, setSummary] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    setSummary(null);
+    api(`/admin/order-summary?from=${day}&to=${day}`).then(r => { setSummary(r); setError(""); }).catch(e => setError(e.message));
+  }, [day]);
+  const lines = s ? [
+    ["Bills paid", s.orders], ["Cash", rupees(s.cash)], ["UPI or card", rupees(s.digital)], ["Total", rupees(s.total)],
+    ["Discounts given", rupees(s.discount)], ["GST included", rupees(s.tax)],
+    ["Restaurant", rupees(s.channels.restaurant)], ["Zomato", rupees(s.channels.zomato)], ["Swiggy", rupees(s.channels.swiggy)],
+  ] : [];
+  return (
+    <div>
+      <div className="inline-form">
+        <div className="field"><label htmlFor="day-end">Day</label><input id="day-end" className="input" type="date" value={day} onChange={e => setDay(e.target.value)} /></div>
+        <button className="btn" disabled={!s} onClick={() => printReceipt(localStorage.getItem("paperWidth") || "80", "zreport")}>Print day report</button>
+      </div>
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      {!s ? <p>Loading…</p> : (
+        <div className="receipt" id="zreport">
+          <h2>Day report {day}</h2>
+          <table><tbody>{lines.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}</tbody></table>
+          {s.top.length > 0 && <table><tbody>{s.top.map(d => <tr key={d.name}><td>{d.qty} × {d.name}</td><td>{rupees(d.total)}</td></tr>)}</tbody></table>}
+        </div>
+      )}
+      <ExportBar name={`day-${day}`} rows={lines.map(([Item, Value]) => ({ Item, Value }))} />
     </div>
   );
 }

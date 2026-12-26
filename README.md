@@ -2,7 +2,7 @@
 
 ![Neel Chulha](docs/images/banner.jpg)
 
-Website, QR table ordering and staff dashboard for a small restaurant in Sardarpura, Jodhpur. Guests browse the menu, request a table, send a message, or order from their table and pay at the counter. There is no online payment or delivery.
+Website, QR table ordering and staff dashboard for a small restaurant in Sardarpura, Jodhpur. Guests browse the menu, request a table, send a message, or order from their table and pay at the counter. Online payment is optional (Razorpay); there is no delivery.
 
 Open source under the [MIT licence](LICENSE).
 

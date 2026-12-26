@@ -9,7 +9,7 @@ const g = n => `/photos/gallery/${n}.jpg`;
 const STEPS = [
   [PiQrCode, "Scan the card on your table", "Point your phone camera at it. There is no app to install and no account to make."],
   [PiForkKnife, "Choose and send", "Add dishes, write a note such as less spicy, and send the order to the kitchen."],
-  [PiReceipt, "Follow it, then pay", "Your phone shows when the food is being cooked and when it is ready. Pay at the counter in cash, UPI or card."],
+  [PiReceipt, "Follow it, then pay", "Your phone shows when the food is being cooked and when it is ready. Pay at the counter in cash, UPI or card, or online where offered."],
   [PiStar, "Rate your meal", "After you have paid you can leave a star rating and a few words."],
 ];
 
@@ -37,7 +37,7 @@ export const HowToOrder = () => (
 
 export const Refunds = () => (
   <Page title="Payments and refunds" image={g("cup")} intro="We take no money through this website.">
-    <h2>Paying</h2><p>You pay at the counter after your meal, in cash, UPI or card. No card or bank details are entered on this site.</p>
+    <h2>Paying</h2><p>You pay at the counter after your meal, in cash, UPI or card. If a “Pay now” button appears under your order, you can instead pay online through Razorpay. Card and bank details are entered in Razorpay’s window, not stored by us.</p>
     <h2>A wrong or missing dish</h2><p>Tell the staff at your table before you pay, so the bill can be put right.</p>
     <h2>After you have paid</h2><p>Speak to us at the counter, or <Link to="/contact">send a message</Link> with the date and your table number.</p>
   </Page>

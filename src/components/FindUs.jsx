@@ -28,6 +28,8 @@ export function FindUs({ title = "Find us", book = true }) {
             {settings.review_url && <a className="btn ghost" href={settings.review_url} {...outside}><PiPencilSimpleLine aria-hidden="true" /> Write a review</a>}
             {RESTAURANT_INFO.tel && <a className="btn ghost" href={RESTAURANT_INFO.tel}><PiPhone aria-hidden="true" /> Call</a>}
             {settings.whatsapp && <a className="btn ghost" href={`https://wa.me/${settings.whatsapp}`} {...outside}><PiWhatsappLogo aria-hidden="true" /> WhatsApp</a>}
+            {settings.zomato_url && <a className="btn ghost" href={settings.zomato_url} {...outside}>Order on Zomato</a>}
+            {settings.swiggy_url && <a className="btn ghost" href={settings.swiggy_url} {...outside}>Order on Swiggy</a>}
             {book && <Link className="btn marigold" to="/contact"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>}
           </div>
         </div>

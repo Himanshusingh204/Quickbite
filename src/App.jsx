@@ -2,7 +2,8 @@
  * App.jsx — routes, per-page titles and the shared page frame.
  * The dashboard is loaded on demand, so visitors never download it.
  */
-import { lazy, Suspense, useEffect } from "react";
+import { t, useLang } from "./lib/i18n.js";
+import { Fragment, lazy, Suspense, useEffect } from "react";
 import { Navbar } from "./components/Navbar.jsx";
 import { Footer } from "./components/Footer.jsx";
 import { Link, usePath, navigate } from "./lib/router.jsx";
@@ -59,6 +60,7 @@ export default function App() {
   const admin = page === "admin";
   const route = PAGES[page];
   useReveal(path);
+  const lang = useLang(); // the public pages are redrawn when the language changes
   const { name } = useApp().settings;
 
   // Old links looked like /#menu and /#dish/x; send them to the new addresses
@@ -92,8 +94,8 @@ export default function App() {
 
   const Page = route?.[0];
   return (
-    <>
-      <a className="skip-link" href="#main">Skip to content</a>
+    <Fragment key={lang}>
+      <a className="skip-link" href="#main">{t("Skip to content")}</a>
       <div className={page === "order" ? "ordering" : undefined}><Navbar page={page} /></div>
       <main id="main" tabIndex={-1}>
         {Page ? <Suspense fallback={<div className="page-wait" />}><Page key={path + window.location.search} id={decodeURIComponent(param)} /></Suspense> : (
@@ -106,6 +108,6 @@ export default function App() {
       </main>
       <Footer />
       <ToTop />
-    </>
+    </Fragment>
   );
 }

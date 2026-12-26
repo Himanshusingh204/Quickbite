@@ -98,3 +98,9 @@ erDiagram
 ```
 
 Orders keep a copy of each dish name and price, so old bills do not change when the menu does. For the same reason `orders` has no foreign key to `menu_items` or `dining_tables`.
+
+## Added 2026-12-26
+- Tables: `errors`, `service_calls`, `employees`.
+- `orders`: `client_key`, `cancel_reason`, `paid_ref`, `paid_amount`, `rzp_order`, `rzp_amount`.
+- `bookings.email`; `users.totp`, `totp_pending`, `totp_step`.
+- Old databases gain the columns on start.

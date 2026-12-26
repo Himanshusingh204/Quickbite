@@ -2,7 +2,10 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import { AppProvider } from "./store/AppStore.jsx";
+import { ErrorBoundary, watchErrors } from "./components/ErrorBoundary.jsx";
 import "./styles.css";
+
+watchErrors();
 
 // Offline support and "add to home screen": production builds only, so development is never served from cache
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -11,8 +14,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <AppProvider>
-      <App />
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

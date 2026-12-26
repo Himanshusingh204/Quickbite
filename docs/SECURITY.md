@@ -34,3 +34,8 @@ No website can be promised to be unbreakable. Not included: two-factor sign-in, 
 1. Change the password under **My account**, or run `npm run reset-password` (see `docs/RUNBOOK.md`). Resetting or disabling an account ends its sessions.
 2. Rotate SMTP credentials at the provider.
 3. Check the dashboard activity log, `data/messages.log` and the menu for unexpected changes.
+
+## Added 2026-12-26
+- Optional two-factor sign-in (authenticator app). A code works once. `npm run reset-password` also turns it off.
+- Online payment amounts come from the database; both the checkout answer and the webhook are signature-checked.
+- The data export holds guests' phone numbers and table QR codes: keep it private. It has no passwords.

@@ -1,0 +1,61 @@
+/* What goes on paper. Loaded with the dashboard. */
+.print-root { display: none; }
+
+/* Bill and kitchen ticket, laid out like a till slip */
+.receipt { background: #fff; color: #1b1b1b; width: min(340px, 100%); padding: 22px 20px 26px; font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; }
+.receipt header { text-align: center; }
+.receipt h2 { font: 700 1.5rem/1.2 inherit; font-family: inherit; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 4px; }
+.receipt p { margin: 4px auto; max-width: none; }
+.receipt-kind { font-weight: 700; text-transform: uppercase; letter-spacing: .2em; border-block: 1px dashed currentColor; padding: 3px 0; margin-top: 8px !important; }
+.receipt dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 8px 0; }
+.receipt dt::after { content: " :"; } .receipt dd { margin: 0; text-align: right; }
+.receipt table { width: 100%; border-collapse: collapse; }
+.receipt th { text-align: left; text-transform: uppercase; font-size: .85em; border-block: 1px dashed currentColor; padding: 4px 2px; }
+.receipt td { padding: 3px 2px; vertical-align: top; }
+.receipt th:first-child, .receipt td:first-child { width: 3ch; }
+.receipt th:nth-child(n+3), .receipt td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+.receipt tbody { border-bottom: 1px dashed currentColor; }
+.receipt-sums p { display: flex; justify-content: space-between; gap: 10px; margin: 2px 0; }
+.receipt-total { display: flex; justify-content: space-between; font-size: 1.35rem; font-weight: 700; border-block: 3px double currentColor; padding: 6px 0; text-transform: uppercase; }
+.receipt-paid { text-align: center; font-weight: 700; text-transform: uppercase; }
+.receipt-note { font-weight: 700; }
+.receipt small { font-size: .85em; overflow-wrap: anywhere; }
+.receipt-upi, .receipt footer { text-align: center; }
+.receipt-upi img { width: 150px; margin-inline: auto; }
+.receipt.kot table { font-size: 1.15em; font-weight: 700; }
+/* The torn edge is for the screen only */
+.receipt:not(.printing) { -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+
+/* Table cards: two colours and a clear call to scan */
+.qr-card { border: 0; padding: 0 0 16px; overflow: hidden; box-shadow: 0 0 0 2px #1f2b4d; }
+.qr-card h2 { background: #1f2b4d; color: #fff; margin: 0; padding: 16px 10px; border-bottom: 6px solid #dda032; }
+.qr-card .scan { display: block; margin: 12px 0 4px; font-weight: 700; color: #8c3b28; text-transform: uppercase; letter-spacing: .08em; }
+.qr-card img { border: 3px solid #3d6148; border-radius: 14px; padding: 6px; }
+.qr-card figcaption b { display: inline-block; margin: 10px 0 4px; background: #8c3b28; color: #fff; border-radius: 999px; padding: 4px 18px; font-size: 1.3rem; }
+.qr-card .steps { margin: 6px 0 0; font-size: .82rem; color: #4a5378; }
+
+.report-sheet { color: #141a33; font-size: 11px; }
+.report-sheet header { background: #1f2b4d; color: #fff; border-radius: 10px; padding: 14px 18px; border-bottom: 6px solid #dda032; margin-bottom: 12px; }
+.report-sheet h1 { color: #fff; font-size: 24px; margin: 0; }
+.report-sheet h2 { color: #ffd27a; font-size: 15px; margin: 2px 0; text-transform: capitalize; }
+.report-sheet header p { margin: 0; opacity: .85; }
+.report-sheet table { width: 100%; border-collapse: collapse; }
+.report-sheet th { background: #8c3b28; color: #fff; text-align: left; padding: 7px 8px; }
+.report-sheet td { padding: 6px 8px; border-bottom: 1px solid #e2e5ec; overflow-wrap: anywhere; }
+.report-sheet tbody tr:nth-child(even) { background: #fbf4e4; }
+.report-sheet .num { text-align: right; white-space: nowrap; }
+.report-sheet .sum td { background: #3d6148; color: #fff; font-weight: 700; }
+.report-sheet thead { display: table-header-group; }
+.report-sheet tr { break-inside: avoid; }
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.print-one > *:not(.print-root) { display: none !important; }
+  body.print-one > .print-root { display: block; }
+  body.print-one .printing { margin: 0 auto; }
+  body.print-one .no-print, body.print-one .row-actions { display: none !important; }
+  body.print-one .qr-sheet.printing { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+  body.print-one .qr-card { break-inside: avoid; }
+  body.print-one .qr-card img { max-width: 58mm; }
+  body.print-one #receipt.printing { -webkit-mask: none; mask: none; }
+}

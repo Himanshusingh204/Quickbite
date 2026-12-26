@@ -68,3 +68,19 @@ Base path `/api`. Bodies are JSON. Staff routes need the session cookie and the 
 ## Status codes
 
 400 invalid input, 401 not signed in, 403 role or origin refused, 404 not found, 409 conflict, 415 not JSON, 429 too many requests.
+
+## Added 2026-12-26
+| Method and path | Who | Does |
+|---|---|---|
+| `POST /api/tables/:token/call` | table | Ask for waiter, water or bill |
+| `GET /api/admin/calls`, `PATCH /api/admin/calls/:id` | orders | Open calls; mark done |
+| `POST /api/orders/:code/cancel` | guest | Cancel before cooking starts |
+| `POST /api/orders/:code/pay`, `/pay/verify` | guest | Online payment |
+| `POST /api/payments/webhook` | Razorpay | Signed payment notice |
+| `GET /api/admin/events` | orders | Live change stream (SSE) |
+| `POST /api/auth/2fa/setup`, `/enable`, `/disable` | signed in | Two-factor sign-in |
+| `GET /api/admin/insights`, `/reviews`, `/customers` | finance, settings, bookings | Reports |
+| `GET/POST /api/admin/employees`, `POST /:id/pay`, `DELETE /:id` | finance | Staff pay |
+| `GET /api/admin/system`, `POST /system/backup`, `DELETE /system/errors` | owner | Health |
+| `GET /api/admin/export`, `POST /api/admin/import`, `/import-rows` | owner | Move data |
+| `POST /api/client-errors` | public | Browser crash report |

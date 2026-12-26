@@ -145,6 +145,29 @@ await step('every dashboard tab opens', async () => {
   }
 });
 
+await step('back office: purchase, day end, exports', async () => {
+  await tab('Back office');
+  const section = name => owner.getByRole('navigation', { name: 'Back office sections' }).getByRole('button', { name, exact: true }).click();
+  await section('Stock');
+  await owner.locator('#inv-name').fill('Test paneer');
+  await owner.getByRole('button', { name: 'Add item' }).click();
+  await owner.getByRole('cell', { name: 'Test paneer', exact: true }).waitFor();
+  await section('Purchases');
+  await owner.locator('#pur-sup').fill('Test dairy');
+  await owner.locator('#pur-item').selectOption({ label: 'Test paneer (kg)' });
+  await owner.locator('#pur-qty').fill('5');
+  await owner.locator('#pur-amt').fill('1500');
+  await owner.getByRole('button', { name: 'Save purchase' }).click();
+  await owner.getByRole('cell', { name: 'Test dairy', exact: true }).waitFor();
+  for (const [button, ext] of [['Excel', '.xlsx'], ['CSV', '.csv'], ['JSON', '.json']]) {
+    const [file] = await Promise.all([owner.waitForEvent('download'), owner.getByRole('button', { name: button, exact: true }).click()]);
+    if (!file.suggestedFilename().endsWith(ext)) throw new Error('wrong file for ' + button);
+  }
+  for (const name of ['Expenses', 'Daily sales', 'Reports', 'Bills and GST']) await section(name);
+  await section('Day end');
+  await owner.getByRole('heading', { name: /Day report/ }).waitFor();
+});
+
 // 6. Screen sizes
 const PAGES = ['', 'menu', 'dish/paneer-tikka', 'about', 'gallery', 'contact', 'order', 'allergens', 'print-menu', 'faq'];
 for (const [width, height] of [[360, 740], [768, 1024], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440]]) {

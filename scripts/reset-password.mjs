@@ -16,5 +16,6 @@ if (!user) {
   process.exit(1);
 }
 db.setHash(user.id, await hashPassword(password));
+db.clearTotp(user.id); // also the way back in after losing the phone
 db.endUserSessions(user.id);
 console.log(`Password changed for "${username}". Sign in again.`);

@@ -4,4 +4,4 @@
 Real phone number, email (SMTP), domain, hosting account, checked ingredients and allergens, own photos.
 
 ## Possible later
-Online payment, two-factor login, scheduled off-site backup, updating or removing the `mobile/` app, live order updates without polling.
+Updating or removing the `mobile/` app, Hindi for dish text and policy pages, refunds from the dashboard.

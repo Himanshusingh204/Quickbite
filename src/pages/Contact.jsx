@@ -1,4 +1,5 @@
 /** Contact page: ways to reach us beside one panel that books a table or sends a message; then the map and quick answers. */
+import { t } from "../lib/i18n.js";
 import { PiPhone, PiNavigationArrow, PiWhatsappLogo, PiCalendarCheck, PiStar, PiArrowRight, PiChatCircleText } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { RESTAURANT_INFO } from "../constants.js";
@@ -28,7 +29,7 @@ function useSubmit(path, success) {
   return { status, onSubmit };
 }
 
-const Field = ({ label, children }) => <label className="field"><span>{label}</span>{children}</label>;
+const Field = ({ label, children }) => <label className="field"><span>{t(label)}</span>{children}</label>;
 const Status = ({ status }) => status.text ? <p className={`notice ${status.type}`} role="status">{status.text}</p> : null;
 
 const dayPlus = n => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + n * 86400_000));
@@ -42,7 +43,7 @@ function Picks({ name, options }) {
           const form = e.currentTarget.form;
           form.elements[name].value = value;
           e.currentTarget.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === e.currentTarget));
-        }}>{label}</button>
+        }}>{t(label)}</button>
       ))}
     </div>
   );
@@ -63,7 +64,7 @@ function BookingForm({ address }) {
   return (
     <form className="card" onSubmit={onSubmit}>
       <h2 className="sr-only">Request a table</h2>
-      <p>This is a request. Your table is booked once we phone you.</p>
+      <p>{t("This is a request. Your table is booked once we phone you.")}</p>
       <Identity />
       <Picks name="date" options={[["Today", dayPlus(0)], ["Tomorrow", dayPlus(1)]]} />
       <div className="row">
@@ -73,10 +74,11 @@ function BookingForm({ address }) {
       </div>
       <Picks name="time" options={[["Lunch 1 pm", "13:00"], ["Dinner 7:30", "19:30"], ["Late 9 pm", "21:00"]]} />
       <Picks name="guests" options={[["2 of us", 2], ["4", 4], ["6", 6], ["10", 10]]} />
+      <Field label="Email (optional, we send a confirmation)"><input name="email" type="email" autoComplete="email" maxLength={100} /></Field>
       <Field label="Note (optional)"><textarea name="note" rows="2" maxLength={300} /></Field>
       <Status status={status} />
       {status.type === "good" && <button type="button" className="btn ghost" onClick={() => downloadICS(status.sent, address)}>Add to my calendar</button>}
-      <button className="btn" disabled={status.busy}>{status.busy ? "Sending…" : "Request table"}</button>
+      <button className="btn" disabled={status.busy}>{status.busy ? t("Sending…") : t("Request table")}</button>
     </form>
   );
 }
@@ -89,7 +91,7 @@ function MessageForm() {
       <Identity />
       <Field label="Message"><textarea name="message" rows="4" maxLength={1000} required /></Field>
       <Status status={status} />
-      <button className="btn" disabled={status.busy}>{status.busy ? "Sending…" : "Send message"}</button>
+      <button className="btn" disabled={status.busy}>{status.busy ? t("Sending…") : t("Send message")}</button>
     </form>
   );
 }
@@ -107,21 +109,23 @@ export default function Contact() {
       : { Icon: PiPhone, title: "Phone", text: RESTAURANT_INFO.phone },
     settings.whatsapp && { Icon: PiWhatsappLogo, title: "WhatsApp us", text: "Chat with the restaurant", href: `https://wa.me/${settings.whatsapp}`, ...out },
     { Icon: PiStar, title: "Google reviews", text: "Read what guests say", href: `https://www.google.com/maps/search/?api=1&query=${listing}`, ...out },
+    settings.zomato_url && { Icon: PiArrowRight, title: "Order on Zomato", text: "Delivery to your door", href: settings.zomato_url, ...out },
+    settings.swiggy_url && { Icon: PiArrowRight, title: "Order on Swiggy", text: "Delivery to your door", href: settings.swiggy_url, ...out },
     settings.review_url && { Icon: PiCalendarCheck, title: "Write a review", text: "Tell others how it was", href: settings.review_url, ...out },
   ].filter(Boolean);
   return (
     <>
       <div className="wrap ct">
         <div className="ct-intro">
-          <h1>Contact us</h1>
-          <p>Book a table, find your way here or ask us anything.</p>
+          <h1>{t("Contact us")}</h1>
+          <p>{t("Book a table, find your way here or ask us anything.")}</p>
           <p className="ct-hours"><OpenBadge /><span>{settings.hours}</span></p>
         </div>
 
         <div className="ct-panel">
           <div className="ct-tabs" role="group" aria-label="What would you like to do?">
-            <button type="button" aria-pressed={tab === "book"} onClick={() => setTab("book")}><PiCalendarCheck aria-hidden="true" />Book a table</button>
-            <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}><PiChatCircleText aria-hidden="true" />Send a message</button>
+            <button type="button" aria-pressed={tab === "book"} onClick={() => setTab("book")}><PiCalendarCheck aria-hidden="true" />{t("Book a table")}</button>
+            <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}><PiChatCircleText aria-hidden="true" />{t("Send a message")}</button>
           </div>
           {/* Both stay mounted, so switching never loses what was typed */}
           <div hidden={tab !== "book"}><BookingForm address={settings.address} /></div>
@@ -130,7 +134,7 @@ export default function Contact() {
 
         <ul className="ct-ways">
           {ways.map(({ Icon, title, text, href, ...rest }) => {
-            const body = <><Icon aria-hidden="true" /><span><b>{title}</b><small>{text}</small></span>{href && <PiArrowRight className="ct-go" aria-hidden="true" />}</>;
+            const body = <><Icon aria-hidden="true" /><span><b>{t(title)}</b><small>{text}</small></span>{href && <PiArrowRight className="ct-go" aria-hidden="true" />}</>;
             return <li key={title}>{href ? <a href={href} {...rest}>{body}</a> : <div>{body}</div>}</li>;
           })}
         </ul>
@@ -142,7 +146,7 @@ export default function Contact() {
       </div>
 
       <section className="wrap ct-quick" aria-labelledby="quick-title">
-        <h2 id="quick-title">Before you come</h2>
+        <h2 id="quick-title">{t("Before you come")}</h2>
         <div>
           <details><summary>Is my table booked once I send the form?</summary><p>Not yet. We phone you to confirm.</p></details>
           <details><summary>Can I order before I arrive?</summary><p>No. Ordering works at our tables, from the QR code.</p></details>

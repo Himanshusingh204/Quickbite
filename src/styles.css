@@ -784,3 +784,15 @@ p { text-wrap: pretty; }
 /* Scrolling stays smooth on phones: no live blur behind the bars */
 /* Glass bars: the page shows through, frosted */
 @media (prefers-reduced-transparency: reduce) { .header.glass, .tabbar.glass { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+/* footer caption at full strength so it passes contrast */
+.footer .logo-words small { opacity: 1; }
+
+/* Table page: staff call buttons and running total */
+.table-calls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.table-calls p { flex-basis: 100%; margin: 0; }
+.table-total { margin: 8px 0 16px; }
+
+/* Language switch */
+.nav-lang { min-width: 40px; min-height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; color: var(--indigo); }
+@media (max-width: 900px) { .nav-lang { margin-left: auto; } }

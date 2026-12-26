@@ -39,7 +39,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="hero-media"><img src="/photos/hero.jpg" alt="Curries in copper bowls, rice, breads and paneer tikka laid out on a table" fetchPriority="high" width="1344" height="756" /></div>
+        <div className="hero-media"><img src="/photos/hero.jpg" srcSet="/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w" sizes="100vw" alt="Curries in copper bowls, rice, breads and paneer tikka laid out on a table" fetchPriority="high" width="1344" height="756" /></div>
         <div className="wrap hero-content">
           <OpenBadge />
           <h1>Cooked when you order, in the blue city.</h1>
@@ -85,7 +85,7 @@ export default function Home() {
           {DAY.map(d => (
             <li key={d.time}>
               <Link to={`/menu?c=${d.cat}`}>
-                <img src={d.img} alt="" loading="lazy" />
+                <img src={thumb(d.img)} alt="" loading="lazy" />
                 <span><small>{d.time}</small><b>{d.title}</b><em>{d.text}</em></span>
               </Link>
             </li>
@@ -101,7 +101,7 @@ export default function Home() {
         <ul className="do-grid">
           {DO.map(([to, img, title, text]) => (
             <li key={title} className="reveal">
-              <Link to={to}><img src={img} alt="" loading="lazy" /><span><b>{title}</b>{text}</span></Link>
+              <Link to={to}><img src={thumb(img)} alt="" loading="lazy" /><span><b>{title}</b>{text}</span></Link>
             </li>
           ))}
         </ul>
@@ -117,7 +117,7 @@ export default function Home() {
         <div className="city-grid">
           {CITY.map(([n, alt]) => (
             <figure key={n} className="reveal">
-              <img src={`/photos/gallery/${n}.jpg`} alt={alt} loading="lazy" />
+              <img src={`/photos/gallery/thumbs/${n}.jpg`} alt={alt} loading="lazy" />
               <figcaption>{alt}</figcaption>
             </figure>
           ))}

@@ -77,10 +77,6 @@
 .ticket-card h3 { font-size: 1.1rem; margin-bottom: 4px; } .ticket-card h3 span { display: block; font: .8rem Hind, sans-serif; color: var(--soft); }
 .ticket-card ul { list-style: none; padding: 0; margin-bottom: 6px; }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgb(22 31 56 / .6); display: grid; place-items: center; padding: 16px; overflow: auto; }
-.receipt { background: #fff; color: #000; width: min(340px, 100%); padding: 22px; border-radius: 6px; }
-.receipt table { width: 100%; border-block: 1px dashed #000; margin-block: 8px; }
-.receipt td:last-child:not(:first-child) { text-align: right; }
-.receipt-total { display: flex; justify-content: space-between; font-size: 1.2rem; }
 .qr-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 16px; }
 .qr-card { background: #fff; border: 3px solid var(--indigo); border-radius: 120px 120px 14px 14px; padding: 28px 16px 16px; text-align: center; }
 .qr-card img { width: 100%; max-width: 200px; margin-inline: auto; }
@@ -89,11 +85,6 @@
 @media print {
   .admin aside, .admin-toolbar, .erp-tabs, .inline-form, .no-print, .admin .btn { display: none !important; }
   .admin { display: block; }
-  body.print-one * { visibility: hidden; }
-  body.print-one .printing, body.print-one .printing * { visibility: visible; }
-  body.print-one .printing { position: absolute; left: 0; top: 0; width: 100%; }
-  body.print-one .modal { position: static; background: none; display: block; }
-  body.print-one #receipt.printing { width: 80mm; padding: 0; }
   .qr-card { break-inside: avoid; }
 }
 .table-wrap { position: relative; }
@@ -217,3 +208,26 @@ button.tile .tile-go { position: absolute; top: 16px; right: 16px; width: 20px; 
   .dish-table td:nth-child(6) { grid-area: 3 / 3; }
   .dish-table td:nth-child(7) { grid-column: 1 / -1; padding-top: 8px; }
 }
+
+
+.export-bar { align-items: center; margin-bottom: 12px; }
+.export-bar span { color: var(--muted); font-size: .9rem; }
+#zreport { margin: 0 0 16px; }
+@media print { .admin .table-wrap { overflow: visible; } .admin-table td:last-child:has(button) { display: none; } }
+
+/* Waiter calls on the orders board */
+.calls { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.calls li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 2px solid var(--marigold); border-radius: 10px; padding: 10px 14px; }
+.calls li button { margin-left: auto; }
+
+/* Insights, reviews and status pills */
+.stat-card.accent-sales { border-top: 4px solid var(--indigo); }
+.stat-card.accent-orders { border-top: 4px solid var(--teal); }
+.stat-card.accent-average { border-top: 4px solid var(--marigold); }
+.stat-card small.up { color: var(--teal); } .stat-card small.down { color: var(--chilli); }
+.review-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.review-list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+.review-list li > span { flex: 1; min-width: 180px; } .review-list small { display: block; color: var(--soft); }
+.review-list li.is-hidden > span { opacity: .55; }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 10px; margin-left: 6px; font-size: .8rem; font-weight: 700; color: #fff; }
+.pill.paid { background: var(--teal); } .pill.due { background: var(--chilli); }

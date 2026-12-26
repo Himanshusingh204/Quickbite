@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n.js";
 import { memo } from "react";
 import { placeholderFor, PLACEHOLDER_IMAGE, labelFor, thumb } from "../constants.js";
 import { Link } from "../lib/router.jsx";
@@ -28,7 +29,7 @@ export const MenuCard = memo(({ item }) => {
         <div className="dish-foot">
           <DishTags item={item} />
           <span className="dish-cat">{labelFor(item.category)}</span>
-          {unavailable ? <span className="flag off">Sold out today</span> : item.popular && <span className="flag">Popular</span>}
+          {unavailable ? <span className="flag off">{t("Sold out today")}</span> : item.popular && <span className="flag">{t("Popular")}</span>}
         </div>
         <AddToOrder item={item} />
       </div>

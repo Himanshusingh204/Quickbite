@@ -1,4 +1,5 @@
 /** The full menu with search, cuisine, diet, heat, price and saved filters, grouped by cuisine. */
+import { t } from "../lib/i18n.js";
 import { useMemo, useState } from "react";
 import { PiMagnifyingGlass, PiPrinter, PiSlidersHorizontal, PiX } from "react-icons/pi";
 import { PageHead } from "../components/PageHead.jsx";
@@ -52,9 +53,9 @@ export default function MenuPage() {
 
   return (
     <>
-      <PageHead image="/photos/gallery/spices.jpg" title="The menu">
-        <p>Prices are in rupees. A green square marks vegetarian food.</p>
-        <div className="actions"><Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> Print the menu</Link> <Link to="/how-to-order" className="btn light">Order by QR</Link></div>
+      <PageHead image="/photos/gallery/spices.jpg" title={t("The menu")}>
+        <p>{t("Prices are in rupees. A green square marks vegetarian food.")}</p>
+        <div className="actions"><Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> {t("Print the menu")}</Link> <Link to="/how-to-order" className="btn light">{t("Order by QR")}</Link></div>
       </PageHead>
 
       <div className="filter-bar">
@@ -62,32 +63,32 @@ export default function MenuPage() {
           <div className="filters">
             <label className="search">
               <PiMagnifyingGlass size={18} aria-hidden="true" /><span className="sr-only">Search dishes or ingredients</span>
-              <input type="search" placeholder="Search a dish or ingredient" value={f.search} onChange={e => set("search", e.target.value)} />
+              <input type="search" placeholder={t("Search a dish or ingredient")} value={f.search} onChange={e => set("search", e.target.value)} />
             </label>
             <label><span className="sr-only">Sort by</span>
               <select value={f.sort} onChange={e => set("sort", e.target.value)}>
-                <option value="popular">By cuisine</option><option value="low">Price: low to high</option>
-                <option value="high">Price: high to low</option><option value="name">Name: A to Z</option>
+                <option value="popular">{t("By cuisine")}</option><option value="low">{t("Price: low to high")}</option>
+                <option value="high">{t("Price: high to low")}</option><option value="name">{t("Name: A to Z")}</option>
               </select>
             </label>
             <button className="btn ghost small" aria-expanded={open} aria-controls="more-filters" onClick={() => setOpen(o => !o)}>
-              <PiSlidersHorizontal size={18} aria-hidden="true" /> Filters{active.length ? ` (${active.length})` : ""}
+              <PiSlidersHorizontal size={18} aria-hidden="true" /> {t("Filters")}{active.length ? ` (${active.length})` : ""}
             </button>
           </div>
           {open && (
             <div id="more-filters" className="more-filters">
-              <fieldset><legend>Diet</legend>
-                {[["any", "Any"], ["veg", "Vegetarian"], ["nonveg", "Non-vegetarian"]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="diet" checked={f.diet === v} onChange={() => set("diet", v)} /> {l}</label>)}
+              <fieldset><legend>{t("Diet")}</legend>
+                {[["any", t("Any")], ["veg", t("Vegetarian")], ["nonveg", t("Non-vegetarian")]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="diet" checked={f.diet === v} onChange={() => set("diet", v)} /> {l}</label>)}
               </fieldset>
-              <fieldset><legend>Heat</legend>
-                {[["any", "Any"], ["mild", "Mild"], ["hot", "Spicy"]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="heat" checked={f.heat === v} onChange={() => set("heat", v)} /> {l}</label>)}
+              <fieldset><legend>{t("Heat")}</legend>
+                {[["any", t("Any")], ["mild", t("Mild")], ["hot", t("Spicy")]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="heat" checked={f.heat === v} onChange={() => set("heat", v)} /> {l}</label>)}
               </fieldset>
               <fieldset><legend>Price up to ₹{f.max || top}</legend>
                 <input type="range" min="80" max={top} step="10" value={f.max || top} aria-label="Highest price" onChange={e => set("max", Number(e.target.value) >= top ? 0 : Number(e.target.value))} />
               </fieldset>
-              <fieldset><legend>Show only</legend>
-                <label className="check"><input type="checkbox" checked={f.popular} onChange={e => set("popular", e.target.checked)} /> Popular</label>
-                <label className="check"><input type="checkbox" checked={f.available} onChange={e => set("available", e.target.checked)} /> Available today</label>
+              <fieldset><legend>{t("Show only")}</legend>
+                <label className="check"><input type="checkbox" checked={f.popular} onChange={e => set("popular", e.target.checked)} /> {t("Popular")}</label>
+                <label className="check"><input type="checkbox" checked={f.available} onChange={e => set("available", e.target.checked)} /> {t("Available today")}</label>
                 <label className="check"><input type="checkbox" checked={f.saved} onChange={e => set("saved", e.target.checked)} /> Saved ({saved.length})</label>
               </fieldset>
             </div>
@@ -106,20 +107,20 @@ export default function MenuPage() {
         {active.length > 0 && (
           <p className="active-filters">
             {active.map(([key, label]) => <button key={key} onClick={() => set(key, START[key])} aria-label={`Remove filter ${label}`}>{label} <PiX size={14} aria-hidden="true" /></button>)}
-            <button className="clear" onClick={() => setF(START)}>Clear all</button>
+            <button className="clear" onClick={() => setF(START)}>{t("Clear all")}</button>
           </p>
         )}
         {error && <div className="notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
-        {!loading && !error && <p className="count" role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
+        {!loading && !error && <p className="count" role="status">{t(shown.length === 1 ? "{n} dish" : "{n} dishes", { n: shown.length })}</p>}
         {loading && <div className="dish-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="dish skeleton" />)}</div>}
         {!loading && shown.length > 0 && groups.map(([c, list]) => (
           <section key={c} aria-label={labelFor(c)}>
-            <h2 className="group-title">{labelFor(c)} <small>{list.length}</small>{c !== "all" && <Link to={`/cuisine/${c}`} className="text-link">Open page</Link>}</h2>
+            <h2 className="group-title">{labelFor(c)} <small>{list.length}</small>{c !== "all" && <Link to={`/cuisine/${c}`} className="text-link">{t("Open page")}</Link>}</h2>
             <div className="dish-grid">{list.map(d => <MenuCard key={d.id} item={d} />)}</div>
           </section>
         ))}
         {!loading && !error && shown.length === 0 && (
-          <div className="center pad"><h2>No dishes match</h2><button className="btn" onClick={() => setF(START)}>Clear all filters</button></div>
+          <div className="center pad"><h2>{t("No dishes match")}</h2><button className="btn" onClick={() => setF(START)}>{t("Clear all filters")}</button></div>
         )}
       </div>
     </>

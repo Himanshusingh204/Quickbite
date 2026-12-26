@@ -23,7 +23,7 @@ export default function Dish({ id }) {
   const item = menu[index];
   useEffect(() => { if (item) document.title = `${item.name} | Neel Chulha, Jodhpur`; }, [item]);
 
-  if (loading) return <div className="wrap pad"><div className="dish skeleton" /></div>;
+  if (loading) return <div className="wrap pad page-wait"><div className="dish skeleton" /></div>;
   if (!item) {
     return (
       <div className="wrap pad center">

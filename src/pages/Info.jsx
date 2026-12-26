@@ -14,7 +14,7 @@ export function Faq() {
     ["Can you make a dish less spicy?", "Tell us when you order. The menu shows the usual spice level of each dish."],
     ["I have an allergy. What should I do?", "Tell the staff before you order. Our kitchen uses dairy, nuts and wheat, so we cannot promise any dish is free of them."],
     ["When are you open?", `${settings.hours}.`],
-    ["Can I order on the website?", "At our tables, yes: scan the QR code on your table and send your order to the kitchen. We do not deliver or take online payment."],
+    ["Can I order on the website?", "At our tables, yes: scan the QR code on your table and send your order to the kitchen. Pay at the counter, or online if a “Pay now” button appears. We do not deliver."],
   ];
   return (
     <>
@@ -34,7 +34,7 @@ export function Privacy() {
   return (
     <Page title="Privacy" image="/photos/gallery/jharokha.jpg" intro="We run no ads or analytics and take no payments.">
       <h2>What you send us</h2>
-      <p>With a table request or message we receive your name, phone number and what you type. It is saved in our database and a server log, and emailed to the owner, so we can call you back. Staff with permission to handle bookings can see it.</p>
+      <p>With a table request or message we receive your name, phone number and what you type. It is saved in our database and a server log, and emailed to the owner, so we can call you back. If you add your email address, we send a confirmation to it. If a page on this site crashes, the error text and page name are recorded so we can fix it. Staff with permission to handle bookings can see it.</p>
       <h2>Table orders and ratings</h2>
       <p>An order saves the table, the dishes and your note. A rating you leave after paying can be shown on the home page, without your name.</p>
       <h2>Cookies</h2>

@@ -20,7 +20,7 @@ Large photo, price, story, ingredients, allergens, pairings, save and share.
 ### Order from the table (`/order`)
 A guest scans the table's QR code, adds dishes and sends the order.
 
-*What to expect:* Works only with a table code. The order appears under Orders within 10 seconds. Payment is at the counter.
+*What to expect:* Works only with a table code. Guests can call a waiter, ask for water or the bill, and cancel before cooking starts. Payment is at the counter.
 
 ### Contact (`/contact`)
 One panel to book a table or send a message, with phone, directions and map.
@@ -64,6 +64,9 @@ Messages sent from the website.
 
 *What to expect:* They are also emailed if email is set up.
 
+### Customers
+Everyone who has asked for a table or written, by phone number, with export.
+
 ### Dishes
 Add, edit or remove dishes and mark them sold out.
 
@@ -75,9 +78,14 @@ Stock, expenses, daily sales and reports with CSV export.
 *What to expect:* Use Fill from paid orders to copy the day's takings into sales.
 
 ### Site settings
-Restaurant name, tagline, hours, address, today's special, WhatsApp and review link.
+Restaurant name, tagline, hours, address, today's special, WhatsApp and review link, QR ordering on or off, weekly day off and holidays.
 
 *What to expect:* An empty WhatsApp number hides that button.
+
+### Data and system
+Owner only: automatic daily backups, recent errors, export or import of all data, and CSV import from other software.
+
+*What to expect:* Importing an export replaces the data. A safety copy is saved first. Also copy backups off the server.
 
 ### Team
 Staff accounts. Owner does everything, manager runs the floor and menu, staff handle orders, requests and sold-out marks.

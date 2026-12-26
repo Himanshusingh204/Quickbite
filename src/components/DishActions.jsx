@@ -1,4 +1,5 @@
 /** Save, share and add-to-order controls used on cards and dish pages. */
+import { t } from "../lib/i18n.js";
 import { useState } from "react";
 import { PiHeart, PiHeartFill, PiShareNetwork, PiMinus, PiPlus } from "react-icons/pi";
 import { useStore, cartStore, tableStore, savedStore, changeQty, toggleSaved } from "../store/cart.js";
@@ -32,7 +33,7 @@ export function AddToOrder({ item }) {
   const table = useStore(tableStore);
   const qty = useStore(cartStore)[item.id] || 0;
   if (!table || item.available === false) return null;
-  if (!qty) return <button className="btn marigold small" onClick={() => changeQty(item.id, 1)}>Add to order</button>;
+  if (!qty) return <button className="btn marigold small" onClick={() => changeQty(item.id, 1)}>{t("Add to order")}</button>;
   return (
     <span className="stepper">
       <button onClick={() => changeQty(item.id, -1)} aria-label={`One less ${item.name}`}><PiMinus size={16} /></button>

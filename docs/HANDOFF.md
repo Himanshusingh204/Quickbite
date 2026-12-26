@@ -28,7 +28,7 @@ The test suites last passed earlier on 2026-12-26: `npm test` 23, `npm run test:
 - Check veg and spice values. Replace web photos with your own when you can.
 
 ## Not done
-- Online payments, two-factor login.
+- Refunds from the dashboard (do them in Razorpay). Razorpay not tried with real or test keys.
 - `flutter_app/` (new customer app): analyze and 10 tests pass; not yet run on a phone; sending a booking from it is untested.
 - `mobile/` app not checked against the new API.
 - `mobile/` keeps its old dark colours.

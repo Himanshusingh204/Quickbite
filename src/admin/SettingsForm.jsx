@@ -12,6 +12,15 @@ function Notice({ status }) {
   return <div className={`notice ${status.type === "ok" ? "good" : "bad"}`} role="status">{status.text}</div>;
 }
 
+// [setting, label, placeholder]
+const BILLING = [
+  ["gstin", "GSTIN (no GST is charged while empty)", "22AAAAA0000A1Z5"],
+  ["fssai", "FSSAI licence number", "14 digits"],
+  ["upi_id", "UPI ID (prints a pay QR on unpaid bills)", "name@bank"],
+  ["zomato_url", "Your Zomato page", "https://"],
+  ["swiggy_url", "Your Swiggy page", "https://"],
+];
+
 export function SettingsForm() {
   const { settings, menu, reload } = useApp();
   const [form, setForm] = useState({
@@ -24,6 +33,13 @@ export function SettingsForm() {
     special: settings.special,
     whatsapp: settings.whatsapp,
     review_url: settings.review_url,
+    ...Object.fromEntries(BILLING.map(([key]) => [key, settings[key] ?? ""])),
+    gst_rate: settings.gst_rate || "5",
+    gst_inclusive: settings.gst_inclusive || "1",
+    ordering: settings.ordering || "1",
+    hours_lock: settings.hours_lock || "0",
+    weekly_off: settings.weekly_off || "",
+    closed_dates: settings.closed_dates || "",
   });
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -98,6 +114,59 @@ export function SettingsForm() {
             <input id="set-review" className="input" type="url" maxLength={300} placeholder="https://g.page/..." value={form.review_url} onChange={set("review_url")} />
           </div>
         </div>
+        <h3 className="form-title">QR table ordering and closed days</h3>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="set-ordering">Orders from table QR codes</label>
+            <select id="set-ordering" className="input" value={form.ordering} onChange={set("ordering")}>
+              <option value="1">Accept orders</option>
+              <option value="0">Paused (staff take orders)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="set-lock">Outside opening hours</label>
+            <select id="set-lock" className="input" value={form.hours_lock} onChange={set("hours_lock")}>
+              <option value="0">Still accept QR orders</option>
+              <option value="1">Refuse QR orders</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="set-off">Weekly day off</label>
+            <select id="set-off" className="input" value={form.weekly_off} onChange={set("weekly_off")}>
+              <option value="">Open every day</option>
+              {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="set-holidays">Holidays (dates separated by commas)</label>
+          <input id="set-holidays" className="input" maxLength={400} placeholder="2027-01-26, 2027-03-22" value={form.closed_dates} onChange={set("closed_dates")} />
+        </div>
+        <h3 className="form-title">Bills, GST and delivery apps</h3>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="set-rate">GST rate</label>
+            <select id="set-rate" className="input" value={form.gst_rate} onChange={set("gst_rate")}>
+              <option value="5">5% (standalone restaurant)</option>
+              <option value="18">18% (specified premises)</option>
+              <option value="0">0%</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="set-incl">Menu prices</label>
+            <select id="set-incl" className="input" value={form.gst_inclusive} onChange={set("gst_inclusive")}>
+              <option value="1">Already include GST</option>
+              <option value="0">GST is added on top</option>
+            </select>
+          </div>
+        </div>
+        {BILLING.map(([key, label, hint]) => (
+          <div className="field" key={key}>
+            <label htmlFor={`set-${key}`}>{label}</label>
+            <input id={`set-${key}`} className="input" placeholder={hint} value={form[key]} onChange={set(key)} />
+          </div>
+        ))}
+        <small className="hint">Confirm your rate and bill format with your accountant.</small>
         <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
       </form>
     </section>

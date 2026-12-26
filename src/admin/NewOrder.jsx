@@ -28,6 +28,8 @@ export function NewOrder({ onDone }) {
   const [search, setSearch] = useState("");
   const [lines, setLines] = useState({});
   const [note, setNote] = useState("");
+  const [source, setSource] = useState("");
+  const [ref, setRef] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +47,7 @@ export function NewOrder({ onDone }) {
     setBusy(true);
     setProblem("");
     try {
-      await api("/admin/orders", { method: "POST", body: { tableId, note, items: chosen.map(d => ({ id: d.id, qty: lines[d.id] })) } });
+      await api("/admin/orders", { method: "POST", body: { tableId: source ? 0 : tableId, source, ref, note, items: chosen.map(d => ({ id: d.id, qty: lines[d.id] })) } });
       onDone();
     } catch (err) { setProblem(err.message); setBusy(false); }
   }
@@ -60,11 +62,14 @@ export function NewOrder({ onDone }) {
       </div>
       <div className="pick-summary">
         <label className="field"><span>For</span>
-          <select value={tableId} onChange={e => setTableId(Number(e.target.value))}>
+          <select value={source || tableId} onChange={e => { const v = e.target.value; const app = v === "zomato" || v === "swiggy"; setSource(app ? v : ""); setTableId(app ? 0 : Number(v)); }}>
             <option value={0}>Counter or takeaway</option>
+            <option value="zomato">Zomato order</option>
+            <option value="swiggy">Swiggy order</option>
             {tables.rows?.map(t => <option key={t.id} value={t.id}>Table {t.name}</option>)}
           </select>
         </label>
+        {source && <label className="field"><span>Order number from the app</span><input value={ref} maxLength={20} onChange={e => setRef(e.target.value)} /></label>}
         {chosen.length === 0 && <p>Tap dishes to add them.</p>}
         <ul>
           {chosen.map(d => (

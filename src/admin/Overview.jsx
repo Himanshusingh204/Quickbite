@@ -11,7 +11,7 @@ const dayIST = offset => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolk
 
 export function Overview({ can, go }) {
   const { menu } = useApp();
-  const [data, setData] = useState({ bookings: [], messages: [], sales: [], report: null, stock: [], orders: [] });
+  const [data, setData] = useState({ bookings: [], messages: [], sales: [], report: null, stock: [], orders: [], day: null, month: null });
   const [error, setError] = useState("");
   const [again, setAgain] = useState(0);
   const act = (path, body) => api(path, { method: "PATCH", body }).then(() => setAgain(n => n + 1)).catch(e => setError(e.message));
@@ -26,7 +26,9 @@ export function Overview({ can, go }) {
       get(can("finance"), `/admin/report?from=${from}`, null),
       get(can("stock"), "/admin/inventory", []),
       get(can("orders"), "/admin/orders", []),
-    ]).then(([bookings, messages, sales, report, stock, orders]) => setData({ bookings, messages, sales, report, stock, orders }))
+      get(can("finance"), `/admin/order-summary?from=${dayIST(0)}&to=${dayIST(0)}`, null),
+      get(can("finance"), `/admin/order-summary?from=${from}`, null),
+    ]).then(([bookings, messages, sales, report, stock, orders, day, month]) => setData({ bookings, messages, sales, report, stock, orders, day, month }))
       .catch(e => setError(e.message));
   }, [can, again]);
 
@@ -38,6 +40,8 @@ export function Overview({ can, go }) {
   const out = menu.filter(i => i.available === false);
   // [label, value, icon, tab it opens]
   const tiles = [
+    data.day && ["Order sales today", rupees(data.day.total), PiReceipt, "backoffice"],
+    data.day && ["Average bill today", rupees(data.day.orders ? Math.round(data.day.total / data.day.orders) : 0), PiCurrencyInr, "backoffice"],
     can("bookings") && ["New table requests", fresh.length, PiCalendarCheck, "bookings"],
     can("bookings") && ["Guests expected today", upcoming.filter(b => b.day === today).reduce((s, b) => s + b.guests, 0), PiUsers, "bookings"],
     can("bookings") && ["Unanswered messages", unread.length, PiChatCircleText, "messages"],
@@ -103,6 +107,7 @@ export function Overview({ can, go }) {
       </div>
       <div className="charts">
         {can("finance") && <Columns title="Daily sales, last 30 days" rows={sales} />}
+        {data.month && <Bars title="Best sellers, last 30 days" rows={data.month.top.map(d => [d.name, d.qty])} format={String} />}
         {data.report && <Bars title="Expenses by category, last 30 days" rows={data.report.byCategory.map(c => [c.category, c.total])} format={rupees} />}
         <Bars title="Dishes by cuisine" rows={Object.entries(menu.reduce((a, i) => ({ ...a, [i.category]: (a[i.category] || 0) + 1 }), {})).map(([c, n]) => [labelFor(c), n])} format={String} />
       </div>

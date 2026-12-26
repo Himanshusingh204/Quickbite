@@ -3,7 +3,7 @@
  * Loaded lazily, so visitors never download it.
  */
 import { useCallback, useEffect, useState } from "react";
-import { PiHouse, PiCookingPot, PiQrCode, PiCalendarCheck, PiChatCircleText, PiForkKnife, PiPackage, PiGearSix, PiUsersThree, PiClockCounterClockwise, PiUserCircle, PiQuestion, PiList, PiX, PiArrowSquareOut } from "react-icons/pi";
+import { PiHouse, PiCookingPot, PiQrCode, PiCalendarCheck, PiChatCircleText, PiForkKnife, PiPackage, PiGearSix, PiUsersThree, PiClockCounterClockwise, PiUserCircle, PiQuestion, PiList, PiX, PiArrowSquareOut, PiAddressBook, PiDatabase, PiChartLineUp, PiStar } from "react-icons/pi";
 import { api } from "../lib/api.js";
 import { Link } from "../lib/router.jsx";
 import { Logo } from "../components/Logo.jsx";
@@ -16,25 +16,34 @@ import { DishManager } from "./DishManager.jsx";
 import { SettingsForm, PasswordForm, BackupBox } from "./SettingsForm.jsx";
 import { Orders, Tables } from "./Orders.jsx";
 import BackOffice from "./BackOffice.jsx";
+import { Customers, System } from "./System.jsx";
+import { UserContext } from "./user.js";
+import { Insights, Reviews } from "./Insights.jsx";
+import { TwoFactor } from "./TwoFactor.jsx";
 import "./admin.css";
+import "./print.css";
 
 // [id, label, permission needed (null = everyone)]
 const TABS = [
   ["overview", "Overview", null],
   ["orders", "Orders", "orders"],
+  ["insights", "Insights", "finance"],
   ["tables", "Tables and QR", "orders"],
   ["bookings", "Table requests", "bookings"],
   ["messages", "Messages", "bookings"],
+  ["customers", "Customers", "bookings"],
+  ["reviews", "Reviews", "settings"],
   ["dishes", "Dishes", "menu:availability"],
   ["backoffice", "Back office", "stock"],
   ["settings", "Site settings", "settings"],
   ["team", "Team", "users"],
   ["activity", "Activity", "audit"],
+  ["system", "Data and system", "backup"],
   ["account", "My account", null],
   ["guide", "How to use", null],
 ];
 
-const ICONS = { overview: PiHouse, orders: PiCookingPot, tables: PiQrCode, bookings: PiCalendarCheck, messages: PiChatCircleText, dishes: PiForkKnife, backoffice: PiPackage, settings: PiGearSix, team: PiUsersThree, activity: PiClockCounterClockwise, account: PiUserCircle, guide: PiQuestion };
+const ICONS = { overview: PiHouse, orders: PiCookingPot, tables: PiQrCode, bookings: PiCalendarCheck, messages: PiChatCircleText, dishes: PiForkKnife, backoffice: PiPackage, settings: PiGearSix, team: PiUsersThree, activity: PiClockCounterClockwise, account: PiUserCircle, guide: PiQuestion, customers: PiAddressBook, system: PiDatabase, insights: PiChartLineUp, reviews: PiStar };
 
 /** Counts of things waiting for someone, shown on the menu. Checked once a minute. */
 function useWaiting(user, tab) {
@@ -111,6 +120,7 @@ export default function AdminPage() {
         </div>
       </aside>
       <main id="main">
+        <UserContext.Provider value={user}>
         <h1>{TABS.find(t => t[0] === tab)[1]}</h1>
         {tab === "overview" && <Overview can={can} go={go} />}
         {tab === "orders" && <Orders />}
@@ -122,8 +132,13 @@ export default function AdminPage() {
         {tab === "settings" && <SettingsForm />}
         {tab === "team" && <Team me={user} />}
         {tab === "activity" && <Activity />}
+        {tab === "customers" && <Customers />}
+        {tab === "insights" && <Insights />}
+        {tab === "reviews" && <Reviews />}
+        {tab === "system" && <System />}
         {tab === "guide" && <Guide />}
-        {tab === "account" && <><PasswordForm />{can("backup") && <BackupBox />}</>}
+        {tab === "account" && <><PasswordForm /><TwoFactor user={user} />{can("backup") && <BackupBox />}</>}
+        </UserContext.Provider>
       </main>
     </div>
   );
@@ -131,7 +146,8 @@ export default function AdminPage() {
 
 function LoginGate({ onLogin }) {
   const { reload } = useApp();
-  const [form, setForm] = useState({ username: "owner", password: "" });
+  const [form, setForm] = useState({ username: "owner", password: "", code: "" });
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -142,6 +158,7 @@ function LoginGate({ onLogin }) {
     setError("");
     try {
       const res = await api("/auth/login", { method: "POST", body: form });
+      if (res.needCode) return setNeedCode(true);
       await reload();
       onLogin(res.user);
     } catch (err) { setError(err.message); }
@@ -155,6 +172,7 @@ function LoginGate({ onLogin }) {
         {error && <p className="notice bad" role="alert">{error}</p>}
         <label className="field"><span>Username</span><input autoComplete="username" autoCapitalize="none" value={form.username} onChange={set("username")} required /></label>
         <label className="field"><span>Password</span><input type="password" autoComplete="current-password" value={form.password} onChange={set("password")} required /></label>
+        {needCode && <label className="field"><span>6-digit code from your authenticator app</span><input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={form.code} onChange={set("code")} autoFocus required /></label>}
         <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         <p><Link to="/" className="text-link">Back to the website</Link></p>
       </form>
