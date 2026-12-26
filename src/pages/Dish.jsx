@@ -1,86 +1,126 @@
-/**
- * Dish.jsx — one dish page, reached from #dish/<id>.
- * Reads the dish from the shared menu store, so no extra request is made.
- */
+/** One dish: large photo, story, ingredients, allergens, pairings and next/previous. */
+import { useEffect } from "react";
+import { PiWarning, PiForkKnife, PiUsersThree, PiQrCode, PiPepperFill } from "react-icons/pi";
 import { useApp } from "../store/AppStore.jsx";
-import { MenuCard } from "../components/MenuCard.jsx";
-import { DishTags } from "../components/DishTags.jsx";
-import { catEmoji, placeholderFor, PLACEHOLDER_IMAGE } from "../constants.js";
+import { useStore, tableStore } from "../store/cart.js";
+import { Link } from "../lib/router.jsx";
+import { MenuCard, fallback } from "../components/MenuCard.jsx";
+import { AddToOrder, SaveButton, ShareButton } from "../components/DishActions.jsx";
+import { FindUs } from "../components/FindUs.jsx";
+import { labelFor, placeholderFor, thumb } from "../constants.js";
 
-export default function Dish({ id, setView }) {
-  const { menu, loading, error, retry } = useApp();
+// Which cuisines go well beside each other
+const PAIRS = {
+  "snacks": ["drinks", "main-course"], "main-course": ["drinks", "desserts"], "south-indian": ["drinks", "desserts"],
+  "chinese": ["drinks", "desserts"], "fast-food": ["drinks", "desserts"], "desserts": ["drinks", "snacks"], "drinks": ["snacks", "fast-food"],
+};
+const HEAT = ["Not spicy", "Mild", "Medium hot", "Very hot"];
 
-  if (loading) {
-    return <main className="page section"><div className="container"><p>Loading dish…</p></div></main>;
-  }
+export default function Dish({ id }) {
+  const { menu, settings, loading, error, retry } = useApp();
+  const table = useStore(tableStore);
+  const index = menu.findIndex(i => i.id === id);
+  const item = menu[index];
+  useEffect(() => { if (item) document.title = `${item.name} | Neel Chulha, Jodhpur`; }, [item]);
 
-  const item = menu.find(i => i.id === id);
-
+  if (loading) return <div className="wrap pad"><div className="dish skeleton" /></div>;
   if (!item) {
     return (
-      <main className="page section">
-        <div className="container empty-state">
-          <h2>Dish not found</h2>
-          <p>{error || "This dish may have been removed or renamed."}</p>
-          <div style={{ display: "flex", gap: "12px", justifyContent: "center", marginTop: "24px", flexWrap: "wrap" }}>
-            {error && <button className="btn-ghost" onClick={retry}>Try again</button>}
-            <button className="btn-red" onClick={() => setView("menu")}>Back to menu</button>
-          </div>
-        </div>
-      </main>
+      <div className="wrap pad center">
+        <h1>{error ? "This dish didn’t load" : "Dish not found"}</h1>
+        <p>{error || "This dish may have been removed or renamed."}</p>
+        {error && <button className="btn ghost" onClick={retry}>Try again</button>}
+        <Link className="btn" to="/menu">Back to the menu</Link>
+      </div>
     );
   }
 
-  const unavailable = item.available === false;
-  // Other dishes in the same category, so a visitor can keep browsing
-  const related = menu.filter(i => i.category === item.category && i.id !== item.id && i.available !== false).slice(0, 4);
+  const available = item.available !== false;
+  const others = menu.filter(i => i.id !== item.id && i.available !== false);
+  const pairs = (PAIRS[item.category] || []).flatMap((c, n) => others.filter(i => i.category === c).slice(0, n ? 1 : 2));
+  const related = others.filter(i => i.category === item.category && !pairs.includes(i)).slice(0, 4);
+  const prev = menu[(index - 1 + menu.length) % menu.length];
+  const next = menu[(index + 1) % menu.length];
+  const photo = item.image || placeholderFor(item.category);
+  const spice = HEAT[item.spice] ? item.spice : 0;
 
   return (
-    <main className="page section">
-      <div className="container">
-        <a className="back-link" href="#menu">← Back to menu</a>
-
-        <div className="dish-page">
-          <img
-            src={item.image || placeholderFor(item.category)}
-            alt={item.name}
-            onError={e => { if (!e.currentTarget.src.endsWith(PLACEHOLDER_IMAGE)) e.currentTarget.src = PLACEHOLDER_IMAGE; }}
-          />
-
-          <div>
-            <span className="eyebrow">{catEmoji[item.category]} {item.category}</span>
-            <h1 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", marginBottom: "12px" }}>{item.name}</h1>
-
-            <div className="dish-meta">
-              <span className="dish-price">₹{item.price}</span>
-              {item.popular && !unavailable && <span className="popular-badge">Popular</span>}
-              {unavailable && <span className="popular-badge sold-out">Sold out today</span>}
+    <article className={`dish-detail tone-${item.category}`} key={item.id}>
+      <div className="wrap">
+        <div className="pd">
+          <figure className="pd-photo">
+            <img src={photo} alt={item.name} width="960" height="720" fetchPriority="high" onError={fallback} />
+          </figure>
+          <div className="pd-info">
+            <nav aria-label="Breadcrumb" className="crumbs">
+              <Link to="/menu">Menu</Link><span aria-hidden="true">/</span><Link to={`/cuisine/${item.category}`}>{labelFor(item.category)}</Link>
+            </nav>
+            <h1>{item.name}</h1>
+            <p className="dish-intro">{item.description}</p>
+            <div className="detail-price">
+              <span className="price-tag">₹{item.price}</span>
+              {!available ? <span className="flag off">Sold out today</span> : item.popular && <span className="flag">Popular</span>}
             </div>
-
-            <p style={{ lineHeight: 1.7, color: "var(--muted)" }}>{item.description}</p>
-            <DishTags item={item} />
-
-            <p style={{ marginTop: "24px", fontSize: "0.9rem", color: "var(--muted)" }}>
-              Prices are in rupees and may change. Ask the team about today's availability.
-            </p>
-
-            <div className="hero-actions" style={{ marginTop: "32px" }}>
-              <button className="btn-red" onClick={() => setView("contact")}>Reserve a Table</button>
+            <div className="actions">
+              <AddToOrder item={item} />
+              {table
+                ? <Link className="btn light" to={`/order?t=${table}`}>View my order</Link>
+                : <Link className="btn marigold" to="/contact">Book a table</Link>}
+              {settings.whatsapp && <a className="btn light" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(`Hello, I have a question about ${item.name}.`)}`}>Ask on WhatsApp</a>}
+              <ShareButton name={item.name} />
+              <SaveButton id={item.id} name={item.name} />
+            </div>
+            <ul className="pd-facts">
+              <li><span className={`veg-mark ${item.veg !== false ? "is-veg" : "is-nonveg"}`} aria-hidden="true" />{item.veg !== false ? "Vegetarian" : "Non-vegetarian"}</li>
+              <li><span className="heat" aria-hidden="true">{[1, 2, 3].map(n => <PiPepperFill key={n} className={n <= spice ? "on" : ""} />)}</span>{HEAT[spice]}</li>
+              {item.serving && <li><PiUsersThree aria-hidden="true" />{item.serving}</li>}
+            </ul>
+            {item.ingredients && (
+              <>
+                <h2><PiForkKnife aria-hidden="true" /> What goes in it</h2>
+                <ul className="ingredients">{item.ingredients.split(",").map(x => <li key={x}>{x.trim()}</li>)}</ul>
+              </>
+            )}
+            <div className="allergy">
+              <PiWarning aria-hidden="true" />
+              <p><strong>Allergens: {item.allergens || "ask our staff"}.</strong> This is the usual recipe. Our kitchen also handles dairy, nuts, wheat and soy, so tell us about any allergy before you order.</p>
             </div>
           </div>
         </div>
 
-        {related.length > 0 && (
-          <section style={{ marginTop: "72px" }} aria-labelledby="related-title">
-            <h2 id="related-title" style={{ fontSize: "1.6rem", marginBottom: "24px" }}>
-              More {item.category.replace(/\b\w/g, c => c.toUpperCase()).replace(/-/g, " ")}
-            </h2>
-            <div className="card-grid">
-              {related.map(r => <MenuCard key={r.id} item={r} />)}
-            </div>
+        {item.story && (
+          <section className="pd-story reveal">
+            <h2>About this dish</h2>
+            <p>{item.story}</p>
           </section>
         )}
+
+        {!table && <p className="table-note reveal"><PiQrCode aria-hidden="true" /> Sitting with us now? Scan the QR code on your table to order this. <Link to="/how-to-order">How it works</Link></p>}
+
+        {pairs.length > 0 && (
+          <section className="dish-more" aria-labelledby="pairs">
+            <h2 id="pairs">Goes well with</h2>
+            <div className="dish-grid">{pairs.map(r => <div className="reveal" key={r.id}><MenuCard item={r} /></div>)}</div>
+          </section>
+        )}
+        {related.length > 0 && (
+          <section className="dish-more" aria-labelledby="more">
+            <h2 id="more">More {labelFor(item.category).toLowerCase()}</h2>
+            <div className="dish-grid">{related.map(r => <div className="reveal" key={r.id}><MenuCard item={r} /></div>)}</div>
+          </section>
+        )}
+        {menu.length > 1 && (
+          <nav className="pager" aria-label="Other dishes">
+            {[[prev, "Previous dish"], [next, "Next dish"]].map(([dish, label]) => (
+              <Link key={label} to={`/dish/${dish.id}`}>
+                <img src={thumb(dish.image) || placeholderFor(dish.category)} alt="" loading="lazy" onError={fallback} />
+                <span><small>{label}</small><b>{dish.name}</b></span>
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
-    </main>
+      <FindUs title="Taste it at our table" />
+    </article>
   );
 }

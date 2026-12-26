@@ -8,7 +8,13 @@ import { api } from "../lib/api.js";
 const DEFAULT_SETTINGS = {
   hours: "Daily · 10:00 AM – 11:00 PM",
   address: "Sardarpura, Jodhpur, Rajasthan",
+  name: "Neel Chulha",
   tagline: "Good food, served hot.",
+  open_time: "10:00",
+  close_time: "23:00",
+  special: "",
+  whatsapp: "",
+  review_url: "",
 };
 
 const AppContext = createContext(null);

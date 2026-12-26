@@ -7,7 +7,7 @@ Copy this list into the release PR. Tick each item.
 - [ ] `.env` and any real data are not in the commit (`git status` checked).
 - [ ] Menu and hours checked in the dashboard on a phone.
 - [ ] `/api/health` returns `{"ok":true}` on the live API.
-- [ ] A dish page opens from the menu, and the 404 page works for an unknown hash.
+- [ ] A dish page opens from the menu, and the 404 page works for an unknown address.
 - [ ] Contact form sends an email to the owner (check the inbox, not just the log).
 - [ ] A backup was taken (`npm run backup`) before any schema change.
 - [ ] Rollback plan known: redeploy the previous commit, and restore the backup if data changed (see `docs/RUNBOOK.md`).

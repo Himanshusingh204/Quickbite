@@ -1,0 +1,86 @@
+import { thumb } from "../constants.js";
+/** Take an order for a table, a walk-in or takeaway. Also the short sound for a new order. */
+import { useState } from "react";
+import { api } from "../lib/api.js";
+import { useApp } from "../store/AppStore.jsx";
+import { useList } from "./Inbox.jsx";
+
+export function chime() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  const ctx = new Audio();
+  [880, 1175].forEach((hz, i) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + i * 0.18;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0.2, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.36);
+  });
+  setTimeout(() => ctx.close(), 900);
+}
+
+export function NewOrder({ onDone }) {
+  const { menu } = useApp();
+  const tables = useList("/admin/tables");
+  const [tableId, setTableId] = useState(0);
+  const [search, setSearch] = useState("");
+  const [lines, setLines] = useState({});
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const q = search.trim().toLowerCase();
+  const dishes = menu.filter(d => d.available !== false && d.name.toLowerCase().includes(q));
+  const chosen = menu.filter(d => lines[d.id]);
+  const total = chosen.reduce((s, d) => s + d.price * lines[d.id], 0);
+  const change = (id, by) => setLines(l => {
+    const next = { ...l, [id]: Math.min(20, Math.max(0, (l[id] || 0) + by)) };
+    if (!next[id]) delete next[id];
+    return next;
+  });
+
+  async function send() {
+    setBusy(true);
+    setProblem("");
+    try {
+      await api("/admin/orders", { method: "POST", body: { tableId, note, items: chosen.map(d => ({ id: d.id, qty: lines[d.id] })) } });
+      onDone();
+    } catch (err) { setProblem(err.message); setBusy(false); }
+  }
+
+  return (
+    <div className="new-order">
+      <div>
+        <label className="field"><span>Find a dish</span><input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
+        <div className="pick-grid">
+          {dishes.map(d => <button key={d.id} type="button" onClick={() => change(d.id, 1)}><img src={thumb(d.image)} alt="" loading="lazy" /><span>{d.name}</span><b>₹{d.price}</b></button>)}
+        </div>
+      </div>
+      <div className="pick-summary">
+        <label className="field"><span>For</span>
+          <select value={tableId} onChange={e => setTableId(Number(e.target.value))}>
+            <option value={0}>Counter or takeaway</option>
+            {tables.rows?.map(t => <option key={t.id} value={t.id}>Table {t.name}</option>)}
+          </select>
+        </label>
+        {chosen.length === 0 && <p>Tap dishes to add them.</p>}
+        <ul>
+          {chosen.map(d => (
+            <li key={d.id}>
+              <span>{d.name}</span>
+              <button className="icon-btn" aria-label={`One less ${d.name}`} onClick={() => change(d.id, -1)}>−</button>
+              <b>{lines[d.id]}</b>
+              <button className="icon-btn" aria-label={`One more ${d.name}`} onClick={() => change(d.id, 1)}>+</button>
+            </li>
+          ))}
+        </ul>
+        <label className="field"><span>Note for the kitchen</span><input value={note} maxLength={200} onChange={e => setNote(e.target.value)} /></label>
+        {problem && <p className="notice bad" role="alert">{problem}</p>}
+        <p><b>Total ₹{total.toLocaleString("en-IN")}</b></p>
+        <button className="btn" disabled={busy || !chosen.length} onClick={send}>{busy ? "Sending…" : "Send to kitchen"}</button>
+      </div>
+    </div>
+  );
+}

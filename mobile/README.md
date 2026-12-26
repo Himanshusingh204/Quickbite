@@ -1,6 +1,6 @@
-# Food Menu — Mobile App (Expo / React Native)
+# Neel Chulha — Mobile App (Expo / React Native)
 
-Native iOS & Android companion app for **Food Menu**, powered by the same Express + SQLite backend (`../server.js`).
+Native iOS & Android companion app for **Neel Chulha**, powered by the same Express + SQLite backend (`../server.js`).
 
 ## Features
 

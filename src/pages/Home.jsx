@@ -1,284 +1,190 @@
-/**
- * Home.jsx — landing page.
- * Sections: 2-column hero showcase, why-us strip, category visual explorer,
- * popular dishes, dining guide, and about strip.
- */
-import { useMemo, useState } from "react";
-import {
-  Flame,
-  Zap,
-  Leaf,
-  BadgeIndianRupee,
-  ArrowRight,
-  CalendarCheck,
-  Sparkles,
-  Clock,
-  Users,
-  ShieldCheck,
-} from "lucide-react";
-import { MenuCard } from "../components/MenuCard.jsx";
-import { DishTags } from "../components/DishTags.jsx";
-import { OpenBadge } from "../components/OpenBadge.jsx";
+/** Home: full-screen photo, an interactive menu explorer, a swipeable rail of favourites and full-width photo bands. */
+import { useEffect, useMemo, useState } from "react";
+import { api } from "../lib/api.js";
+import { PiQrCode, PiForkKnife, PiReceipt } from "react-icons/pi";
+import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
-import { categories, catEmoji, placeholderFor } from "../constants.js";
+import { fallback } from "../components/MenuCard.jsx";
+import { OpenBadge } from "../components/OpenBadge.jsx";
+import { Showcase } from "../components/Showcase.jsx";
+import { FindUs } from "../components/FindUs.jsx";
+import { categories, labelFor, placeholderFor, thumb } from "../constants.js";
 
-const WHY_ITEMS = [
-  { Icon: Flame,            title: "Made to Order",     desc: "Cooked fresh when you order, never kept sitting warm." },
-  { Icon: Zap,              title: "Quick Counter Service", desc: "Ask our team for live prep times at the counter." },
-  { Icon: Leaf,             title: "Fresh Ingredients", desc: "Vegetables, paneer, and dairy sourced fresh daily." },
-  { Icon: BadgeIndianRupee, title: "Honest Prices",     desc: "Generous portions priced fairly for students & families." },
+const DAY = [
+  { time: "Morning", title: "Dosa on the tawa", text: "Crisp, buttered and folded as you order.", img: "/photos/butter-dosa.jpg", cat: "south-indian" },
+  { time: "Midday", title: "Slow-cooked dal", text: "Black lentils, butter and cream, with tandoor bread.", img: "/photos/dal-makhani.jpg", cat: "main-course" },
+  { time: "Evening", title: "The tandoor is lit", text: "Paneer off the skewer with mint chutney.", img: "/photos/paneer-tikka.jpg", cat: "snacks" },
+  { time: "Night", title: "Cold and sweet", text: "Saffron rasmalai for the walk home.", img: "/photos/kesar-rasmalai.jpg", cat: "desserts" },
 ];
-
-const CATEGORY_CARDS = [
-  { id: "snacks",       label: "Snacks & Tandoor", img: "/photos/paneer-tikka.jpg",   note: "Paneer Tikka, Kebabs" },
-  { id: "main-course",  label: "Main Course",      img: "/photos/dal-makhani.jpg",    note: "Dal Makhani, Biryanis" },
-  { id: "chinese",      label: "Indo-Chinese",     img: "/photos/chili-paneer.jpg",   note: "Chili Paneer, Noodles" },
-  { id: "south-indian", label: "South Indian",     img: "/photos/butter-dosa.jpg",    note: "Masala Dosa, Idli" },
-  { id: "fast-food",    label: "Fast Food",        img: "/photos/veg-burger.jpg",     note: "Burgers, Pizzas, Momos" },
-  { id: "desserts",     label: "Desserts",         img: "/photos/kesar-rasmalai.jpg", note: "Rasmalai, Halwa" },
-  { id: "drinks",       label: "Drinks & Shakes",  img: "/photos/hazelnut-frappe.jpg",note: "Frappes, Mojito, Lassi" },
+const DO = [
+  ["/how-to-order", "/photos/gallery/thali.jpg", "Order by QR", "Scan your table card and send the order."],
+  ["/contact", "/photos/gallery/courtyard.jpg", "Book a table", "Send a request and add it to your calendar."],
+  ["/menu?saved=1", "/photos/gallery/chai.jpg", "Your saved dishes", "Tap the heart on a dish to keep it here."],
+  ["/print-menu", "/photos/gallery/spices.jpg", "Printable menu", "The whole menu with photos, on paper."],
+  ["/allergens", "/photos/gallery/chillies.jpg", "Allergen guide", "Check every dish before you order."],
+  ["/group-dining", "/photos/gallery/samosa.jpg", "Group dining", "Birthdays, families and office lunches."],
 ];
+const STEPS = [
+  [PiQrCode, "Scan the code", "Point your camera at the card on your table. No app to install."],
+  [PiForkKnife, "Pick and send", "Add dishes, leave a note and send your order to the kitchen."],
+  [PiReceipt, "Eat, then pay", "Follow your order on your phone and pay at the counter."],
+];
+const CITY = [["jharokha", "Carved sandstone balconies"], ["chillies", "Red chillies drying"], ["thali", "A thali with breads and curries"], ["naan", "Bread from the tandoor"], ["arch", "A fort gateway"], ["samosa", "Fresh samosas"], ["vadapav", "Vada pav with chutneys"]];
 
-export default function Home({ setView }) {
+export default function Home() {
   const { menu, settings, loading, error, retry } = useApp();
-  const [homeCat, setHomeCat] = useState("all");
-
-  const special = useMemo(
-    () => menu.find(i => i.id === settings.special && i.available !== false) || null,
-    [menu, settings.special]
-  );
-
-  const featured = useMemo(() => {
-    const popular = menu.filter(i => i.popular && i.available !== false);
-    const list = homeCat === "all" ? popular : popular.filter(i => i.category === homeCat);
-    return list.slice(0, 6);
-  }, [homeCat, menu]);
+  const special = menu.find(i => i.id === settings.special && i.available !== false);
+  const favourites = useMemo(() => menu.filter(i => i.popular && i.available !== false), [menu]);
 
   return (
-    <main>
-
-      {/* ── HERO (2-column balanced showcase) ── */}
+    <>
       <section className="hero">
-        <div className="hero-bg" />
-        <div className="hero-bg-img" role="img" aria-label="Freshly prepared Indian and multi-cuisine dishes" />
-        <div className="hero-glow" />
-        <div className="container hero-grid">
-          <div className="hero-content">
-            <span className="eyebrow">Sardarpura, Jodhpur</span>
-            <div style={{ marginBottom: "18px" }}><OpenBadge /></div>
-            <h1>Good Food,<br /><span>Served Hot.</span></h1>
-            <p className="hero-lead">
-              Handcrafted Indian curries, sizzling tandoori snacks, crispy dosas, Indo-Chinese, and desserts — cooked to order every day.
-            </p>
-            <div className="hero-actions">
-              <button className="btn-red" onClick={() => setView("menu")}>
-                <span>View Full Menu</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-              <button className="btn-ghost" onClick={() => setView("contact")}>
-                <CalendarCheck size={18} aria-hidden="true" />
-                <span>Reserve a Table</span>
-              </button>
-            </div>
-
-            <div className="hero-stats">
-              <div className="stat">
-                <b>{menu.length || 31}+</b>
-                <span>Fresh Dishes</span>
-              </div>
-              <div className="stat">
-                <b>7</b>
-                <span>Cuisines</span>
-              </div>
-              <div className="stat">
-                <b>10–11</b>
-                <span>Daily Hours</span>
-              </div>
-            </div>
+        <div className="hero-media"><img src="/photos/hero.jpg" alt="Curries in copper bowls, rice, breads and paneer tikka laid out on a table" fetchPriority="high" width="1344" height="756" /></div>
+        <div className="wrap hero-content">
+          <OpenBadge />
+          <h1>Cooked when you order, in the blue city.</h1>
+          <p>Curries, tandoor, dosas and sweets in {settings.address.split(",")[0]}, Jodhpur.</p>
+          <div className="actions">
+            <Link to="/menu" className="btn marigold">See the menu</Link>
+            <Link to="/contact" className="btn light">Book a table</Link>
           </div>
-
-          <div className="hero-showcase" aria-hidden="true">
-            <div className="showcase-main">
-              <img src="/photos/paneer-tikka.jpg" alt="" />
-              <div className="showcase-pill">
-                <span className="showcase-tag">Chef&apos;s Favourite</span>
-                <strong>Classic Paneer Tikka · ₹320</strong>
-              </div>
-            </div>
-            <div className="showcase-sub">
-              <div className="showcase-mini">
-                <img src="/photos/dal-makhani.jpg" alt="" />
-                <span>Dal Makhani</span>
-              </div>
-              <div className="showcase-mini">
-                <img src="/photos/butter-dosa.jpg" alt="" />
-                <span>Masala Dosa</span>
-              </div>
-            </div>
-          </div>
+          <p><Link to="/how-to-order" className="hero-qr"><PiQrCode aria-hidden="true" /> At a table? Order by QR code</Link></p>
         </div>
+        {special && (
+          <Link to={`/dish/${special.id}`} className="hero-special glass">
+            <img src={special.image} alt="" onError={fallback} />
+            <span><small>Today's special</small><b>{special.name}</b>₹{special.price}</span>
+          </Link>
+        )}
       </section>
 
-      {/* ── TODAY'S SPECIAL (only when the owner picks one) ── */}
-      {special && (
-        <section className="section" aria-labelledby="special-title">
-          <div className="container">
-            <div className="special-card">
-              <img
-                src={special.image || placeholderFor(special.category)}
-                alt=""
-                onError={e => { e.currentTarget.src = "/placeholders/dish-default.svg"; }}
-              />
-              <div>
-                <span className="eyebrow"><Sparkles size={14} aria-hidden="true" /> Today&apos;s special</span>
-                <h2 id="special-title" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.6rem)", marginBottom: "12px" }}>
-                  <a href={`#dish/${special.id}`}>{special.name}</a>
-                </h2>
-                <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>{special.description}</p>
-                <p style={{ margin: "16px 0", fontWeight: 800, color: "var(--orange)", fontSize: "1.35rem" }}>₹{special.price}</p>
-                <DishTags item={special} />
-              </div>
-            </div>
-          </div>
-        </section>
+      {menu.length > 0 && (
+        <div className="ticker" aria-hidden="true">
+          <div>{[0, 1].map(n => <span key={n}>{favourites.map(d => <em key={d.id}>{d.name}</em>)}</span>)}</div>
+        </div>
       )}
 
-      {/* ── WHY US ── */}
-      <section className="why-strip">
-        <div className="container why-grid">
-          {WHY_ITEMS.map((item) => {
-            const Icon = item.Icon;
-            return (
-              <div className="why-item" key={item.title}>
-                <span className="why-icon" aria-hidden="true"><Icon size={22} /></span>
-                <div><h3>{item.title}</h3><p>{item.desc}</p></div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <Explorer menu={menu} />
 
-      {/* ── BROWSE BY CUISINE (Visual Photo Cards) ── */}
-      <section className="section">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="eyebrow">Cuisines</span>
-              <h2>Explore Our Kitchen</h2>
-              <p>Tap any category to jump straight to those dishes.</p>
-            </div>
-            <button className="btn-ghost" onClick={() => setView("menu")}>Full Menu <ArrowRight size={16} aria-hidden="true" /></button>
-          </div>
-
-          <div className="cat-showcase">
-            {CATEGORY_CARDS.map((c) => (
-              <button
-                key={c.id}
-                className="cat-photo-card"
-                onClick={() => setView("menu")}
-              >
-                <img src={c.img} alt="" loading="lazy" />
-                <div className="cat-photo-overlay">
-                  <strong>{c.label}</strong>
-                  <span>{c.note}</span>
-                </div>
-              </button>
+      <section className="band order-band" aria-labelledby="steps-title">
+        <img className="band-bg" src="/photos/about.jpg" alt="" loading="lazy" />
+        <div className="wrap">
+          <h2 id="steps-title">Order from your table</h2>
+          <ol>
+            {STEPS.map(([Icon, title, text]) => (
+              <li key={title} className="glass-dark reveal"><Icon size={40} aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>
             ))}
-          </div>
+          </ol>
+          <p><Link to="/how-to-order" className="btn marigold">How QR ordering works</Link></p>
         </div>
       </section>
 
-      {/* ── POPULAR DISHES ── */}
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="eyebrow">Popular Dishes</span>
-              <h2>Most Ordered</h2>
-              <p>A few dishes people ask for most often.</p>
-            </div>
-            <button className="btn-ghost" onClick={() => setView("menu")}>See All <ArrowRight size={16} aria-hidden="true" /></button>
-          </div>
+      <section className="day" aria-labelledby="day-title">
+        <h2 id="day-title" className="wrap">A day in our kitchen</h2>
+        <ul>
+          {DAY.map(d => (
+            <li key={d.time}>
+              <Link to={`/menu?c=${d.cat}`}>
+                <img src={d.img} alt="" loading="lazy" />
+                <span><small>{d.time}</small><b>{d.title}</b><em>{d.text}</em></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          <div className="category-tabs" style={{ marginBottom: "32px" }} role="group" aria-label="Filter popular dishes">
-            {categories.slice(0, 5).map(cat => (
-              <button
-                key={cat}
-                className={homeCat === cat ? "selected" : ""}
-                aria-pressed={homeCat === cat}
-                onClick={() => setHomeCat(cat)}
-              >
-                {catEmoji[cat]} {cat}
-              </button>
+      {!loading && <Showcase items={favourites} />}
+      {error && <div className="wrap notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
+
+      <section className="pad wrap" aria-labelledby="do-title">
+        <h2 id="do-title">Do it from your phone</h2>
+        <ul className="do-grid">
+          {DO.map(([to, img, title, text]) => (
+            <li key={title} className="reveal">
+              <Link to={to}><img src={img} alt="" loading="lazy" /><span><b>{title}</b>{text}</span></Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Reviews />
+
+      <section className="pad city" aria-labelledby="city-title">
+        <div className="wrap section-head">
+          <h2 id="city-title">From the blue city</h2>
+          <Link to="/gallery" className="text-link">See the gallery</Link>
+        </div>
+        <div className="city-grid">
+          {CITY.map(([n, alt]) => (
+            <figure key={n} className="reveal">
+              <img src={`/photos/gallery/${n}.jpg`} alt={alt} loading="lazy" />
+              <figcaption>{alt}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <FindUs title="Come by, or call ahead" />
+    </>
+  );
+}
+
+/** Reviews from guests whose table order was paid. The section is absent until there is one. */
+function Reviews() {
+  const [list, setList] = useState([]);
+  useEffect(() => { api("/reviews").then(setList).catch(() => {}); }, []);
+  if (!list.length) return null;
+  return (
+    <section className="pad wrap" aria-labelledby="reviews-title">
+      <h2 id="reviews-title">From people who ate here</h2>
+      <div className="reviews">
+        {list.map(r => (
+          <blockquote key={r.id} className="reveal">
+            <p className="stars-shown" aria-label={`${r.rating} of 5 stars`}>{"★".repeat(r.rating)}</p>
+            <p>{r.review}</p>
+            <footer>Table order, {new Date(r.day).toLocaleDateString("en-IN", { day: "numeric", month: "long" })}</footer>
+          </blockquote>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Pick a cuisine, then point at a dish to see it large. */
+function Explorer({ menu }) {
+  const [cat, setCat] = useState("main-course");
+  const [active, setActive] = useState(null);
+  const dishes = menu.filter(d => d.category === cat && d.available !== false).slice(0, 6);
+  const shown = dishes.find(d => d.id === active) || dishes[0];
+
+  return (
+    <section className="explorer pad" aria-labelledby="explore-title">
+      <div className="wrap">
+        <h2 id="explore-title">Explore the menu</h2>
+        <div className="chips" role="group" aria-label="Cuisine">
+          {categories.slice(1).map(c => <button key={c} aria-pressed={cat === c} onClick={() => { setCat(c); setActive(null); }}>{labelFor(c)}</button>)}
+        </div>
+        <div className="explorer-grid">
+          <ul>
+            {dishes.map(d => (
+              <li key={d.id} className={shown?.id === d.id ? "on" : ""}>
+                <Link to={`/dish/${d.id}`} onMouseEnter={() => setActive(d.id)} onFocus={() => setActive(d.id)}>
+                  <img src={thumb(d.image) || placeholderFor(d.category)} alt="" loading="lazy" onError={fallback} />
+                  <span><b>{d.name}</b><small>{d.description}</small></span>
+                  <strong>₹{d.price}</strong>
+                </Link>
+              </li>
             ))}
-          </div>
-
-          {error && (
-            <div className="notice notice-error" role="alert">
-              <span>{error}</span>
-              <button className="btn-ghost" onClick={retry}>Try again</button>
-            </div>
-          )}
-
-          {loading && !error && <div className="card-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="menu-card skeleton" />)}</div>}
-
-          {!loading && !error && (
-            featured.length > 0
-              ? <div className="card-grid">{featured.map(item => <MenuCard key={item.id} item={item} />)}</div>
-              : (
-                <div className="empty-state">
-                  <p>No popular dishes in this category yet.</p>
-                  <button className="btn-ghost" style={{ marginTop: "16px" }} onClick={() => setHomeCat("all")}>Show all</button>
-                </div>
-              )
+          </ul>
+          {shown && (
+            <Link to={`/dish/${shown.id}`} className="explorer-photo" tabIndex={-1} aria-hidden="true">
+              <img key={shown.id} src={shown.image || placeholderFor(shown.category)} alt="" onError={fallback} />
+              <span className="glass"><b>{shown.name}</b> See the full dish</span>
+            </Link>
           )}
         </div>
-      </section>
-
-      {/* ── DINING GUIDE (Useful Guest Info) ── */}
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <div className="info-banner-grid">
-            <article className="info-card">
-              <span className="value-icon" aria-hidden="true"><ShieldCheck size={22} /></span>
-              <h3>Dietary &amp; Spice Guide</h3>
-              <p>Every dish shows a clear Vegetarian mark and spice rating from Mild to Extra Hot. Use the Veg-only filter on the Menu page anytime.</p>
-            </article>
-            <article className="info-card">
-              <span className="value-icon" aria-hidden="true"><Clock size={22} /></span>
-              <h3>Opening Hours &amp; Fresh Stock</h3>
-              <p>{settings.hours || "Open daily 10:00 AM – 11:00 PM"}. Sold-out items reset automatically at opening time each morning.</p>
-            </article>
-            <article className="info-card">
-              <span className="value-icon" aria-hidden="true"><Users size={22} /></span>
-              <h3>Family &amp; Group Tables</h3>
-              <p>Planning dinner with friends or family? Send a table request for 1 to 50 guests and we will call to confirm your seating.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ── ABOUT ── */}
-      <section className="about-strip section">
-        <div className="container about-grid">
-          <img src="/photos/about.jpg" alt="Our kitchen and dining counter" />
-          <div className="about-text">
-            <span className="eyebrow">About Us</span>
-            <h2>Our Kitchen</h2>
-            <p>A neighbourhood restaurant in Sardarpura. We cook the menu every day, in small batches, and we keep the prices simple.</p>
-            <ul>
-              <li>Dishes made to order</li>
-              <li>Mostly vegetarian menu with clear spice levels</li>
-              <li>Dine in, or call ahead to reserve</li>
-            </ul>
-            <div className="hero-actions" style={{ marginTop: "28px" }}>
-              <button className="btn-red" onClick={() => setView("contact")}>Visit Us</button>
-              <button className="btn-ghost" onClick={() => setView("about")}>Our Story</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
+        <p><Link to={`/cuisine/${cat}`} className="btn ghost">All {labelFor(cat).toLowerCase()}</Link></p>
+      </div>
+    </section>
   );
 }

@@ -1,60 +1,48 @@
-import { useEffect, useState } from "react";
-import { UtensilsCrossed, CalendarCheck } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { PiList, PiX, PiHouse, PiBookOpenText, PiCalendarCheck, PiQrCode, PiCaretDown } from "react-icons/pi";
+import { Link } from "../lib/router.jsx";
 import { OpenBadge } from "./OpenBadge.jsx";
+import { Logo } from "./Logo.jsx";
+import { useStore, tableStore } from "../store/cart.js";
 
-const LINKS = [
-  ["home", "Home"],
-  ["menu", "Menu"],
-  ["about", "About"],
-  ["contact", "Contact"],
-];
+const LINKS = [["menu", "Menu"], ["about", "About"], ["gallery", "Gallery"], ["contact", "Contact"]];
+const MORE = [["how-to-order", "Order by QR"], ["group-dining", "Group dining"], ["allergens", "Allergen guide"], ["print-menu", "Printable menu"], ["faq", "Questions"]];
+const TABS = [["", "Home", PiHouse], ["menu", "Menu", PiBookOpenText], ["contact", "Book", PiCalendarCheck], ["order", "Order", PiQrCode]];
 
-/**
- * Navbar — brand, page links, live open status, and a "Book a Table" call to action.
- */
-export function Navbar({ view, setView }) {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+export function Navbar({ page }) {
+  const [open, setOpen] = useState(false);
+  const more = useRef(null);
+  const table = useStore(tableStore);
+  const close = () => { setOpen(false); if (more.current) more.current.open = false; };
+  useEffect(close, [page]);
+  const link = ([id, label]) => <Link key={id} to={`/${id}`} aria-current={page === id ? "page" : undefined} onClick={close}>{label}</Link>;
 
   return (
-    <header className={`site-header${scrolled ? " scrolled" : ""}`}>
-      <nav className="container nav" aria-label="Main">
-        <button className="brand" onClick={() => setView("home")} aria-label="Food Menu home">
-          <span className="brand-badge" aria-hidden="true">
-            <UtensilsCrossed size={18} strokeWidth={2.4} />
-          </span>
-          <span className="brand-text">FOOD MENU</span>
-        </button>
-
-        <div className="nav-links">
-          {LINKS.map(([id, label]) => (
-            <button
-              key={id}
-              className={view === id ? "active" : ""}
-              aria-current={view === id ? "page" : undefined}
-              onClick={() => setView(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="nav-right">
-          <div className="nav-status">
-            <OpenBadge />
-          </div>
-          <button className="nav-cta" onClick={() => setView("contact")}>
-            <CalendarCheck size={16} aria-hidden="true" />
-            <span>Book a Table</span>
-          </button>
-        </div>
+    <>
+      <nav className="tabbar glass" aria-label="Quick links">
+        {TABS.map(([id, label, Icon]) => (
+          <Link key={label} to={`/${id}`} aria-current={page === id ? "page" : undefined}><Icon aria-hidden="true" />{label}</Link>
+        ))}
       </nav>
-    </header>
+      <header className="header glass" onKeyDown={e => e.key === "Escape" && close()}>
+        <div className="scroll-progress" aria-hidden="true" />
+        <nav className="wrap nav" aria-label="Main">
+          <Link to="/" className="brand"><Logo /></Link>
+          <div id="nav-links" className={`nav-links${open ? " open" : ""}`}>
+            {LINKS.map(link)}
+            <details className="nav-more" ref={more}>
+              <summary>More <PiCaretDown aria-hidden="true" /></summary>
+              <div>{MORE.map(link)}</div>
+            </details>
+          </div>
+          <span className="nav-status"><OpenBadge /></span>
+          <Link to={table ? "/order" : "/how-to-order"} className="btn ghost nav-order"><PiQrCode aria-hidden="true" /> Order</Link>
+          <Link to="/contact" className="btn nav-book">Book a table</Link>
+          <button className="nav-toggle" aria-expanded={open} aria-controls="nav-links" aria-label="Menu" onClick={() => setOpen(o => !o)}>
+            {open ? <PiX /> : <PiList />}
+          </button>
+        </nav>
+      </header>
+    </>
   );
 }

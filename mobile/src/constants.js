@@ -36,7 +36,7 @@ export const CAT_EMOJI = {
 export const SPICE_LABELS = ["Mild", "Medium", "Spicy", "Extra Hot"];
 
 export const RESTAURANT_INFO = {
-  name: "Food Menu",
+  name: "Neel Chulha",
   phone: "+91 *** *** 7890",
   tel: process.env.EXPO_PUBLIC_PHONE_TEL || "",
 };

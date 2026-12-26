@@ -1,4 +1,6 @@
-# PLAN — Food Menu: production-ready restaurant site
+# PLAN — Neel Chulha: production-ready restaurant site
+
+> Historical plan from November 2026. Ordering, roles and reservations in the database were added later. For the current design see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Completion status (2026-11-23)
 - Phase 1 (stop the bleeding): done.
@@ -58,7 +60,7 @@ Assumptions are reversible. Phases 1–3 are needed in every case.
 ## Phase 1 — Stop the bleeding (safety and correctness, 1–2 days)
 
 **Status (2026-11-23): implemented and checked.**
-- Done: admin token on writes (1.1, temporary until Phase 2 login), CORS allow-list (1.2), README rewritten (1.3), `VITE_API_URL` with local default (1.4), contact and reservation forms sent to the owner (1.5), loading and error states with retry (1.6), navbar scroll on every page (1.7), masked phone and no invented stats or testimonials (1.8), ESLint fixed with `npm run lint` (1.9), brand unified as "Food Menu" (1.10).
+- Done: admin token on writes (1.1, temporary until Phase 2 login), CORS allow-list (1.2), README rewritten (1.3), `VITE_API_URL` with local default (1.4), contact and reservation forms sent to the owner (1.5), loading and error states with retry (1.6), navbar scroll on every page (1.7), masked phone and no invented stats or testimonials (1.8), ESLint fixed with `npm run lint` (1.9), brand unified as "Neel Chulha" (1.10).
 - Also done (from later phases): placeholder SVGs for every category, plain dish descriptions for owner review, MIT `LICENSE`, `.env.example`, sold-out state, mobile nav fix, 404 view, atomic DB writes, and input validation.
 - Checked: `npm run lint` passes, `npm run build` passes, and API tests cover 401, 400 validation, image URL rules, 404, honeypot, rate limit, and CORS origin.
 - Email: **temp email decision:** the owner asked for a temporary email for now. I have no way to create an email account, so `.env.example` and the local `.env` use the placeholder `owner@example.com`. Replace `OWNER_EMAIL` and the SMTP values before going live. Until SMTP is set, every enquiry is only written to `data/messages.log`.

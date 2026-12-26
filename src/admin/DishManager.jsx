@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { api } from "../lib/api.js";
 import { useApp } from "../store/AppStore.jsx";
-import { categories, placeholderFor } from "../constants.js";
+import { categories, placeholderFor, labelFor } from "../constants.js";
 
 /** Sort orders for the dish table, keyed by the sort menu value. */
 const SORTERS = {
@@ -15,11 +15,12 @@ const SORTERS = {
   popular:   (a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)) || a.name.localeCompare(b.name),
 };
 
-export function DishManager() {
+export function DishManager({ canWrite }) {
   const { menu, reload } = useApp();
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState("name");
+  const [state, setState] = useState("any");
   const [picked, setPicked] = useState(() => new Set()); // ids selected for a bulk action
   const [editing, setEditing] = useState(null); // null | "new" | dish object
   const [notice, setNotice] = useState({ type: "", text: "" });
@@ -28,10 +29,11 @@ export function DishManager() {
     const q = query.trim().toLowerCase();
     return menu
       .filter(i => cat === "all" || i.category === cat)
+      .filter(i => state === "any" || (state === "soldout" ? i.available === false : state === "available" ? i.available !== false : i.popular))
       .filter(i => !q || i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q))
       .slice()
       .sort(SORTERS[sort]);
-  }, [menu, query, cat, sort]);
+  }, [menu, query, cat, sort, state]);
 
   function flash(type, text) {
     setNotice({ type, text });
@@ -100,7 +102,14 @@ export function DishManager() {
         <input id="dish-search" className="input" type="search" placeholder="Search dishes" value={query} onChange={e => setQuery(e.target.value)} />
         <label htmlFor="dish-cat" className="sr-only">Filter by category</label>
         <select id="dish-cat" className="input" value={cat} onChange={e => setCat(e.target.value)}>
-          {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          {categories.map(c => <option key={c} value={c}>{c === "all" ? "All cuisines" : labelFor(c)}</option>)}
+        </select>
+        <label htmlFor="dish-state" className="sr-only">Filter by status</label>
+        <select id="dish-state" className="input" value={state} onChange={e => setState(e.target.value)}>
+          <option value="any">Any status</option>
+          <option value="available">Available</option>
+          <option value="soldout">Sold out</option>
+          <option value="popular">Popular</option>
         </select>
         <label htmlFor="dish-sort" className="sr-only">Sort dishes</label>
         <select id="dish-sort" className="input" value={sort} onChange={e => setSort(e.target.value)}>
@@ -109,25 +118,25 @@ export function DishManager() {
           <option value="priceDesc">Sort: price high to low</option>
           <option value="popular">Sort: popular first</option>
         </select>
-        <button className="btn-red" onClick={() => setEditing("new")}>Add dish</button>
+        {canWrite && <button className="btn" onClick={() => setEditing("new")}>Add dish</button>}
       </div>
 
       {picked.size > 0 && (
         <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk actions">
           <span><strong>{picked.size}</strong> selected</span>
-          <button className="btn-ghost small" onClick={() => bulk("marked sold out", d => api(`/menu/${d.id}/availability`, { method: "PATCH", body: { available: false } }))}>Mark sold out</button>
-          <button className="btn-ghost small" onClick={() => bulk("marked available", d => api(`/menu/${d.id}/availability`, { method: "PATCH", body: { available: true } }))}>Mark available</button>
-          <button className="btn-ghost small" onClick={() => bulk("set as popular", d => api("/menu", { method: "POST", body: { ...d, popular: true } }))}>Set popular</button>
-          <button className="btn-ghost small" onClick={() => setPicked(new Set())}>Clear selection</button>
+          <button className="btn ghost small" onClick={() => bulk("marked sold out", d => api(`/menu/${d.id}/availability`, { method: "PATCH", body: { available: false } }))}>Mark sold out</button>
+          <button className="btn ghost small" onClick={() => bulk("marked available", d => api(`/menu/${d.id}/availability`, { method: "PATCH", body: { available: true } }))}>Mark available</button>
+          {canWrite && <button className="btn ghost small" onClick={() => bulk("set as popular", d => api("/menu", { method: "POST", body: { ...d, popular: true } }))}>Set popular</button>}
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear selection</button>
         </div>
       )}
 
-      {notice.text && <div className={`notice ${notice.type === "ok" ? "notice-ok" : "notice-error"}`} role="status">{notice.text}</div>}
+      {notice.text && <div className={`notice ${notice.type === "ok" ? "good" : "bad"}`} role="status">{notice.text}</div>}
 
       <p className="result-count">Showing <strong>{rows.length}</strong> of {menu.length} dishes</p>
 
-      <div className="table-wrap">
-        <table className="admin-table">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
+        <table className="admin-table dish-table">
           <thead>
             <tr>
               <th scope="col">
@@ -153,20 +162,20 @@ export function DishManager() {
                     <span>{dish.name}</span>
                   </div>
                 </td>
-                <td>{dish.category}</td>
+                <td>{labelFor(dish.category)}</td>
                 <td>₹{dish.price}</td>
                 <td>
-                  <input type="checkbox" checked={Boolean(dish.popular)} onChange={() => togglePopular(dish)} aria-label={`Popular: ${dish.name}`} />
+                  <input type="checkbox" checked={Boolean(dish.popular)} disabled={!canWrite} onChange={() => togglePopular(dish)} aria-label={`Popular: ${dish.name}`} />
                 </td>
                 <td>
                   <button className={`pill ${dish.available === false ? "pill-off" : "pill-on"}`} onClick={() => toggleAvailable(dish)}>
                     {dish.available === false ? "Sold out" : "Available"}
                   </button>
                 </td>
-                <td className="row-actions">
-                  <button className="btn-ghost small" onClick={() => setEditing(dish)}>Edit</button>
-                  <button className="btn-ghost small" onClick={() => setEditing({ ...dish, id: "", popular: false })}>Duplicate</button>
-                  <button className="btn-ghost small danger" onClick={() => remove(dish)}>Delete</button>
+                <td>{canWrite && <div className="row-actions">
+                  <button className="btn ghost small" onClick={() => setEditing(dish)}>Edit</button>
+                  <button className="btn ghost small" onClick={() => setEditing({ ...dish, id: "", popular: false })}>Duplicate</button>
+                  <button className="btn ghost small danger" onClick={() => remove(dish)}>Delete</button></div>}
                 </td>
               </tr>
             ))}
@@ -193,6 +202,10 @@ function DishForm({ initial, onCancel, onSaved }) {
     available: initial ? initial.available !== false : true,
     veg: initial ? initial.veg !== false : true,
     spice: initial?.spice ?? 1,
+    story: initial?.story || "",
+    ingredients: initial?.ingredients || "",
+    allergens: initial?.allergens || "",
+    serving: initial?.serving || "",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -209,7 +222,7 @@ function DishForm({ initial, onCancel, onSaved }) {
       return "Price must be a whole number between 0 and 100000.";
     }
     if (!form.description.trim()) return "Description is required.";
-    if (form.image && !/^https:\/\//.test(form.image)) return "Image must start with https://, or leave it empty for the placeholder.";
+    if (form.image && !/^(https:\/\/|\/photos\/)/.test(form.image)) return "Image must start with https://, or leave it empty for the placeholder.";
     return "";
   }
 
@@ -230,6 +243,10 @@ function DishForm({ initial, onCancel, onSaved }) {
         available: form.available,
         veg: form.veg,
         spice: Number(form.spice),
+        story: form.story,
+        ingredients: form.ingredients,
+        allergens: form.allergens,
+        serving: form.serving,
         ...(form.image ? { image: form.image.trim() } : { image: placeholderFor(form.category) }),
       };
       await api("/menu", { method: "POST", body });
@@ -243,9 +260,9 @@ function DishForm({ initial, onCancel, onSaved }) {
 
   return (
     <section aria-label={initial ? "Edit dish" : "Add dish"} className="admin-panel">
-      <form className="contact-form dish-form" onSubmit={submit} noValidate>
+      <form className="card dish-form" onSubmit={submit} noValidate>
         <h3 className="form-title">{initial ? (initial.id ? `Edit ${initial.name}` : `Copy of ${initial.name}`) : "Add a dish"}</h3>
-        {error && <div className="notice notice-error" role="alert">{error}</div>}
+        {error && <div className="notice bad" role="alert">{error}</div>}
 
         <div className="field">
           <label htmlFor="dish-name">Name</label>
@@ -255,7 +272,7 @@ function DishForm({ initial, onCancel, onSaved }) {
           <div className="field">
             <label htmlFor="dish-category">Category</label>
             <select id="dish-category" className="input" value={form.category} onChange={set("category")}>
-              {categories.filter(c => c !== "all").map(c => <option key={c} value={c}>{c}</option>)}
+              {categories.filter(c => c !== "all").map(c => <option key={c} value={c}>{labelFor(c)}</option>)}
             </select>
           </div>
           <div className="field">
@@ -268,9 +285,15 @@ function DishForm({ initial, onCancel, onSaved }) {
           <textarea id="dish-desc" className="input" rows={3} maxLength={400} value={form.description} onChange={set("description")} />
           <small className="hint">{form.description.length}/400</small>
         </div>
+        {[["story", "Story (shown on the dish page)"], ["ingredients", "Ingredients, separated by commas"], ["allergens", "Allergens"], ["serving", "Serving"]].map(([key, label]) => (
+          <div className="field" key={key}>
+            <label htmlFor={`dish-${key}`}>{label}</label>
+            <textarea id={`dish-${key}`} className="input" rows={2} maxLength={400} value={form[key]} onChange={set(key)} />
+          </div>
+        ))}
         <div className="field">
           <label htmlFor="dish-image">Photo link (optional, https)</label>
-          <input id="dish-image" className="input" type="url" placeholder="Leave empty to use the category placeholder" value={form.image} onChange={set("image")} />
+          <input id="dish-image" className="input" type="text" placeholder="Leave empty to use the category placeholder" value={form.image} onChange={set("image")} />
         </div>
         <div className="field-row">
           <div className="field">
@@ -290,8 +313,8 @@ function DishForm({ initial, onCancel, onSaved }) {
         </div>
 
         <div className="form-actions">
-          <button className="btn-ghost" type="button" onClick={onCancel}>Cancel</button>
-          <button className="btn-red submit" type="submit" disabled={busy}>{busy ? "Saving…" : "Save dish"}</button>
+          <button className="btn ghost" type="button" onClick={onCancel}>Cancel</button>
+          <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save dish"}</button>
         </div>
       </form>
     </section>

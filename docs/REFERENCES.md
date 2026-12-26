@@ -1,5 +1,7 @@
 # References
 
+> Early research notes. The site has since added ordering, roles and database sessions.
+
 Collected 2026-11-23 from web search snippets. Snippets only, not full pages. Check each project's latest commits and licence before reusing anything.
 
 ## Restaurant menu and admin projects

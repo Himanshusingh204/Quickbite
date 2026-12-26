@@ -1,48 +1,25 @@
-/**
- * constants.js
- * Shared constants used across pages and components.
- */
+/** Shared constants used across pages and components. */
 
-/** Menu categories, in display order. "all" is a UI-only filter. */
-export const categories = [
-  "all",
-  "fast-food",
-  "snacks",
-  "main-course",
-  "chinese",
-  "south-indian",
-  "desserts",
-  "drinks",
-];
+export const categories = ["all", "snacks", "main-course", "south-indian", "chinese", "fast-food", "desserts", "drinks"];
 
-/** Emoji icon for each category, used in tabs and filters */
-export const catEmoji = {
-  "all":          "🍽️",
-  "fast-food":    "🍔",
-  "snacks":       "🥙",
-  "main-course":  "🍛",
-  "chinese":      "🥢",
-  "south-indian": "🥞",
-  "desserts":     "🍮",
-  "drinks":       "🥤",
+const LABELS = {
+  all: "Everything", snacks: "Snacks and tandoor", "main-course": "Main course", "south-indian": "South Indian",
+  chinese: "Indo-Chinese", "fast-food": "Fast food", desserts: "Sweets", drinks: "Drinks",
 };
+export const labelFor = c => LABELS[c] || c;
 
 /**
- * Restaurant details that live in code.
- * Hours and address are edited in the dashboard (site settings), not here.
- * The phone number is masked on purpose (open-source repo).
- * The real number is read from VITE_PHONE_TEL in .env.local on the owner's machine.
+ * Hours and address are edited in the dashboard. The phone number is masked on purpose (open-source repo);
+ * the real number comes from VITE_PHONE_TEL in .env.local on the owner's machine.
  */
 export const RESTAURANT_INFO = {
-  name:  "Food Menu",
+  name: "Neel Chulha",
   phone: "+91 *** *** 7890",
-  tel:   import.meta.env?.VITE_PHONE_TEL || "",
+  tel: import.meta.env?.VITE_PHONE_TEL || "",
 };
 
-/** Placeholder image used when a dish has no image or the image fails to load */
-export const PLACEHOLDER_IMAGE = "/placeholders/dish-default.svg";
+/** The small copy of one of our own photos, for cards and lists. Anything else is used as it is. */
+export const thumb = src => src?.replace(/^\/photos\/([\w-]+\.jpg)$/, "/photos/thumbs/$1");
 
-/** Category-specific placeholder image */
-export function placeholderFor(category) {
-  return `/placeholders/${category || "dish"}.svg`;
-}
+export const PLACEHOLDER_IMAGE = "/placeholders/dish-default.svg";
+export const placeholderFor = category => `/placeholders/${category || "dish-default"}.svg`;

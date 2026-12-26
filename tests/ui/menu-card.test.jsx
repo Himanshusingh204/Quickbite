@@ -8,14 +8,14 @@ const dish = { id: 'paneer-tikka', name: 'Paneer Tikka', category: 'snacks', pri
 describe('MenuCard', () => {
   it('links the dish name to its page and shows the price', () => {
     const html = renderToStaticMarkup(<MenuCard item={dish} />);
-    expect(html).toContain('href="#dish/paneer-tikka"');
+    expect(html).toContain('href="/dish/paneer-tikka"');
     expect(html).toContain('₹240');
     expect(html).toContain('Popular');
   });
 
   it('links both the image and the name to the dish page', () => {
     const html = renderToStaticMarkup(<MenuCard item={dish} />);
-    expect(html.split('href="#dish/paneer-tikka"').length - 1).toBe(2);
+    expect(html.split('href="/dish/paneer-tikka"').length - 1).toBe(2);
   });
 
   it('marks a sold-out dish and hides the popular badge', () => {

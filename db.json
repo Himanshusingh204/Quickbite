@@ -8,7 +8,11 @@
       "description": "Paneer cubes marinated in yogurt and spices, grilled in the tandoor.",
       "image": "/photos/paneer-tikka.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Paneer sits in spiced yogurt before it meets the tandoor, so the edges char while the middle stays soft.",
+      "ingredients": "Paneer, yogurt, capsicum, onion, ginger, garlic, garam masala",
+      "allergens": "Milk",
+      "serving": "Six pieces with mint chutney. Shares well between two."
     },
     {
       "id": "vada-pav-lux",
@@ -16,9 +20,13 @@
       "category": "snacks",
       "price": 120,
       "description": "Spiced potato fritter in a soft bun, with green chutney.",
-      "image": "/photos/paneer-tikka.jpg",
+      "image": "/photos/vada-pav-lux.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "The Mumbai street favourite: a hot potato vada tucked into a soft bun with chutney.",
+      "ingredients": "Potato, gram flour, bread bun, green chutney, garlic chutney",
+      "allergens": "Wheat",
+      "serving": "One bun. A quick bite for one."
     },
     {
       "id": "hara-bhara",
@@ -26,9 +34,13 @@
       "category": "snacks",
       "price": 280,
       "description": "Spinach and green pea patties, served with mint chutney.",
-      "image": "/photos/paneer-tikka.jpg",
+      "image": "/photos/hara-bhara.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Green patties of spinach and peas, crisp outside and tender within.",
+      "ingredients": "Spinach, green peas, potato, coriander, spices",
+      "allergens": "Ask our staff",
+      "serving": "Six patties with mint chutney."
     },
     {
       "id": "spring-rolls",
@@ -36,9 +48,13 @@
       "category": "snacks",
       "price": 240,
       "description": "Crispy rolls filled with mixed vegetables.",
-      "image": "/photos/paneer-tikka.jpg",
+      "image": "/photos/spring-rolls.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Thin pastry rolled around shredded vegetables and fried until it crackles.",
+      "ingredients": "Wheat wrappers, cabbage, carrot, spring onion, soy sauce",
+      "allergens": "Wheat, soy",
+      "serving": "A plate to share, with a dipping sauce."
     },
     {
       "id": "dal-makhani-sig",
@@ -48,7 +64,11 @@
       "description": "Black lentils cooked slowly with butter and cream.",
       "image": "/photos/dal-makhani.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Whole black lentils and kidney beans, left to cook slowly until they turn creamy on their own.",
+      "ingredients": "Black lentils, kidney beans, butter, cream, tomato, ginger, garlic",
+      "allergens": "Milk",
+      "serving": "Serves two. Best with naan or rice."
     },
     {
       "id": "shahi-paneer",
@@ -56,9 +76,13 @@
       "category": "main-course",
       "price": 450,
       "description": "Paneer in a mild, rich gravy of tomato, cream and cashew.",
-      "image": "/photos/dal-makhani.jpg",
+      "image": "/photos/shahi-paneer.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "A gentle, royal-style gravy, sweet with onion and rich with cashew.",
+      "ingredients": "Paneer, cashew, cream, tomato, onion, cardamom",
+      "allergens": "Milk, cashew nuts",
+      "serving": "Serves two with breads."
     },
     {
       "id": "veg-handi",
@@ -66,9 +90,13 @@
       "category": "main-course",
       "price": 380,
       "description": "Mixed vegetables cooked in a clay pot with onion and tomato gravy.",
-      "image": "/photos/dal-makhani.jpg",
+      "image": "/photos/veg-handi.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Seasonal vegetables finished in a clay pot, which gives the gravy its earthy smell.",
+      "ingredients": "Mixed vegetables, onion, tomato, yogurt, spices",
+      "allergens": "Milk",
+      "serving": "Serves two."
     },
     {
       "id": "dum-biryani",
@@ -78,7 +106,11 @@
       "description": "Basmati rice layered with vegetables and saffron, slow-cooked.",
       "image": "/photos/dum-biryani.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Rice and vegetables sealed in the pot and cooked in their own steam, so saffron reaches every grain.",
+      "ingredients": "Basmati rice, vegetables, saffron, yogurt, fried onion, mint, whole spices",
+      "allergens": "Milk",
+      "serving": "A full meal for one, or a side for two. Comes with raita."
     },
     {
       "id": "palak-paneer",
@@ -86,9 +118,13 @@
       "category": "main-course",
       "price": 410,
       "description": "Spinach gravy with paneer and garlic.",
-      "image": "/photos/dal-makhani.jpg",
+      "image": "/photos/palak-paneer.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Spinach pureed bright green, sharpened with plenty of browned garlic.",
+      "ingredients": "Spinach, paneer, garlic, onion, cream, cumin",
+      "allergens": "Milk",
+      "serving": "Serves two with rotis."
     },
     {
       "id": "chili-paneer",
@@ -98,7 +134,11 @@
       "description": "Paneer with capsicum and onion in a spicy sauce.",
       "image": "/photos/chili-paneer.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Crisp paneer tossed on high flame with capsicum, onion and a hot, tangy sauce.",
+      "ingredients": "Paneer, capsicum, onion, soy sauce, chilli sauce, cornflour",
+      "allergens": "Milk, soy, wheat",
+      "serving": "A starter for two."
     },
     {
       "id": "schezwan-noodles",
@@ -106,9 +146,13 @@
       "category": "chinese",
       "price": 320,
       "description": "Noodles tossed with vegetables in a spicy schezwan sauce.",
-      "image": "/photos/chili-paneer.jpg",
+      "image": "/photos/schezwan-noodles.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Wok-tossed noodles with a red schezwan paste that does not hold back.",
+      "ingredients": "Wheat noodles, cabbage, carrot, capsicum, schezwan sauce, soy sauce",
+      "allergens": "Wheat, soy",
+      "serving": "One generous bowl."
     },
     {
       "id": "manchurian-gravy",
@@ -116,9 +160,13 @@
       "category": "chinese",
       "price": 340,
       "description": "Vegetable balls in a ginger and garlic gravy.",
-      "image": "/photos/chili-paneer.jpg",
+      "image": "/photos/manchurian-gravy.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Vegetable dumplings simmered briefly in a glossy ginger-garlic sauce.",
+      "ingredients": "Cabbage, carrot, flour, ginger, garlic, soy sauce",
+      "allergens": "Wheat, soy",
+      "serving": "Serves two. Order with fried rice or noodles."
     },
     {
       "id": "butter-dosa",
@@ -128,7 +176,11 @@
       "description": "Crisp dosa brushed with butter, served with chutney and sambar.",
       "image": "/photos/butter-dosa.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "A fermented rice and lentil batter spread thin and browned in butter, in the Davangere style.",
+      "ingredients": "Rice, urad dal, butter, potato, sambar, coconut chutney",
+      "allergens": "Milk",
+      "serving": "One dosa with sambar and chutneys."
     },
     {
       "id": "idli-platter",
@@ -136,9 +188,13 @@
       "category": "south-indian",
       "price": 180,
       "description": "Steamed rice cakes with sambar and chutneys.",
-      "image": "/photos/butter-dosa.jpg",
+      "image": "/photos/idli-platter.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Soft steamed cakes, light on the stomach and good at any hour.",
+      "ingredients": "Rice, urad dal, sambar, coconut chutney",
+      "allergens": "Ask our staff",
+      "serving": "Four idlis with sambar and chutneys."
     },
     {
       "id": "vada-sambar",
@@ -146,9 +202,13 @@
       "category": "south-indian",
       "price": 160,
       "description": "Crispy lentil fritters soaked in sambar.",
-      "image": "/photos/butter-dosa.jpg",
+      "image": "/photos/vada-sambar.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Crisp lentil rings that soak up hot sambar without falling apart.",
+      "ingredients": "Urad dal, curry leaves, black pepper, sambar, coconut chutney",
+      "allergens": "Ask our staff",
+      "serving": "Two vadas in sambar."
     },
     {
       "id": "kesar-rasmalai",
@@ -158,7 +218,11 @@
       "description": "Soft cottage cheese discs in saffron-flavoured milk.",
       "image": "/photos/kesar-rasmalai.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Spongy chenna discs rested in thickened saffron milk until they drink it in.",
+      "ingredients": "Chenna, milk, sugar, saffron, cardamom, pistachio",
+      "allergens": "Milk, pistachio",
+      "serving": "Two pieces, served chilled."
     },
     {
       "id": "brownie-sizzle",
@@ -166,9 +230,13 @@
       "category": "desserts",
       "price": 250,
       "description": "Warm chocolate brownie with vanilla ice cream.",
-      "image": "/photos/kesar-rasmalai.jpg",
+      "image": "/photos/brownie-sizzle.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "A warm brownie on a hot plate, with cold vanilla ice cream melting over it.",
+      "ingredients": "Chocolate, flour, butter, sugar, vanilla ice cream",
+      "allergens": "Milk, wheat, may contain nuts and egg",
+      "serving": "One to share. Arrives sizzling."
     },
     {
       "id": "moong-dal-halwa",
@@ -176,9 +244,13 @@
       "category": "desserts",
       "price": 150,
       "description": "Sweet halwa made with moong dal and ghee.",
-      "image": "/photos/kesar-rasmalai.jpg",
+      "image": "/photos/moong-dal-halwa.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Ground moong dal roasted patiently in ghee before the milk and sugar go in.",
+      "ingredients": "Moong dal, ghee, sugar, milk, cardamom, almonds",
+      "allergens": "Milk, almonds",
+      "serving": "A warm small bowl. Rich enough for two."
     },
     {
       "id": "hazelnut-frappe",
@@ -188,7 +260,11 @@
       "description": "Cold blended coffee with hazelnut flavour.",
       "image": "/photos/hazelnut-frappe.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Coffee blended with ice and hazelnut, topped with cream.",
+      "ingredients": "Coffee, milk, hazelnut syrup, ice, cream",
+      "allergens": "Milk, tree nuts",
+      "serving": "One tall glass."
     },
     {
       "id": "mojito-classic",
@@ -196,9 +272,13 @@
       "category": "drinks",
       "price": 160,
       "description": "Non-alcoholic mojito with mint, lime and soda.",
-      "image": "/photos/hazelnut-frappe.jpg",
+      "image": "/photos/mojito-classic.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Mint bruised with lime, topped with soda. No alcohol.",
+      "ingredients": "Fresh mint, lime, sugar syrup, soda, ice",
+      "allergens": "Ask our staff",
+      "serving": "One tall glass."
     },
     {
       "id": "masala-chaas",
@@ -206,9 +286,13 @@
       "category": "drinks",
       "price": 90,
       "description": "Spiced buttermilk with cumin and mint.",
-      "image": "/photos/hazelnut-frappe.jpg",
+      "image": "/photos/masala-chaas.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Thin, salted buttermilk that cools you after a spicy meal.",
+      "ingredients": "Curd, water, roasted cumin, mint, black salt",
+      "allergens": "Milk",
+      "serving": "One glass."
     },
     {
       "id": "veg-burger",
@@ -218,7 +302,11 @@
       "description": "Vegetable patty with sauce, lettuce and onion in a bun.",
       "image": "/photos/veg-burger.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "A crumbed vegetable patty with crisp lettuce and sauce in a toasted bun.",
+      "ingredients": "Bun, vegetable patty, lettuce, tomato, onion, sauce",
+      "allergens": "Wheat, milk",
+      "serving": "One burger."
     },
     {
       "id": "cheese-pizza",
@@ -228,7 +316,11 @@
       "description": "Classic pizza with tomato sauce and mozzarella.",
       "image": "/photos/cheese-pizza.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Tomato, mozzarella and basil on a hand-stretched base.",
+      "ingredients": "Wheat base, tomato sauce, mozzarella, basil, olive oil",
+      "allergens": "Wheat, milk",
+      "serving": "Serves one to two."
     },
     {
       "id": "loaded-fries",
@@ -236,9 +328,13 @@
       "category": "fast-food",
       "price": 160,
       "description": "Fries seasoned with peri peri, topped with cheese sauce.",
-      "image": "/photos/cheese-pizza.jpg",
+      "image": "/photos/loaded-fries.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Fries dusted in peri peri and finished with a warm cheese sauce.",
+      "ingredients": "Potato, peri peri seasoning, cheese sauce",
+      "allergens": "Milk",
+      "serving": "A sharing basket."
     },
     {
       "id": "paneer-wrap",
@@ -246,9 +342,13 @@
       "category": "fast-food",
       "price": 200,
       "description": "Grilled paneer and vegetables rolled in a flatbread.",
-      "image": "/photos/veg-momos.jpg",
+      "image": "/photos/paneer-wrap.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Tandoori paneer and crunchy salad rolled into a flatbread you can eat on the move.",
+      "ingredients": "Flatbread, paneer tikka, onion, capsicum, mint mayonnaise",
+      "allergens": "Wheat, milk",
+      "serving": "One wrap."
     },
     {
       "id": "veg-momos",
@@ -258,7 +358,11 @@
       "description": "Steamed dumplings filled with spiced vegetables, with chutney.",
       "image": "/photos/veg-momos.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Thin-skinned dumplings steamed to order, with a fiery red chutney.",
+      "ingredients": "Flour, cabbage, carrot, onion, ginger, red chilli chutney",
+      "allergens": "Wheat",
+      "serving": "Eight pieces."
     },
     {
       "id": "aloo-tikki",
@@ -266,9 +370,13 @@
       "category": "fast-food",
       "price": 120,
       "description": "Potato patties with yogurt, chutneys and sev.",
-      "image": "/photos/veg-burger.jpg",
+      "image": "/photos/aloo-tikki.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Crisp potato patties under cool curd and two chutneys, finished with sev.",
+      "ingredients": "Potato, curd, tamarind chutney, mint chutney, sev",
+      "allergens": "Milk, wheat",
+      "serving": "Two tikkis on a plate."
     },
     {
       "id": "grilled-sandwich",
@@ -276,9 +384,13 @@
       "category": "fast-food",
       "price": 170,
       "description": "Grilled sandwich with vegetables and cheese.",
-      "image": "/photos/veg-burger.jpg",
+      "image": "/photos/grilled-sandwich.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "A pressed sandwich with vegetables and cheese that pulls when you cut it.",
+      "ingredients": "Bread, cheese, capsicum, onion, tomato, green chutney",
+      "allergens": "Wheat, milk",
+      "serving": "One sandwich."
     },
     {
       "id": "corn-cob",
@@ -286,9 +398,13 @@
       "category": "fast-food",
       "price": 80,
       "description": "Roasted corn with butter, lime and spices.",
-      "image": "/photos/veg-momos.jpg",
+      "image": "/photos/corn-cob.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Corn roasted over flame and rubbed with lime, butter and chilli salt.",
+      "ingredients": "Corn, butter, lime, chilli, salt",
+      "allergens": "Milk",
+      "serving": "One cob."
     },
     {
       "id": "nachos-platter",
@@ -296,9 +412,13 @@
       "category": "fast-food",
       "price": 260,
       "description": "Tortilla chips with cheese, salsa and jalapenos.",
-      "image": "/photos/cheese-pizza.jpg",
+      "image": "/photos/nachos-platter.jpg",
       "popular": true,
-      "available": true
+      "available": true,
+      "story": "Corn chips under cheese, salsa and jalapenos. Made for the middle of the table.",
+      "ingredients": "Corn chips, cheese, tomato salsa, jalapeno, olives",
+      "allergens": "Milk",
+      "serving": "Shares between two or three."
     },
     {
       "id": "mango-lassi",
@@ -306,9 +426,13 @@
       "category": "fast-food",
       "price": 130,
       "description": "Mango yogurt drink, sweetened, with cardamom.",
-      "image": "/photos/hazelnut-frappe.jpg",
+      "image": "/photos/mango-lassi.jpg",
       "popular": false,
-      "available": true
+      "available": true,
+      "story": "Mango and curd blended thick, with a little cardamom.",
+      "ingredients": "Mango, curd, sugar, cardamom",
+      "allergens": "Milk",
+      "serving": "One tall glass."
     }
   ]
 }

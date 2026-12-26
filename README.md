@@ -1,41 +1,83 @@
-# Food Menu
+# Neel Chulha
 
-![Food Menu Banner](docs/images/banner.jpg)
+![Neel Chulha](docs/images/banner.jpg)
 
-A restaurant menu website and mobile app for a small restaurant in Sardarpura, Jodhpur. Customers browse the menu, search dishes, see opening hours and location, and send a reservation request or a message. Both go by email to the owner. There is no online ordering.
+Website, QR table ordering and staff dashboard for a small restaurant in Sardarpura, Jodhpur. Guests browse the menu, request a table, send a message, or order from their table and pay at the counter. There is no online payment or delivery.
 
 Open source under the [MIT licence](LICENSE).
 
 ## Screenshots
 
-| Home (Desktop) | Menu (Desktop) | Mobile View |
-|---|---|---|
-| ![Home Desktop](docs/images/home-desktop.png) | ![Menu Desktop](docs/images/menu-desktop.png) | ![Home Mobile](docs/images/home-mobile.png) |
+Demo data.
+
+| Home | Menu |
+|---|---|
+| ![Home](docs/images/home-desktop.jpg) | ![Menu](docs/images/menu-desktop.jpg) |
+| **Dish** | **Contact** |
+| ![Dish](docs/images/dish-desktop.jpg) | ![Contact](docs/images/contact-desktop.jpg) |
+| **Dashboard** | **Kitchen board** |
+| ![Overview](docs/images/dashboard-overview.jpg) | ![Orders](docs/images/dashboard-orders.jpg) |
+
+<p>
+<img src="docs/images/home-mobile.jpg" width="19%" alt="Home on a phone">
+<img src="docs/images/menu-mobile.jpg" width="19%" alt="Menu on a phone">
+<img src="docs/images/dish-mobile.jpg" width="19%" alt="Dish on a phone">
+<img src="docs/images/order-mobile.jpg" width="19%" alt="Table ordering on a phone">
+<img src="docs/images/contact-mobile.jpg" width="19%" alt="Contact on a phone">
+</p>
+
+## Documentation
+
+| Topic | Document |
+|---|---|
+| Using the site and dashboard | [User guide](docs/USER_GUIDE.md) |
+| System design and architecture | [Architecture](docs/ARCHITECTURE.md) |
+| Technology | [Tech stack](docs/TECH_STACK.md) |
+| Screens | [Wireframes](docs/WIREFRAMES.md) |
+| Data flow, sequences, states | [Data flow](docs/DATA_FLOW.md) |
+| Use cases, modules, site map | [UML](docs/UML.md) |
+| Data model | [Database](docs/DATABASE.md) |
+| Endpoints and roles | [API](docs/API.md) |
+| Network and deployment | [Networking](docs/NETWORK.md) |
+| Security | [Security](docs/SECURITY.md) |
+| Testing, operations | [Testing](docs/TESTING.md), [Runbook](docs/RUNBOOK.md) |
 
 ## Features
 
-- Menu with category filter, search, and "Sold out today" marking
-- Popular dishes on the home page
-- Contact page with a map, a tap-to-call link, and two forms: table reservation request and general message
-- Reservation and message details emailed to the owner (also logged locally, so nothing is lost)
-- Placeholder images for every dish until real photos are added
-- Admin editing of the menu through a password login with a session cookie
-- Vegetarian mark and spice level on every dish, with a "Vegetarian only" filter and a print or save-as-PDF button
-- Today's special on the home page (picked in the dashboard)
-- "Open now" / "Closed" badge from the opening and closing times (India time)
-- Optional WhatsApp chat button and review link on the contact page
-- Sold-out dishes come back automatically at opening time each day
-- Installable web app (add to home screen on Android or iPhone) that keeps the menu available offline after one visit
-- Owner back office in the dashboard: stock with low-stock alerts, expenses, daily sales, and profit reports by month
-- Download a full database backup from the dashboard
-- Change the admin password from the dashboard (needs the current password)
+- Pages: home, menu, dish, table ordering, gallery, about, contact, printable menu, questions, allergens, group dining, privacy, cookies, terms, cancellations, accessibility, photo credits
+- Order from the table by QR code, with live status, bills and kitchen tickets
+- Guest reviews, only from paid orders
+- Menu search and filters (cuisine, diet, heat, price, saved), a designed print menu with photos, sold-out marking
+- Table requests and messages, saved in the database and emailed to the owner
+- Staff dashboard with three roles (owner, manager, staff), overview charts, bookings, messages, dishes, stock, expenses, sales, reports, site settings, team accounts, activity log and database backup
+- Installable web app; the menu pages keep working offline after one visit
+
+## Roles
+
+| Can do | Owner | Manager | Staff |
+|---|---|---|---|
+| Sold-out switch, table requests, messages, stock | Yes | Yes | Yes |
+| Add, edit and delete dishes; site settings; expenses, sales, reports | Yes | Yes | No |
+| Team accounts, activity log, database backup | Yes | No | No |
+
+The first start creates the account `owner` with your admin password. Add other people under **Team**.
 
 ## Tech stack
 
 - **Web**: React 19, Vite 7, plain CSS (installable PWA)
-- **Mobile (Native)**: Expo / React Native in [`mobile/`](mobile/) + Capacitor config (`capacitor.config.json`)
+- **Mobile app**: Flutter in [`flutter_app/`](flutter_app/)
 - **Backend**: Express 5, SQLite (built into Node 22.13+), Nodemailer for email
 - **Database**: Embedded SQLite — no database server required
+
+## Project layout
+
+| Folder | Contents |
+|---|---|
+| `src/`, `public/`, `index.html` | Website and dashboard |
+| `server.js`, `lib/` | API and database |
+| `flutter_app/` | Customer mobile app |
+| `tests/`, `scripts/` | Tests and helper scripts |
+| `docs/` | Guides and design documents |
 
 ## Quick start (local)
 
@@ -58,7 +100,7 @@ All settings are in `.env.example`, with a comment on each. Key points:
 
 | Variable | Purpose |
 |---|---|
-| `ADMIN_PASSWORD_HASH` | Admin login. Create with `npm run hash-password -- "your-password"`. Without it, admin is disabled. |
+| `ADMIN_PASSWORD_HASH` | First `owner` password. Create with `npm run hash-password -- "your-password"`. Without it, admin is disabled. |
 | `FRONTEND_URL` | Comma-separated list of website addresses allowed to call the API. |
 | `OWNER_EMAIL`, `SMTP_*` | Where reservation and contact emails go. If SMTP is not set, enquiries are only logged to `data/messages.log`. |
 | `VITE_API_URL` | Backend address used by the website build. |
@@ -68,7 +110,7 @@ Never commit `.env` or `.env.local`.
 
 ## Editing the menu
 
-Menu data is stored in SQLite (`data/menu.sqlite`). On first start, dishes are imported once from `db.json`. Use the admin API (or the admin screen, when built) to change dishes. Each dish looks like this:
+Menu data is stored in SQLite (`data/menu.sqlite`). On first start, dishes are imported once from `db.json`. Change dishes in the dashboard under **Dishes**. Each dish looks like this:
 
 ```json
 {
@@ -77,7 +119,7 @@ Menu data is stored in SQLite (`data/menu.sqlite`). On first start, dishes are i
   "category": "snacks",
   "price": 320,
   "description": "Paneer cubes marinated in yogurt and spices, grilled in the tandoor.",
-  "image": "/placeholders/snacks.svg",
+  "image": "/photos/paneer-tikka.jpg",
   "popular": true,
   "available": true
 }
@@ -89,47 +131,13 @@ To add real photos, put the file in `public/` (for example `public/photos/paneer
 
 ## API
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/menu` | No | List dishes. Optional: `category`, `q`, `popular=1`, `available=1` |
-| GET | `/api/menu/:id` | No | One dish |
-| PATCH | `/api/menu/:id/availability` | Admin login | Mark sold out or back in stock |
-| POST | `/api/menu` | Admin login | Create or update a dish |
-| DELETE | `/api/menu/:id` | Admin login | Delete a dish |
-| POST | `/api/auth/login` | No (rate-limited) | Admin login |
-| POST | `/api/contact` | No (rate-limited) | Send a message to the owner |
-| POST | `/api/reservations` | No (rate-limited) | Send a reservation request to the owner |
-| GET | `/api/health` | No | Health check |
+See [docs/API.md](docs/API.md).
 
-Admin uses `POST /api/auth/login` with `{"password"}`, which sets an HTTP-only session cookie. See `docs/SECURITY.md`.
+## Mobile app
 
-## Mobile applications
+The customer app is in [`flutter_app/`](flutter_app/). It uses the same server as the website. See [`flutter_app/README.md`](flutter_app/README.md) to run and publish it.
 
-This repository includes two ways to run **Food Menu** on iOS and Android:
-
-### 1. Native Expo / React Native app (`mobile/`)
-
-A dedicated native mobile app in [`mobile/`](mobile/) connected to the same Express API (`/api/menu`, `/api/settings`, `/api/reservations`, `/api/contact`).
-
-```bash
-cd mobile
-npm install
-cp .env.example .env    # set EXPO_PUBLIC_API_URL (use http://10.0.2.2:3001/api on Android emulator)
-npx expo start
-```
-
-See [`mobile/README.md`](mobile/README.md) for device and emulator details.
-
-### 2. Capacitor wrapper (package the web app for Android & iOS)
-
-`capacitor.config.json` wraps the built `dist/` web bundle for native stores:
-
-```bash
-npm run build
-npx @capacitor/cli add android   # or ios (macOS)
-npm run cap:sync
-npm run cap:android              # or npm run cap:ios
-```
+An older Expo app (`mobile/`) and a Capacitor setup (`capacitor.config.json`) are still in the repository and are no longer developed.
 
 ## Scripts
 
@@ -145,13 +153,7 @@ npm run cap:android              # or npm run cap:ios
 
 ## Deployment
 
-The website and the API are deployed separately.
-
-1. **API** (for example Render): deploy this repository, set the environment variables from `.env.example`, and set `DATABASE_PATH` to a persistent disk path. Health check: `/api/health`.
-2. **Website** (for example Netlify or Vercel): set `VITE_API_URL` to the API's public address, run `npm run build`, and publish the `dist/` folder.
-3. Set `FRONTEND_URL` on the API to the website's public address.
-
-A custom domain is not required. Hosting providers give free addresses.
+One Node service serves both the website and the API: `npm ci --include=dev && npm run build && npm run start:backend` with `NODE_ENV=production` and HTTPS. `render.yaml` does this. You can still host `dist/` separately (see `netlify.toml`); then set `VITE_API_URL` and `FRONTEND_URL`.
 
 ## Contributing
 

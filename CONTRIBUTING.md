@@ -15,7 +15,7 @@ Thanks for helping. This is a small restaurant site, so small, focused changes a
 
 ## Rules
 - Never commit secrets, real phone numbers, real owner email addresses, or real passwords. `.env` is git-ignored.
-- Keep public images as local placeholders (`public/placeholders/`) unless the image licence is clear.
+- Add only images whose licence is clear, and credit them in `src/data/credits.json`.
 - Keep the public site free of external tracking scripts unless the owner agrees.
 - Read `docs/AI_CONTEXT.md` first if you use an AI assistant. It lists the file map and conventions.
 

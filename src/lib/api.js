@@ -4,7 +4,7 @@
  */
 
 // Backend base URL. Set VITE_API_URL for production; defaults to the local backend.
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3001/api" : "/api");
 
 export async function api(path, { method = "GET", body } = {}) {
   let res;

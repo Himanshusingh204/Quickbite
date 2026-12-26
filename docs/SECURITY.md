@@ -1,39 +1,21 @@
-# Security — Food Menu
+# Security — Neel Chulha
 
 This file lists what is protected, how, and what you must do on the server. Tick the owner checklist before going live.
 
-## How the admin login works
-- Password is checked against a hash (`scrypt`, built into Node). The plain password is never stored.
-- Create the hash: `npm run hash-password -- "your-password"` (at least 12 characters). Put the printed value in `ADMIN_PASSWORD_HASH`.
-- Login: `POST /api/auth/login` returns an `HttpOnly` cookie `fm_session`. The browser cannot read it with JavaScript.
-- Sessions last `SESSION_HOURS` (default 8). They are kept in server memory, so a restart logs everyone out.
-- Logout: `POST /api/auth/logout` deletes the session.
-- Login is limited to 5 tries per 15 minutes per IP.
+## Sign-in and roles
+- Accounts are in the database with `scrypt` password hashes (12 characters minimum).
+- Sessions are random tokens in an `HttpOnly` cookie; only their SHA-256 hash is stored. They last `SESSION_HOURS`.
+- Five wrong passwords per IP, or eight per account, lock sign-in for 15 minutes.
+- Every staff route checks the role's permission on the server (`lib/auth-db.mjs`). Refused attempts and all changes are logged.
+- Disabling, deleting, demoting or resetting an account ends its sessions.
 
-## Controls in place
-| Area | Control | Where |
-|---|---|---|
-| Authentication | Password hash, session cookie, expiry, logout | `server.js`, `scripts/password.mjs` |
-| Write protection | All menu writes need a valid session | `requireAdmin` |
-| CSRF | Cookie is `SameSite=None; Secure` in production, so non-JSON requests and unlisted origins are refused | `requireTrustedOrigin` |
-| CORS | Allow-list from `FRONTEND_URL`, credentials only for listed origins | `server.js` |
-| Headers (API) | `helmet`: strict CSP for JSON, no `X-Powered-By`, frame-ancestors none | `server.js` |
-| Headers (site) | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy | `public/_headers` (Netlify) |
-| Input validation | Length, enum, integer price, URL scheme, id format; phone, date (real, not past, India time zone) and time (HH:MM) formats on enquiries; body limit 100 kB | `validateItem`, `PHONE_RE`, `isRealDate`, `TIME_RE`, `express.json` |
-| Rate limits | Login 5/15 min; enquiry forms 5/hour; all other `/api` routes 300/15 min per IP (health exempt) | `express-rate-limit` |
-| Bot filter | Hidden honeypot field `website` on both forms | `Contact.jsx`, enquiry routes |
-| Data safety | Atomic writes (temp file then rename) | `writeDB` |
-| Errors | No stack traces returned; unknown API routes return 404 JSON | error handler |
-| Dependencies | `npm audit --omit=dev`: 0 vulnerabilities (nodemailer upgraded to 10.6.1) | `package.json` |
-| Secrets | `.env` and `.env.local` git-ignored; `.env.example` has no real values | `.gitignore` |
-| Enquiry log | Local log file, git-ignored | `data/` |
+## Other controls
+Public reads (menu, settings, reviews) have their own higher rate limit, so one restaurant Wi-Fi is not locked out. See `docs/NETWORK.md`.
 
-## Known limits (accepted for now)
-- Sessions are in memory. Multiple server instances would not share sessions. Fine for one instance.
-- Login rate limit is per process memory; resets on restart.
-- Only one admin account (the owner).
-- No 2FA. Use a long, unique password.
-- `style-src 'unsafe-inline'` in the site CSP is needed by React inline styles.
+CSRF guard (JSON content type and trusted origin), CORS allow-list, Content-Security-Policy and security headers, parameterised SQL, input validation, rate limits, honeypot on public forms, no stack traces in responses.
+
+## Limits
+No website can be promised to be unbreakable. Not included: two-factor sign-in, encryption of the database file at rest (use an encrypted disk), and an outside penetration test. Rate limits are per server process.
 
 ## Owner checklist before going live
 - [ ] `ADMIN_PASSWORD_HASH` set with a strong password (12+ characters, unique)
@@ -49,6 +31,6 @@ This file lists what is protected, how, and what you must do on the server. Tick
 - [ ] Password is stored in a password manager, not in the repo or chat
 
 ## If something leaks
-1. Change the admin password in **Site settings** (or reset it as in `docs/RUNBOOK.md`). A password change does not end other sessions. They expire within 8 hours, or restart the API to end them now (sessions are kept in memory).
+1. Change the password under **My account**, or run `npm run reset-password` (see `docs/RUNBOOK.md`). Resetting or disabling an account ends its sessions.
 2. Rotate SMTP credentials at the provider.
-3. Check `data/messages.log` and `db.json` for unexpected changes.
+3. Check the dashboard activity log, `data/messages.log` and the menu for unexpected changes.

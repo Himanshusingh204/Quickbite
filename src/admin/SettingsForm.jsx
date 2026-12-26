@@ -9,12 +9,13 @@ import { useApp } from "../store/AppStore.jsx";
 
 function Notice({ status }) {
   if (!status.text) return null;
-  return <div className={`notice ${status.type === "ok" ? "notice-ok" : "notice-error"}`} role="status">{status.text}</div>;
+  return <div className={`notice ${status.type === "ok" ? "good" : "bad"}`} role="status">{status.text}</div>;
 }
 
 export function SettingsForm() {
   const { settings, menu, reload } = useApp();
   const [form, setForm] = useState({
+    name: settings.name,
     tagline: settings.tagline,
     hours: settings.hours,
     address: settings.address,
@@ -47,10 +48,14 @@ export function SettingsForm() {
 
   return (
     <section aria-label="Site settings" className="admin-panel">
-      <form className="contact-form" onSubmit={save}>
+      <form className="card" onSubmit={save}>
         <h3 className="form-title">Site settings</h3>
         <Notice status={status} />
 
+        <div className="field">
+          <label htmlFor="set-name">Restaurant name (header, bills, QR cards and printed menu)</label>
+          <input id="set-name" className="input" maxLength={40} value={form.name} onChange={set("name")} required />
+        </div>
         <div className="field">
           <label htmlFor="set-tagline">Tagline (shown on the home page)</label>
           <input id="set-tagline" className="input" maxLength={120} value={form.tagline} onChange={set("tagline")} />
@@ -93,16 +98,13 @@ export function SettingsForm() {
             <input id="set-review" className="input" type="url" maxLength={300} placeholder="https://g.page/..." value={form.review_url} onChange={set("review_url")} />
           </div>
         </div>
-        <button className="btn-red submit" type="submit" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
       </form>
-
-      <PasswordForm />
-      <BackupBox />
     </section>
   );
 }
 
-function PasswordForm() {
+export function PasswordForm() {
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -129,7 +131,7 @@ function PasswordForm() {
   }
 
   return (
-    <form className="contact-form" onSubmit={save} style={{ marginTop: "32px" }} aria-labelledby="pw-title">
+    <form className="card" onSubmit={save} aria-labelledby="pw-title">
       <h3 className="form-title" id="pw-title">Change admin password</h3>
       <Notice status={status} />
       <div className="field">
@@ -144,12 +146,12 @@ function PasswordForm() {
         <label htmlFor="pw-confirm">Repeat new password</label>
         <input id="pw-confirm" className="input" type="password" autoComplete="new-password" minLength={12} maxLength={200} value={form.confirm} onChange={set("confirm")} required />
       </div>
-      <button className="btn-ghost submit" type="submit" disabled={busy}>{busy ? "Changing…" : "Change password"}</button>
+      <button className="btn ghost" type="submit" disabled={busy}>{busy ? "Changing…" : "Change password"}</button>
     </form>
   );
 }
 
-function BackupBox() {
+export function BackupBox() {
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
 
@@ -173,7 +175,7 @@ function BackupBox() {
         Downloads the full database: dishes, settings, stock, expenses and sales. Restore it by replacing the database file on the server.
       </p>
       <Notice status={status} />
-      <button className="btn-ghost submit" onClick={download} disabled={busy}>{busy ? "Preparing…" : "Download backup"}</button>
+      <button className="btn ghost" onClick={download} disabled={busy}>{busy ? "Preparing…" : "Download backup"}</button>
     </section>
   );
 }

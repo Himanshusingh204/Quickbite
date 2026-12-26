@@ -20,22 +20,28 @@
     "backup": "node scripts/backup-db.mjs",
     "sitemap": "node scripts/make-sitemap.mjs",
     "test:ui": "vitest run tests/ui",
-    "test:a11y": "node tests/a11y.mjs",
     "cap:sync": "npm run build && npx @capacitor/cli sync",
     "cap:android": "npx @capacitor/cli open android",
-    "cap:ios": "npx @capacitor/cli open ios"
+    "cap:ios": "npx @capacitor/cli open ios",
+    "test:flows": "node tests/flows.mjs",
+    "reset-password": "node scripts/reset-password.mjs"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^6.0.0",
+    "@fontsource/rozha-one": "^6.0.0",
     "@vitejs/plugin-react": "^5.0.4",
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^7.5.1",
     "helmet": "^8.3.0",
-    "lucide-react": "^1.94.0",
     "nodemailer": "^10.6.1",
+    "qrcode": "^1.5.4",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
+    "react-icons": "^5.7.0",
+    "sharp": "^0.35.6",
     "vite": "^7.1.12"
   },
   "devDependencies": {

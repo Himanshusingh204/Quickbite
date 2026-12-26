@@ -1,15 +1,30 @@
 {
-  "name": "Food Menu, Sardarpura",
-  "short_name": "Food Menu",
-  "description": "Menu, opening hours and table requests for Food Menu, Sardarpura, Jodhpur.",
+  "name": "Neel Chulha, Sardarpura",
+  "short_name": "Neel Chulha",
+  "description": "Menu, opening hours and table requests for Neel Chulha, Sardarpura, Jodhpur.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0D0D0D",
-  "theme_color": "#FF2D2D",
+  "background_color": "#f9f9f7",
+  "theme_color": "#1f2b4d",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

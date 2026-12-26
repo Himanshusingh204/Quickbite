@@ -213,3 +213,68 @@ test('security: CORS, CSRF guard, headers, 404 JSON', async () => {
   assert.equal(evil.headers.get('x-powered-by'), null);
   assert.equal((await call('GET', '/api/nope')).status, 404);
 });
+
+test('roles: each role can do only what it is allowed to', async () => {
+  const login = async (username, password) => {
+    const res = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+    return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0] };
+  };
+  cookie = (await login('owner', 'brand-new-password-1')).cookie;
+  for (const [username, role] of [['meena', 'manager'], ['ravi', 'staff']]) {
+    assert.equal((await call('POST', '/api/admin/users', { username, name: username, role, password: `${username}-password-123` })).status, 201);
+  }
+  assert.equal((await call('POST', '/api/admin/users', { username: 'x1y', name: 'x', role: 'root', password: 'long-enough-password' })).status, 400);
+  const users = (await call('GET', '/api/admin/users')).data;
+  assert.ok(users.every(u => !('hash' in u)), 'password hashes never leave the server');
+  const ownerId = users.find(u => u.username === 'owner').id;
+  assert.equal((await call('PATCH', `/api/admin/users/${ownerId}`, { role: 'staff' })).status, 400, 'last owner is protected');
+
+  cookie = (await login('ravi', 'ravi-password-123')).cookie;
+  assert.equal((await call('GET', '/api/admin/bookings')).status, 200);
+  assert.equal((await call('PATCH', '/api/menu/paneer-tikka/availability', { available: true })).status, 200);
+  for (const [m, url] of [['GET', '/api/admin/users'], ['GET', '/api/admin/report'], ['GET', '/api/admin/audit'], ['GET', '/api/admin/backup']]) {
+    assert.equal((await call(m, url)).status, 403, `staff blocked from ${url}`);
+  }
+  assert.equal((await call('PUT', '/api/settings', { hours: 'x' })).status, 403);
+  assert.equal((await call('DELETE', '/api/menu/paneer-tikka', {})).status, 403);
+  const staffCookie = cookie;
+
+  cookie = (await login('meena', 'meena-password-123')).cookie;
+  assert.equal((await call('GET', '/api/admin/report')).status, 200);
+  assert.equal((await call('GET', '/api/admin/users')).status, 403);
+
+  // Disabling an account ends its session at once
+  cookie = (await login('owner', 'brand-new-password-1')).cookie;
+  const raviId = users.find(u => u.username === 'ravi').id;
+  assert.equal((await call('PATCH', `/api/admin/users/${raviId}`, { active: false })).status, 200);
+  const ownerCookie = cookie;
+  cookie = staffCookie;
+  assert.equal((await call('GET', '/api/admin/bookings')).status, 401);
+  cookie = ownerCookie;
+
+  const log = (await call('GET', '/api/admin/audit')).data;
+  assert.ok(log.some(r => r.actor === 'ravi' && r.action === 'denied'));
+  const booking = (await call('GET', '/api/admin/bookings')).data[0];
+  assert.equal((await call('PATCH', `/api/admin/bookings/${booking.id}`, { status: 'confirmed' })).status, 200);
+});
+
+test('table ordering: needs a table code, prices come from the server, staff move it to paid', async () => {
+  assert.equal((await call('POST', '/api/admin/tables', { name: 'T1' })).status, 201);
+  const tables = (await call('GET', '/api/admin/tables')).data;
+  assert.match(tables[0].qr, /^data:image\/png/);
+  const token = new URL(tables[0].url).searchParams.get('t');
+  assert.equal((await call('GET', `/api/tables/${token}`)).data.name, 'T1');
+  assert.equal((await call('POST', '/api/orders', { table: 'aaaaaaaaaaaaaaaa', items: [{ id: 'paneer-tikka', qty: 1 }] })).status, 404);
+  assert.equal((await call('POST', '/api/orders', { table: token, items: [{ id: 'paneer-tikka', qty: 99 }] })).status, 400);
+  const made = await call('POST', '/api/orders', { table: token, items: [{ id: 'paneer-tikka', qty: 2, price: 1 }] });
+  assert.equal(made.status, 201);
+  assert.equal(made.data.total, 640, 'a price sent by the browser is ignored');
+  assert.equal((await call('GET', `/api/orders/${made.data.code}`)).data.status, 'new');
+  assert.equal((await call('PATCH', `/api/admin/orders/${made.data.id}`, { status: 'paid' })).status, 400);
+  assert.equal((await call('PATCH', `/api/admin/orders/${made.data.id}`, { status: 'paid', method: 'cash' })).status, 200);
+  assert.equal((await call('GET', '/api/admin/order-summary')).data.cash, 640);
+  assert.equal((await call('POST', `/api/orders/${made.data.code}/review`, { rating: 9 })).status, 400);
+  assert.equal((await call('POST', `/api/orders/${made.data.code}/review`, { rating: 5, review: 'Good' })).status, 200);
+  assert.equal((await call('POST', `/api/orders/${made.data.code}/review`, { rating: 1 })).status, 409, 'one review per paid order');
+  assert.equal((await call('GET', '/api/reviews')).data[0].rating, 5);
+});

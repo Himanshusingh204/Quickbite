@@ -1,124 +1,163 @@
 /**
- * AdminPage.jsx — owner dashboard (route #admin).
- * Gate: password login (session cookie). Tabs: Overview, Dishes, Settings.
- * Loaded lazily, so visitors to the public site never download this code.
+ * AdminPage.jsx — staff dashboard. Tabs depend on the signed-in role; the server enforces the same rules.
+ * Loaded lazily, so visitors never download it.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { PiHouse, PiCookingPot, PiQrCode, PiCalendarCheck, PiChatCircleText, PiForkKnife, PiPackage, PiGearSix, PiUsersThree, PiClockCounterClockwise, PiUserCircle, PiQuestion, PiList, PiX, PiArrowSquareOut } from "react-icons/pi";
 import { api } from "../lib/api.js";
+import { Link } from "../lib/router.jsx";
+import { Logo } from "../components/Logo.jsx";
+import { Guide } from "./Guide.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { Overview } from "./Overview.jsx";
+import { Bookings, Messages } from "./Inbox.jsx";
+import { Team, Activity } from "./Team.jsx";
 import { DishManager } from "./DishManager.jsx";
-import { SettingsForm } from "./SettingsForm.jsx";
+import { SettingsForm, PasswordForm, BackupBox } from "./SettingsForm.jsx";
+import { Orders, Tables } from "./Orders.jsx";
 import BackOffice from "./BackOffice.jsx";
+import "./admin.css";
 
+// [id, label, permission needed (null = everyone)]
 const TABS = [
-  ["overview", "Overview"],
-  ["dishes", "Dishes"],
-  ["backoffice", "Back office"],
-  ["settings", "Site settings"],
+  ["overview", "Overview", null],
+  ["orders", "Orders", "orders"],
+  ["tables", "Tables and QR", "orders"],
+  ["bookings", "Table requests", "bookings"],
+  ["messages", "Messages", "bookings"],
+  ["dishes", "Dishes", "menu:availability"],
+  ["backoffice", "Back office", "stock"],
+  ["settings", "Site settings", "settings"],
+  ["team", "Team", "users"],
+  ["activity", "Activity", "audit"],
+  ["account", "My account", null],
+  ["guide", "How to use", null],
 ];
 
+const ICONS = { overview: PiHouse, orders: PiCookingPot, tables: PiQrCode, bookings: PiCalendarCheck, messages: PiChatCircleText, dishes: PiForkKnife, backoffice: PiPackage, settings: PiGearSix, team: PiUsersThree, activity: PiClockCounterClockwise, account: PiUserCircle, guide: PiQuestion };
+
+/** Counts of things waiting for someone, shown on the menu. Checked once a minute. */
+function useWaiting(user, tab) {
+  const [counts, setCounts] = useState({});
+  useEffect(() => {
+    if (!user) return;
+    const can = p => user.permissions.includes(p);
+    const load = () => Promise.all([
+      can("orders") ? api("/admin/orders") : [],
+      can("bookings") ? api("/admin/bookings") : [],
+      can("bookings") ? api("/admin/messages") : [],
+    ]).then(([orders, bookings, messages]) => setCounts({
+      orders: orders.filter(o => o.status === "new").length,
+      bookings: bookings.filter(b => b.status === "new").length,
+      messages: messages.filter(m => !m.handled).length,
+    })).catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, [user, tab]);
+  return counts;
+}
+
 export default function AdminPage() {
-  const [state, setState] = useState("checking"); // checking | out | in
+  const [user, setUser] = useState(undefined); // undefined = checking
   const [tab, setTab] = useState("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const counts = useWaiting(user, tab);
+  const go = id => { setTab(id); setMenuOpen(false); window.scrollTo(0, 0); };
+  useEffect(() => {
+    if (!user) return;
+    const label = () => document.querySelectorAll(".admin-table").forEach(table => {
+      const heads = [...table.querySelectorAll("thead th")].map(th => (th.querySelector(".sr-only") ? "" : th.textContent.trim()));
+      table.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.label = heads[i] || ""; }));
+    });
+    const watch = new MutationObserver(label);
+    watch.observe(document.getElementById("root"), { childList: true, subtree: true });
+    label();
+    return () => watch.disconnect();
+  }, [user]);
+  const can = useCallback(p => !p || Boolean(user?.permissions.includes(p)), [user]);
 
   useEffect(() => {
-    api("/auth/me")
-      .then(r => setState(r.admin ? "in" : "out"))
-      .catch(() => setState("out"));
+    api("/auth/me").then(r => setUser(r.user)).catch(() => setUser(null));
   }, []);
 
-  async function logout() {
-    await api("/auth/logout", { method: "POST", body: {} }).catch(() => {});
-    setState("out");
-  }
+  if (user === undefined) return <p className="wrap pad">Checking your session…</p>;
+  if (!user) return <LoginGate onLogin={u => { setTab("overview"); setUser(u); }} />;
 
-  if (state === "checking") {
-    return <main className="page section"><div className="container"><p>Checking your session…</p></div></main>;
-  }
-  if (state === "out") {
-    return <LoginGate onLoggedIn={() => setState("in")} />;
-  }
+  const logout = () => api("/auth/logout", { method: "POST", body: {} }).catch(() => {}).then(() => setUser(null));
 
   return (
-    <main className="page section admin">
-      <div className="container">
-        <div className="admin-header">
-          <div>
-            <span className="eyebrow">Admin</span>
-            <h2>Dashboard</h2>
-          </div>
-          <button className="btn-ghost" onClick={logout}>Log out</button>
-        </div>
-
-        <nav className="admin-tabs" aria-label="Dashboard sections">
-          {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              className={tab === id ? "selected" : ""}
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
+    <div className="admin">
+      <aside>
+        <Link to="/" className="brand"><Logo /></Link>
+        <button type="button" className="admin-burger" aria-expanded={menuOpen} onClick={() => setMenuOpen(o => !o)}>
+          {menuOpen ? <PiX aria-hidden="true" /> : <PiList aria-hidden="true" />} Menu
+          {(counts.orders || 0) + (counts.bookings || 0) + (counts.messages || 0) > 0 && <i aria-hidden="true">{counts.orders + counts.bookings + counts.messages}</i>}
+        </button>
+        <nav aria-label="Dashboard sections" className={menuOpen ? "open" : undefined}>
+          {TABS.filter(([, , need]) => !need || user.permissions.includes(need)).map(([id, label]) => {
+            const Icon = ICONS[id];
+            return (
+              <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}>
+                <Icon aria-hidden="true" /><span>{label}</span>{counts[id] > 0 && <i aria-hidden="true">{counts[id]}</i>}
+              </button>
+            );
+          })}
+          <a href="/" target="_blank" rel="noreferrer"><PiArrowSquareOut aria-hidden="true" /><span>View website</span></a>
         </nav>
-
-        {tab === "overview" && <Overview />}
-        {tab === "dishes" && <DishManager />}
+        <div className="who">
+          <p>{user.name} <span>({user.role})</span></p>
+          <button className="btn ghost small" onClick={logout}>Log out</button>
+        </div>
+      </aside>
+      <main id="main">
+        <h1>{TABS.find(t => t[0] === tab)[1]}</h1>
+        {tab === "overview" && <Overview can={can} go={go} />}
+        {tab === "orders" && <Orders />}
+        {tab === "tables" && <Tables canEdit={can("settings")} />}
+        {tab === "bookings" && <Bookings />}
+        {tab === "messages" && <Messages />}
+        {tab === "dishes" && <DishManager canWrite={can("menu:write")} />}
+        {tab === "backoffice" && <BackOffice can={can} />}
         {tab === "settings" && <SettingsForm />}
-        {tab === "backoffice" && <BackOffice />}
-      </div>
-    </main>
+        {tab === "team" && <Team me={user} />}
+        {tab === "activity" && <Activity />}
+        {tab === "guide" && <Guide />}
+        {tab === "account" && <><PasswordForm />{can("backup") && <BackupBox />}</>}
+      </main>
+    </div>
   );
 }
 
-function LoginGate({ onLoggedIn }) {
+function LoginGate({ onLogin }) {
   const { reload } = useApp();
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState({ username: "owner", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await api("/auth/login", { method: "POST", body: { password } });
-      setPassword("");
+      const res = await api("/auth/login", { method: "POST", body: form });
       await reload();
-      onLoggedIn();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+      onLogin(res.user);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
 
   return (
-    <main className="page section">
-      <div className="container">
-        <form className="contact-form admin-login" onSubmit={submit}>
-          <p className="login-brand">FOOD MENU · Dashboard</p>
-          <h2 className="form-title">Owner login</h2>
-          {error && <div className="notice notice-error" role="alert">{error}</div>}
-          <div className="field">
-            <label htmlFor="admin-password">Password</label>
-            <input
-              id="admin-password"
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <button className="btn-red submit" type="submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </div>
+    <main className="login">
+      <form className="card" onSubmit={submit}>
+        <h1>Staff login</h1>
+        {error && <p className="notice bad" role="alert">{error}</p>}
+        <label className="field"><span>Username</span><input autoComplete="username" autoCapitalize="none" value={form.username} onChange={set("username")} required /></label>
+        <label className="field"><span>Password</span><input type="password" autoComplete="current-password" value={form.password} onChange={set("password")} required /></label>
+        <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <p><Link to="/" className="text-link">Back to the website</Link></p>
+      </form>
     </main>
   );
 }

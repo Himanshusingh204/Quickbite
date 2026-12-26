@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { api } from "../lib/api.js";
+import { downloadCSV } from "./csv.js";
 
 const SECTIONS = [
   ["stock", "Stock"],
@@ -21,7 +22,7 @@ const rupees = n => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 function Notice({ notice }) {
   if (!notice.text) return null;
-  return <div className={`notice ${notice.type === "ok" ? "notice-ok" : "notice-error"}`} role="status">{notice.text}</div>;
+  return <div className={`notice ${notice.type === "ok" ? "good" : "bad"}`} role="status">{notice.text}</div>;
 }
 
 /** Loads a list from the admin API and reloads it on demand. */
@@ -40,15 +41,14 @@ function useList(path) {
   return { rows, loading, error, load };
 }
 
-export default function BackOffice() {
+export default function BackOffice({ can }) {
   const [section, setSection] = useState("stock");
   return (
     <section aria-label="Back office" className="admin-panel">
-      <h3 className="form-title">Back office</h3>
-      <p style={{ color: "var(--muted)", marginTop: "6px" }}>Stock, expenses, daily sales and reports. Only you can see this.</p>
+            <p style={{ color: "var(--muted)", marginTop: "6px" }}>Stock, expenses, daily sales and reports.</p>
       <nav className="erp-tabs" aria-label="Back office sections">
-        {SECTIONS.map(([id, label]) => (
-          <button key={id} className={section === id ? "selected" : "btn-ghost small"} aria-current={section === id ? "page" : undefined} onClick={() => setSection(id)}>
+        {SECTIONS.filter(([id]) => id === "stock" || can("finance")).map(([id, label]) => (
+          <button key={id} className={section === id ? "btn small" : "btn ghost small"} aria-current={section === id ? "page" : undefined} onClick={() => setSection(id)}>
             {label}
           </button>
         ))}
@@ -112,12 +112,19 @@ function Stock() {
           <select id="inv-unit" className="input" value={form.unit} onChange={set("unit")}>{UNITS.map(u => <option key={u}>{u}</option>)}</select></div>
         <div className="field"><label htmlFor="inv-qty">Quantity now</label><input id="inv-qty" className="input" type="number" min="0" step="any" value={form.quantity} onChange={set("quantity")} /></div>
         <div className="field"><label htmlFor="inv-reorder">Reorder at</label><input id="inv-reorder" className="input" type="number" min="0" step="any" value={form.reorder_level} onChange={set("reorder_level")} /></div>
-        <button className="btn-red" type="submit">Add item</button>
+        <button className="btn" type="submit">Add item</button>
       </form>
 
-      {error && <div className="notice notice-error" role="alert">{error}</div>}
+      <div className="suggest">
+        <span>Quick add:</span>
+        {[["Paneer", "kg"], ["Cooking oil", "litre"], ["Atta", "kg"], ["Basmati rice", "kg"], ["Onions", "kg"], ["Milk", "litre"], ["Gas cylinder", "piece"]]
+          .filter(([n]) => !rows.some(r => r.name.toLowerCase() === n.toLowerCase()))
+          .map(([n, unit]) => <button type="button" key={n} onClick={() => { setForm(f => ({ ...f, name: n, unit })); document.getElementById("inv-qty").select(); }}>{n}</button>)}
+      </div>
+
+      {error && <div className="notice bad" role="alert">{error}</div>}
       {loading ? <p>Loading stock…</p> : rows.length === 0 ? <p className="empty-cell">No stock items yet. Add paneer, oil, flour and so on.</p> : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
             <thead><tr><th scope="col">Item</th><th scope="col">In stock</th><th scope="col">Reorder at</th><th scope="col">Use or add</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>
@@ -130,11 +137,11 @@ function Stock() {
                     <div className="row-actions">
                       <label className="sr-only" htmlFor={`amt-${r.id}`}>Amount for {r.name}</label>
                       <input id={`amt-${r.id}`} className="input" style={{ width: 90 }} type="number" min="0" step="any" value={amounts[r.id] || ""} onChange={e => setAmounts(a => ({ ...a, [r.id]: e.target.value }))} />
-                      <button className="btn-ghost small" onClick={() => change(r, +1)}>Add</button>
-                      <button className="btn-ghost small" onClick={() => change(r, -1)}>Use</button>
+                      <button className="btn ghost small" onClick={() => change(r, +1)}>Add</button>
+                      <button className="btn ghost small" onClick={() => change(r, -1)}>Use</button>
                     </div>
                   </td>
-                  <td><button className="btn-ghost small danger" onClick={() => remove(r)}>Remove</button></td>
+                  <td><button className="btn ghost small danger" onClick={() => remove(r)}>Remove</button></td>
                 </tr>
               ))}
             </tbody>
@@ -184,19 +191,19 @@ function Expenses() {
           <select id="exp-cat" className="input" value={form.category} onChange={set("category")}>{EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
         <div className="field"><label htmlFor="exp-amt">Amount (₹)</label><input id="exp-amt" className="input" type="number" min="1" step="1" required value={form.amount} onChange={set("amount")} /></div>
         <div className="field"><label htmlFor="exp-note">Note</label><input id="exp-note" className="input" maxLength={200} value={form.note} onChange={set("note")} /></div>
-        <button className="btn-red" type="submit">Save expense</button>
+        <button className="btn" type="submit">Save expense</button>
       </form>
 
-      {error && <div className="notice notice-error" role="alert">{error}</div>}
+      {error && <div className="notice bad" role="alert">{error}</div>}
       {loading ? <p>Loading expenses…</p> : rows.length === 0 ? <p className="empty-cell">No expenses recorded yet.</p> : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
             <thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.id}>
                   <td>{r.day}</td><td>{r.category}</td><td>{rupees(r.amount)}</td><td>{r.note}</td>
-                  <td><button className="btn-ghost small danger" onClick={() => remove(r)}>Delete</button></td>
+                  <td><button className="btn ghost small danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
               ))}
             </tbody>
@@ -226,6 +233,14 @@ function Sales() {
     } catch (err) { setNotice({ type: "error", text: err.message }); }
   }
 
+  async function fromOrders() {
+    try {
+      const s = await api(`/admin/order-summary?from=${form.day}&to=${form.day}`);
+      setForm(f => ({ ...f, cash: String(s.cash), digital: String(s.digital) }));
+      setNotice({ type: "ok", text: `${s.orders} paid orders on ${form.day}. Add any counter sales, then save.` });
+    } catch (err) { setNotice({ type: "error", text: err.message }); }
+  }
+
   function edit(r) {
     setForm({ day: r.day, cash: String(r.cash), digital: String(r.digital), covers: String(r.covers), note: r.note });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -249,12 +264,13 @@ function Sales() {
         <div className="field"><label htmlFor="sale-digital">UPI / card (₹)</label><input id="sale-digital" className="input" type="number" min="0" step="1" value={form.digital} onChange={set("digital")} /></div>
         <div className="field"><label htmlFor="sale-covers">Guests served</label><input id="sale-covers" className="input" type="number" min="0" step="1" value={form.covers} onChange={set("covers")} /></div>
         <div className="field"><label htmlFor="sale-note">Note</label><input id="sale-note" className="input" maxLength={200} value={form.note} onChange={set("note")} /></div>
-        <button className="btn-red" type="submit">Save day</button>
+        <button className="btn" type="submit">Save day</button>
+        <button className="btn ghost" type="button" onClick={fromOrders}>Fill from paid orders</button>
       </form>
 
-      {error && <div className="notice notice-error" role="alert">{error}</div>}
+      {error && <div className="notice bad" role="alert">{error}</div>}
       {loading ? <p>Loading sales…</p> : rows.length === 0 ? <p className="empty-cell">No sales days recorded yet. Save today's totals above.</p> : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
             <thead><tr><th scope="col">Day</th><th scope="col">Cash</th><th scope="col">UPI / card</th><th scope="col">Total</th><th scope="col">Guests</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
@@ -262,8 +278,8 @@ function Sales() {
                 <tr key={r.day}>
                   <td>{r.day}</td><td>{rupees(r.cash)}</td><td>{rupees(r.digital)}</td><td>{rupees(r.cash + r.digital)}</td><td>{r.covers}</td>
                   <td className="row-actions">
-                    <button className="btn-ghost small" onClick={() => edit(r)}>Edit</button>
-                    <button className="btn-ghost small danger" onClick={() => remove(r)}>Delete</button>
+                    <button className="btn ghost small" onClick={() => edit(r)}>Edit</button>
+                    <button className="btn ghost small danger" onClick={() => remove(r)}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -279,6 +295,7 @@ function Sales() {
 function Reports() {
   const [range, setRange] = useState({ from: "", to: "" });
   const [report, setReport] = useState(null);
+  const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -287,6 +304,7 @@ function Reports() {
     const q = new URLSearchParams();
     if (range.from) q.set("from", range.from);
     if (range.to) q.set("to", range.to);
+    api(`/admin/order-summary${q.toString() ? `?${q}` : ""}`).then(setOrders).catch(() => {});
     api(`/admin/report${q.toString() ? `?${q}` : ""}`)
       .then(r => { setReport(r); setError(""); })
       .catch(err => setError(err.message))
@@ -300,11 +318,11 @@ function Reports() {
       <form className="inline-form" onSubmit={e => { e.preventDefault(); run(); }} aria-label="Report period">
         <div className="field"><label htmlFor="rep-from">From</label><input id="rep-from" className="input" type="date" value={range.from} onChange={e => setRange(r => ({ ...r, from: e.target.value }))} /></div>
         <div className="field"><label htmlFor="rep-to">To</label><input id="rep-to" className="input" type="date" value={range.to} onChange={e => setRange(r => ({ ...r, to: e.target.value }))} /></div>
-        <button className="btn-red" type="submit">Show report</button>
-        <button className="btn-ghost" type="button" onClick={() => setRange({ from: "", to: "" })}>All time</button>
+        <button className="btn" type="submit">Show report</button>
+        <button className="btn ghost" type="button" onClick={() => setRange({ from: "", to: "" })}>All time</button>
       </form>
 
-      {error && <div className="notice notice-error" role="alert">{error}</div>}
+      {error && <div className="notice bad" role="alert">{error}</div>}
       {loading && !report && <p>Loading report…</p>}
       {report && (
         <>
@@ -316,9 +334,21 @@ function Reports() {
             <div className="stat-card"><span>Guests served</span><b>{report.covers}</b></div>
           </div>
 
+          <div className="row-actions no-print" style={{ marginBottom: 16 }}>
+            <button className="btn ghost small" type="button" onClick={() => window.print()}>Print report</button>
+            <button className="btn ghost small" type="button" onClick={() => downloadCSV("monthly-report", report.months)}>Export months (CSV)</button>
+            <button className="btn ghost small" type="button" onClick={() => downloadCSV("best-sellers", orders?.top)}>Export best sellers (CSV)</button>
+          </div>
+          {orders?.top.length > 0 && <>
+            <h4 style={{ marginBottom: 8 }}>Best sellers from table orders</h4>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Table"><table className="admin-table">
+              <thead><tr><th scope="col">Dish</th><th scope="col">Sold</th><th scope="col">Amount</th></tr></thead>
+              <tbody>{orders.top.map(d => <tr key={d.name}><td>{d.name}</td><td>{d.qty}</td><td>{rupees(d.total)}</td></tr>)}</tbody>
+            </table></div>
+          </>}
           <h4 style={{ marginBottom: 8 }}>By month</h4>
           {report.months.length === 0 ? <p className="empty-cell">Nothing recorded in this period.</p> : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
               <table className="admin-table">
                 <thead><tr><th scope="col">Month</th><th scope="col">Sales</th><th scope="col">Expenses</th><th scope="col">Profit</th></tr></thead>
                 <tbody>{report.months.map(m => (
@@ -330,7 +360,7 @@ function Reports() {
 
           <h4 style={{ margin: "24px 0 8px" }}>Expenses by category</h4>
           {report.byCategory.length === 0 ? <p className="empty-cell">No expenses in this period.</p> : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
               <table className="admin-table">
                 <thead><tr><th scope="col">Category</th><th scope="col">Total</th></tr></thead>
                 <tbody>{report.byCategory.map(c => <tr key={c.category}><td>{c.category}</td><td>{rupees(c.total)}</td></tr>)}</tbody>

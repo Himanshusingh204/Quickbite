@@ -1,118 +1,127 @@
-/**
- * Menu.jsx — full menu page: search, category filter, result count, loading and error states.
- */
+/** The full menu with search, cuisine, diet, heat, price and saved filters, grouped by cuisine. */
 import { useMemo, useState } from "react";
-import { Search, Printer, UtensilsCrossed } from "lucide-react";
+import { PiMagnifyingGlass, PiPrinter, PiSlidersHorizontal, PiX } from "react-icons/pi";
+import { PageHead } from "../components/PageHead.jsx";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { useApp } from "../store/AppStore.jsx";
-import { categories, catEmoji } from "../constants.js";
+import { useStore, savedStore } from "../store/cart.js";
+import { Link } from "../lib/router.jsx";
+import { categories, labelFor } from "../constants.js";
+
+const START = { search: "", category: "all", diet: "any", heat: "any", max: 0, sort: "popular", saved: false, popular: false, available: false };
+const SORTS = { low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, name: (a, b) => a.name.localeCompare(b.name) };
 
 export default function MenuPage() {
   const { menu, loading, error, retry } = useApp();
-  const [category, setCategory] = useState("all");
-  const [search, setSearch]     = useState("");
-  const [vegOnly, setVegOnly]   = useState(false);
+  const saved = useStore(savedStore);
+  const [f, setF] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const c = q.get("c");
+    return { ...START, category: categories.includes(c) ? c : "all", saved: q.has("saved") };
+  });
+  const [open, setOpen] = useState(false);
+  const set = (key, value) => setF(x => ({ ...x, [key]: value }));
+  const top = Math.max(100, ...menu.map(d => d.price));
 
-  const filtered = useMemo(() => {
-    let result = category === "all" ? menu : menu.filter(i => i.category === category);
-    if (vegOnly) result = result.filter(i => i.veg !== false);
-    const q = search.trim().toLowerCase();
-    if (q) {
-      result = result.filter(i =>
-        i.name.toLowerCase().includes(q) ||
-        i.description.toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [category, menu, search, vegOnly]);
+  // Everything except the cuisine, so each cuisine button can show how many dishes it would give
+  const pool = useMemo(() => {
+    const q = f.search.trim().toLowerCase();
+    return menu.filter(d =>
+      (!q || `${d.name} ${d.description} ${d.ingredients || ""}`.toLowerCase().includes(q)) &&
+      (f.diet === "any" || (f.diet === "veg") === (d.veg !== false)) &&
+      (f.heat === "any" || (f.heat === "mild" ? d.spice <= 1 : d.spice >= 2)) &&
+      (!f.max || d.price <= f.max) &&
+      (!f.saved || saved.includes(d.id)) && (!f.popular || d.popular) && (!f.available || d.available !== false));
+  }, [menu, f, saved]);
+
+  const shown = useMemo(() => {
+    const list = f.category === "all" ? pool : pool.filter(d => d.category === f.category);
+    return SORTS[f.sort] ? [...list].sort(SORTS[f.sort]) : list;
+  }, [pool, f.category, f.sort]);
+
+  // Grouped by cuisine unless the visitor asked for a price or name order
+  const groups = !SORTS[f.sort] && f.category === "all"
+    ? categories.slice(1).map(c => [c, shown.filter(d => d.category === c)]).filter(g => g[1].length)
+    : [[f.category, shown]];
+
+  const active = [
+    f.search && ["search", `“${f.search}”`], f.diet !== "any" && ["diet", f.diet === "veg" ? "Vegetarian" : "Non-vegetarian"],
+    f.heat !== "any" && ["heat", f.heat === "mild" ? "Mild" : "Spicy"], f.max && ["max", `Up to ₹${f.max}`],
+    f.saved && ["saved", "Saved"], f.popular && ["popular", "Popular"], f.available && ["available", "Available today"],
+  ].filter(Boolean);
 
   return (
-    <main className="page section">
-      <div className="container">
+    <>
+      <PageHead image="/photos/gallery/spices.jpg" title="The menu">
+        <p>Prices are in rupees. A green square marks vegetarian food.</p>
+        <div className="actions"><Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> Print the menu</Link> <Link to="/how-to-order" className="btn light">Order by QR</Link></div>
+      </PageHead>
 
-        <div className="section-header">
-          <div>
-            <span className="eyebrow">Full Menu</span>
-            <h2>Everything We Serve</h2>
-            <p>{loading ? "Loading dishes…" : `${menu.length} dishes across all categories.`}</p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="notice notice-error" role="alert">
-            <span>{error}</span>
-            <button className="btn-ghost" onClick={retry}>Try again</button>
-          </div>
-        )}
-
-        <div className="search-bar-wrap">
-          <Search size={18} className="search-icon" aria-hidden="true" />
-          <label htmlFor="menu-search" className="sr-only">Search dishes</label>
-          <input
-            id="menu-search"
-            className="search-bar"
-            type="search"
-            placeholder="Search dishes, e.g. paneer, dosa, burger"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-          {search && (
-            <button className="search-clear" onClick={() => setSearch("")} aria-label="Clear search">✕</button>
-          )}
-        </div>
-
-        <div className="filter-row">
-          <button
-            className="btn-ghost small"
-            aria-pressed={vegOnly}
-            onClick={() => setVegOnly(v => !v)}
-          >
-            <span className="veg-mark is-veg" aria-hidden="true" style={{ marginRight: 8, verticalAlign: "middle" }} />
-            Vegetarian only
-          </button>
-          <button className="btn-ghost small" onClick={() => window.print()}>
-            <Printer size={15} aria-hidden="true" />
-            <span>Print or save as PDF</span>
-          </button>
-        </div>
-
-        <div className="category-tabs" role="group" aria-label="Filter by category">
-          {categories.map(cat => (
-            <button
-              key={cat}
-              className={category === cat ? "selected" : ""}
-              aria-pressed={category === cat}
-              onClick={() => setCategory(cat)}
-            >
-              {catEmoji[cat]} {cat}
+      <div className="filter-bar">
+        <div className="wrap">
+          <div className="filters">
+            <label className="search">
+              <PiMagnifyingGlass size={18} aria-hidden="true" /><span className="sr-only">Search dishes or ingredients</span>
+              <input type="search" placeholder="Search a dish or ingredient" value={f.search} onChange={e => set("search", e.target.value)} />
+            </label>
+            <label><span className="sr-only">Sort by</span>
+              <select value={f.sort} onChange={e => set("sort", e.target.value)}>
+                <option value="popular">By cuisine</option><option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option><option value="name">Name: A to Z</option>
+              </select>
+            </label>
+            <button className="btn ghost small" aria-expanded={open} aria-controls="more-filters" onClick={() => setOpen(o => !o)}>
+              <PiSlidersHorizontal size={18} aria-hidden="true" /> Filters{active.length ? ` (${active.length})` : ""}
             </button>
-          ))}
+          </div>
+          {open && (
+            <div id="more-filters" className="more-filters">
+              <fieldset><legend>Diet</legend>
+                {[["any", "Any"], ["veg", "Vegetarian"], ["nonveg", "Non-vegetarian"]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="diet" checked={f.diet === v} onChange={() => set("diet", v)} /> {l}</label>)}
+              </fieldset>
+              <fieldset><legend>Heat</legend>
+                {[["any", "Any"], ["mild", "Mild"], ["hot", "Spicy"]].map(([v, l]) => <label key={v} className="check"><input type="radio" name="heat" checked={f.heat === v} onChange={() => set("heat", v)} /> {l}</label>)}
+              </fieldset>
+              <fieldset><legend>Price up to ₹{f.max || top}</legend>
+                <input type="range" min="80" max={top} step="10" value={f.max || top} aria-label="Highest price" onChange={e => set("max", Number(e.target.value) >= top ? 0 : Number(e.target.value))} />
+              </fieldset>
+              <fieldset><legend>Show only</legend>
+                <label className="check"><input type="checkbox" checked={f.popular} onChange={e => set("popular", e.target.checked)} /> Popular</label>
+                <label className="check"><input type="checkbox" checked={f.available} onChange={e => set("available", e.target.checked)} /> Available today</label>
+                <label className="check"><input type="checkbox" checked={f.saved} onChange={e => set("saved", e.target.checked)} /> Saved ({saved.length})</label>
+              </fieldset>
+            </div>
+          )}
+          <div className="chips" role="group" aria-label="Filter by cuisine">
+            {categories.map(c => (
+              <button key={c} aria-pressed={f.category === c} onClick={() => set("category", c)}>
+                {labelFor(c)} <small>{c === "all" ? pool.length : pool.filter(d => d.category === c).length}</small>
+              </button>
+            ))}
+          </div>
         </div>
+      </div>
 
-        {!loading && (
-          <p className="result-count">
-            Showing <strong>{filtered.length}</strong> dishes{search.trim() && ` for "${search.trim()}"`}
+      <div className="wrap menu-body">
+        {active.length > 0 && (
+          <p className="active-filters">
+            {active.map(([key, label]) => <button key={key} onClick={() => set(key, START[key])} aria-label={`Remove filter ${label}`}>{label} <PiX size={14} aria-hidden="true" /></button>)}
+            <button className="clear" onClick={() => setF(START)}>Clear all</button>
           </p>
         )}
-
-        {loading && <div className="card-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="menu-card skeleton" />)}</div>}
-
-        {!loading && filtered.length > 0 && (
-          <div className="card-grid">{filtered.map(item => <MenuCard key={item.id} item={item} />)}</div>
+        {error && <div className="notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
+        {!loading && !error && <p className="count" role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
+        {loading && <div className="dish-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="dish skeleton" />)}</div>}
+        {!loading && shown.length > 0 && groups.map(([c, list]) => (
+          <section key={c} aria-label={labelFor(c)}>
+            <h2 className="group-title">{labelFor(c)} <small>{list.length}</small>{c !== "all" && <Link to={`/cuisine/${c}`} className="text-link">Open page</Link>}</h2>
+            <div className="dish-grid">{list.map(d => <MenuCard key={d.id} item={d} />)}</div>
+          </section>
+        ))}
+        {!loading && !error && shown.length === 0 && (
+          <div className="center pad"><h2>No dishes match</h2><button className="btn" onClick={() => setF(START)}>Clear all filters</button></div>
         )}
-
-        {!loading && !error && filtered.length === 0 && (
-          <div className="empty-state">
-            <p style={{ marginBottom: "8px", opacity: 0.7 }}><UtensilsCrossed size={40} aria-hidden="true" /></p>
-            <h3>No dishes found</h3>
-            <p>Try a different search term or category.</p>
-            <button className="btn-ghost" style={{ marginTop: "20px" }} onClick={() => { setSearch(""); setCategory("all"); }}>
-              Clear filters
-            </button>
-          </div>
-        )}
-
       </div>
-    </main>
+    </>
   );
 }

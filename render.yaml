@@ -4,7 +4,7 @@ services:
     name: food-menu-api
     runtime: node
     plan: starter            # free plans have no persistent disk
-    buildCommand: npm ci
+    buildCommand: npm ci --include=dev && npm run build   # one service serves the website and the API
     startCommand: node server.js
     healthCheckPath: /api/health
     disk:

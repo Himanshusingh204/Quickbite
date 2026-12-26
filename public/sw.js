@@ -1,7 +1,7 @@
 // Service worker: lets the menu open offline after one visit, and lets the site install to a phone home screen.
 // Network first for every page and file on this site, so visitors always get fresh menu data when online.
 // API calls (/api/...) are never cached.
-const CACHE = 'food-menu-v1';
+const CACHE = 'neel-chulha-v1';
 const SHELL = ['/', '/index.html', '/icon.svg', '/manifest.webmanifest', '/placeholders/dish-default.svg'];
 
 self.addEventListener('install', event => {
