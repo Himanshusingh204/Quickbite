@@ -63,6 +63,8 @@ for (const [label, width, height] of [['phone', 390, 844], ['desktop', 1366, 800
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('heading', { name: 'Overview' }).waitFor({ timeout: 10000 });
     for (const tab of ['Overview', 'Orders', 'Tables and QR', 'Table requests', 'Messages', 'Dishes', 'Back office', 'Site settings', 'Team', 'Activity', 'My account']) {
+      const burger = page.locator('.admin-burger');
+      if (await burger.isVisible()) await burger.click();
       await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: tab }).click();
       await page.waitForTimeout(500);
       const name = `${label}-admin-${tab.replace(/ /g, '-')}`;

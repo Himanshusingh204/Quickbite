@@ -76,6 +76,7 @@ await step('owner adds a table and gets its QR code', async () => {
 await step('guest orders from the table', async () => {
   await guest.goto(tableUrl.replace(/^https?:\/\/[^/]+/, BASE));
   await guest.getByRole('button', { name: /^Add Classic Paneer Tikka/ }).click();
+  await guest.getByLabel('Your mobile number').fill('9812345678');
   await guest.getByRole('button', { name: 'Send order' }).click();
   await guest.getByText('Sent to the kitchen').first().waitFor();
 });
