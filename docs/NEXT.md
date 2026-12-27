@@ -4,4 +4,4 @@
 Real phone number, email (SMTP), domain, hosting account, checked ingredients and allergens, own photos.
 
 ## Possible later
-Updating or removing the `mobile/` app, Hindi for dish text and policy pages, refunds from the dashboard.
+Hindi for dish text and policy pages, refunds from the dashboard.

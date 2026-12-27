@@ -49,7 +49,7 @@ export function Orders() {
   }, [load, loadCalls]);
 
   const waiting = rows?.filter(o => o.status === "new").length || 0;
-  useEffect(() => { document.title = waiting ? `(${waiting}) New orders | Neel Chulha` : "Dashboard | Neel Chulha"; }, [waiting]);
+  useEffect(() => { document.title = waiting ? `(${waiting}) New orders | Jhatpat Bites` : "Dashboard | Jhatpat Bites"; }, [waiting]);
 
   useEffect(() => {
     if (!rows) return;
@@ -97,6 +97,7 @@ export function Orders() {
                   <h3>Table {o.table_name} <span>#{o.id}, {new Date(o.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></h3>
                   <ul>{o.items.map(i => <li key={i.id}><b>{i.qty}×</b> {i.name}</li>)}</ul>
                   {o.note && <p className="low-stock">{o.note}</p>}
+                  {o.phone && <p><a href={`tel:${o.phone}`}>Call {o.phone}</a></p>}
                   <p>{rupees(o.total)}{o.paid_ref && <span className="pill paid">Paid online {rupees(o.paid_amount)}</span>}</p>
                   <div className="row-actions">
                     {next && <button className="btn small" onClick={() => set(o, next)}>{action}</button>}

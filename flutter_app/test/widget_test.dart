@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_menu/data.dart';
 import 'package:food_menu/main.dart';
@@ -21,7 +21,7 @@ Store fakeStore() => Store(
               'available': false,
             },
           ]
-        : {'name': 'Neel Chulha', 'open_time': '10:00', 'close_time': '23:00'};
+        : {'name': 'Jhatpat Bites', 'open_time': '10:00', 'close_time': '23:00'};
     return http.Response(jsonEncode(body), 200);
   }),
 );

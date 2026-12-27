@@ -34,6 +34,7 @@ export default function Order() {
   const [problem, setProblem] = useState("");
   const cart = useStore(cartStore);
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("all");
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState(stored);
@@ -65,7 +66,7 @@ export default function Order() {
     setProblem("");
     try {
       key.current ||= newKey();
-      const res = await api("/orders", { method: "POST", body: { table: token, note, key: key.current, expect: total, items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
+      const res = await api("/orders", { method: "POST", body: { table: token, note, phone, key: key.current, expect: total, items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
       const next = [{ code: res.code, at: Date.now() }, ...mine.filter(o => o.code !== res.code)].slice(0, 8);
       try { localStorage.setItem("myOrders", JSON.stringify(next)); } catch { /* storage blocked: tracked until the page closes */ }
       setMine(next);
@@ -96,6 +97,7 @@ export default function Order() {
       <h1>{table ? t("Table {name}", { name: table.name }) : t("Loading your table…")}</h1>
       <p className="lead">{t("Pick your dishes and send them to the kitchen. Pay at the counter when you finish.")}</p>
       {!online && <p className="notice bad" role="status">{t("You are offline. Your picks are kept; send them when the connection is back.")}</p>}
+      {table && /Android|iPhone|iPad/.test(navigator.userAgent) && <p><a className="btn ghost small" href={`jhatpatbites://order?t=${encodeURIComponent(token)}`}>{t("Have our app? Open this table in it")}</a></p>}
       {table?.blocked && <p className="notice bad" role="status">{table.blocked}</p>}
       {table && (
         <div className="table-calls" role="group" aria-label="Ask our staff">
@@ -105,7 +107,7 @@ export default function Order() {
       )}
       {mine.map(o => <Tracker key={o.code} code={o.code} onTotal={setTotals} />)}
       {mine.length > 1 && running > 0 && <p className="table-total">{t("Your orders together:")} <b>₹{running}</b> {t("before any discount or tax")}</p>}
-      {problem && <p className="notice bad" role="alert">{problem}</p>}
+      {problem && lines.length === 0 && <p className="notice bad" role="alert">{problem}</p>}
       {gone.length > 0 && <p className="notice bad" role="status">{t("Now sold out and left out of your order: {names}.", { names: gone.map(d => d.name).join(", ") })}</p>}
 
       <div className="chips sticky" role="group" aria-label="Cuisine">
@@ -134,10 +136,12 @@ export default function Order() {
       {lines.length > 0 && (
         <div className="cart glass">
           <details>
-            <summary>{t("{n} items, ₹{total}", { n: lines.reduce((s, l) => s + l.qty, 0), total })}</summary>
+            <summary>{t(lines.length === 1 && lines[0].qty === 1 ? "1 item, ₹{total}" : "{n} items, ₹{total}", { n: lines.reduce((s, l) => s + l.qty, 0), total })}</summary>
             <ul>{lines.map(l => <li key={l.id}>{l.qty} × {l.name} <span>₹{l.qty * l.price}</span></li>)}</ul>
             <label className="field"><span>{t("Note for the kitchen")}</span><input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder={t("Less spicy, no onion")} /></label>
           </details>
+          {problem && <p className="notice bad" role="alert">{problem}</p>}
+          <label className="field"><span>{t("Your mobile number")}</span><input type="tel" inputMode="numeric" autoComplete="tel" value={phone} maxLength={14} onChange={e => setPhone(e.target.value)} placeholder={t("Staff may call to confirm")} /></label>
           <button className="btn marigold" onClick={place} disabled={busy || !table || !online || Boolean(table.blocked)}>{busy ? t("Sending…") : t("Send order")}</button>
         </div>
       )}

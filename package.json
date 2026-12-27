@@ -21,9 +21,6 @@
     "backup": "node scripts/backup-db.mjs",
     "sitemap": "node scripts/make-sitemap.mjs",
     "test:ui": "vitest run tests/ui",
-    "cap:sync": "npm run build && npx @capacitor/cli sync",
-    "cap:android": "npx @capacitor/cli open android",
-    "cap:ios": "npx @capacitor/cli open ios",
     "test:flows": "node tests/flows.mjs",
     "reset-password": "node scripts/reset-password.mjs"
   },

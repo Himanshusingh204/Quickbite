@@ -1,4 +1,4 @@
-/* Neel Chulha: the lime-washed blue of Jodhpur, marigold, and arched jharokha windows. */
+/* Jhatpat Bites: the lime-washed blue of Jodhpur, marigold, and arched jharokha windows. */
 @import "@fontsource/rozha-one/latin-400.css";
 @import "@fontsource/plus-jakarta-sans/latin-400.css";
 @import "@fontsource/plus-jakarta-sans/latin-600.css";
@@ -85,7 +85,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .veg-mark::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .veg-mark.is-veg { color: #1b7a3d; }
 .veg-mark.is-nonveg { color: var(--chilli); }
-.skeleton { min-height: 340px; border-radius: var(--r); background: var(--wash); animation: pulse 1.2s infinite alternate; }
+.skeleton { min-height: 340px; border-radius: var(--r); background: linear-gradient(100deg, var(--wash) 40%, #fff 50%, var(--wash) 60%) 0 0 / 250% 100%; animation: shimmer 1.3s linear infinite; }
+.skeleton-row { min-height: 84px; margin-bottom: 10px; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 @keyframes pulse { to { opacity: .5; } }
 
 /* Menu filters */
@@ -212,8 +215,10 @@ details + p { margin-top: 28px; }
 .order-list p { margin: 0; display: flex; align-items: center; gap: 8px; }
 .stepper { display: flex; align-items: center; gap: 10px; }
 .stepper button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--indigo); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.cart { position: fixed; left: 50%; bottom: 12px; translate: -50% 0; width: min(720px, 100% - 24px); border-radius: 18px; padding: 12px 16px; z-index: 30; display: flex; gap: 12px; align-items: flex-end; max-height: 70vh; overflow-y: auto; }
-.cart details { flex: 1; border: 0; padding: 0; min-width: 0; }
+.cart { position: fixed; left: 50%; bottom: 12px; translate: -50% 0; width: min(720px, 100% - 24px); border-radius: 18px; padding: 12px 16px; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; max-height: 70vh; overflow-y: auto; }
+.cart details { flex: 1 1 100%; border: 0; padding: 0; min-width: 0; }
+.cart > .notice { flex: 1 1 100%; margin: 0; }
+.cart > .field { flex: 1 1 160px; margin: 0; }
 .cart summary { padding-block: 10px; }
 .cart ul { list-style: none; padding: 0; margin-bottom: 10px; }
 .cart li { display: flex; justify-content: space-between; gap: 12px; }
@@ -242,7 +247,7 @@ details + p { margin-top: 28px; }
 
 .to-top { position: fixed; right: 18px; bottom: 24px; z-index: 24; }
 @media (max-width: 900px) {
-  .tabbar.glass { background: rgb(249 249 247 / .72); }
+  .tabbar.glass { background: rgb(249 249 247 / .95); }
   .to-top { bottom: 92px; }
   .ordering ~ .to-top, .to-top:has(~ .cart) { display: none; }
 }
@@ -581,7 +586,7 @@ details + p { margin-top: 28px; }
 }
 @media print { .find-us, .showcase { display: none; } }
 
-.page-head { min-height: clamp(320px, 50vh, 500px); }
+.page-head { min-height: clamp(240px, 34vh, 340px); }
 .page-head h1 { font-size: clamp(2.4rem, 4.6vw, 4rem); }
 
 @media print { .ticker { display: none; } }
@@ -593,7 +598,7 @@ details + p { margin-top: 28px; }
 .hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
 .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(12 16 30 / .9) 0%, rgb(12 16 30 / .6) 45%, rgb(12 16 30 / .1) 75%); }
 .hero-content > * { max-width: 620px; }
-.hero h1 { color: #fff; font-size: clamp(2.3rem, 4.6vw, 4.1rem); margin-block: 18px; max-width: 13ch; }
+.hero h1 { color: #fff; font-size: clamp(2.3rem, 4.6vw, 4.1rem); margin-block: 18px; max-width: 18ch; text-wrap: balance; }
 .hero p { font-size: 1.1rem; }
 .hero .open-badge { display: inline-block; background: #fff; border-radius: 999px; padding: 4px 14px; }
 .hero-special { position: absolute; right: clamp(16px, 4vw, 56px); bottom: 48px; display: flex; gap: 14px; align-items: center; padding: 10px 22px 10px 10px; border-radius: 18px; color: var(--ink); text-decoration: none; }
@@ -606,6 +611,8 @@ details + p { margin-top: 28px; }
   .hero-content > :nth-child(3) { animation-delay: .2s; }
   .hero-content > :nth-child(4) { animation-delay: .3s; }
 }
+/* The header already shows opening hours and Order at this width. */
+@media (min-width: 1101px) { .hero .open-badge, .hero-content > p:has(.hero-qr) { display: none; } }
 @media (max-width: 900px) {
   .hero { align-items: flex-end; padding-bottom: 110px; }
   .hero::after { background: linear-gradient(0deg, rgb(12 16 30 / .94) 30%, rgb(12 16 30 / .35)); }
@@ -796,3 +803,8 @@ p { text-wrap: pretty; }
 /* Language switch */
 .nav-lang { min-width: 40px; min-height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; color: var(--indigo); }
 @media (max-width: 900px) { .nav-lang { margin-left: auto; } }
+
+/* Feedback while a page loads and when a control is pressed */
+.page-wait { padding-block: 24px; min-height: 80dvh; }
+.page-wait .skeleton { margin-bottom: 16px; }
+.btn:active, .chips button:active { scale: .97; }

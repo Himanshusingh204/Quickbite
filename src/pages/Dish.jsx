@@ -21,7 +21,7 @@ export default function Dish({ id }) {
   const table = useStore(tableStore);
   const index = menu.findIndex(i => i.id === id);
   const item = menu[index];
-  useEffect(() => { if (item) document.title = `${item.name} | Neel Chulha, Jodhpur`; }, [item]);
+  useEffect(() => { if (item) document.title = `${item.name} | Jhatpat Bites, Jodhpur`; }, [item]);
 
   if (loading) return <div className="wrap pad page-wait"><div className="dish skeleton" /></div>;
   if (!item) {

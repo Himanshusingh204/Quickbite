@@ -28,30 +28,30 @@ const [HowToOrder, Refunds, FoodSafety, Disclaimer, Complaints, SiteMap] = ["How
 const AdminPage = lazy(() => import("./admin/AdminPage.jsx"));
 
 const PAGES = {
-  "": [Home, "Neel Chulha | Vegetarian-friendly restaurant in Sardarpura, Jodhpur", "Curries, tandoor, dosas, Indo-Chinese and sweets in Sardarpura, Jodhpur. See the menu and request a table."],
-  order: [Order, "Order from your table | Neel Chulha", "Scan the QR code on your table to order."],
-  menu: [MenuPage, "Menu and prices | Neel Chulha, Jodhpur", "The full menu with prices in rupees. Search, filter by cuisine, or show vegetarian dishes only."],
-  dish: [Dish, "Dish | Neel Chulha, Jodhpur", "A dish from our menu, with its price and description."],
-  gallery: [Gallery, "Gallery | Neel Chulha, Jodhpur", "Photographs of our food and of the blue city around us."],
-  about: [About, "About | Neel Chulha, Jodhpur", "A neighbourhood kitchen in Sardarpura, Jodhpur, cooking to order."],
-  contact: [Contact, "Book a table and contact | Neel Chulha, Jodhpur", "Request a table, send a message, and find our address and opening hours."],
-  "print-menu": [PrintMenu, "Printable menu | Neel Chulha", "The full menu with photographs, ready to print."],
-  cookies: [Cookies, "Cookies and storage | Neel Chulha", "What this site stores on your device."],
-  "cancellation-policy": [Cancellation, "Bookings and cancellations | Neel Chulha", "How to change or cancel a table request."],
-  accessibility: [Accessibility, "Accessibility | Neel Chulha", "How we try to make this site usable by everyone."],
-  allergens: [Allergens, "Allergen guide | Neel Chulha", "Allergens in each dish's usual recipe."],
-  "group-dining": [Groups, "Group dining | Neel Chulha, Jodhpur", "Tables for families, birthdays and office lunches."],
-  faq: [Faq, "Questions and answers | Neel Chulha, Jodhpur", "Bookings, vegetarian food, spice levels, hours and payment."],
-  cuisine: [Cuisine, "Cuisine | Neel Chulha, Jodhpur", "Every dish from one part of our menu."],
-  "how-to-order": [HowToOrder, "Order with a QR code | Neel Chulha", "Scan, order from your table and pay at the counter."],
-  refunds: [Refunds, "Payments and refunds | Neel Chulha", "How you pay and what happens if something is wrong."],
-  "food-safety": [FoodSafety, "Food and allergies | Neel Chulha", "Allergens, vegetarian marks and heat levels."],
-  disclaimer: [Disclaimer, "Disclaimer | Neel Chulha", "Photographs, prices and outside services."],
-  complaints: [Complaints, "Complaints and your data | Neel Chulha", "How to raise a problem or have your details removed."],
-  "site-map": [SiteMap, "All pages | Neel Chulha", "Every page on this website."],
-  privacy: [Privacy, "Privacy | Neel Chulha", "What happens to the details you send us."],
-  terms: [Terms, "Terms of use | Neel Chulha", "Terms for using this website and requesting a table."],
-  credits: [Credits, "Photo credits | Neel Chulha", "Who took the photographs on this site and their licences."],
+  "": [Home, "Jhatpat Bites | Vegetarian-friendly restaurant in Sardarpura, Jodhpur", "Curries, tandoor, dosas, Indo-Chinese and sweets in Sardarpura, Jodhpur. See the menu and request a table."],
+  order: [Order, "Order from your table | Jhatpat Bites", "Scan the QR code on your table to order."],
+  menu: [MenuPage, "Menu and prices | Jhatpat Bites, Jodhpur", "The full menu with prices in rupees. Search, filter by cuisine, or show vegetarian dishes only."],
+  dish: [Dish, "Dish | Jhatpat Bites, Jodhpur", "A dish from our menu, with its price and description."],
+  gallery: [Gallery, "Gallery | Jhatpat Bites, Jodhpur", "Photographs of our food and of the blue city around us."],
+  about: [About, "About | Jhatpat Bites, Jodhpur", "A neighbourhood kitchen in Sardarpura, Jodhpur, cooking to order."],
+  contact: [Contact, "Book a table and contact | Jhatpat Bites, Jodhpur", "Request a table, send a message, and find our address and opening hours."],
+  "print-menu": [PrintMenu, "Printable menu | Jhatpat Bites", "The full menu with photographs, ready to print."],
+  cookies: [Cookies, "Cookies and storage | Jhatpat Bites", "What this site stores on your device."],
+  "cancellation-policy": [Cancellation, "Bookings and cancellations | Jhatpat Bites", "How to change or cancel a table request."],
+  accessibility: [Accessibility, "Accessibility | Jhatpat Bites", "How we try to make this site usable by everyone."],
+  allergens: [Allergens, "Allergen guide | Jhatpat Bites", "Allergens in each dish's usual recipe."],
+  "group-dining": [Groups, "Group dining | Jhatpat Bites, Jodhpur", "Tables for families, birthdays and office lunches."],
+  faq: [Faq, "Questions and answers | Jhatpat Bites, Jodhpur", "Bookings, vegetarian food, spice levels, hours and payment."],
+  cuisine: [Cuisine, "Cuisine | Jhatpat Bites, Jodhpur", "Every dish from one part of our menu."],
+  "how-to-order": [HowToOrder, "Order with a QR code | Jhatpat Bites", "Scan, order from your table and pay at the counter."],
+  refunds: [Refunds, "Payments and refunds | Jhatpat Bites", "How you pay and what happens if something is wrong."],
+  "food-safety": [FoodSafety, "Food and allergies | Jhatpat Bites", "Allergens, vegetarian marks and heat levels."],
+  disclaimer: [Disclaimer, "Disclaimer | Jhatpat Bites", "Photographs, prices and outside services."],
+  complaints: [Complaints, "Complaints and your data | Jhatpat Bites", "How to raise a problem or have your details removed."],
+  "site-map": [SiteMap, "All pages | Jhatpat Bites", "Every page on this website."],
+  privacy: [Privacy, "Privacy | Jhatpat Bites", "What happens to the details you send us."],
+  terms: [Terms, "Terms of use | Jhatpat Bites", "Terms for using this website and requesting a table."],
+  credits: [Credits, "Photo credits | Jhatpat Bites", "Who took the photographs on this site and their licences."],
 };
 
 export default function App() {
@@ -73,8 +73,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const [, title, description] = route || [null, admin ? "Dashboard | Neel Chulha" : "Page not found | Neel Chulha", ""];
-    document.title = title.replace("Neel Chulha", name);
+    const [, title, description] = route || [null, admin ? "Dashboard | Jhatpat Bites" : "Page not found | Jhatpat Bites", ""];
+    document.title = title.replace("Jhatpat Bites", name);
     const meta = (sel, value) => document.querySelector(sel)?.setAttribute("content", value);
     meta('meta[name="description"]', description);
     meta('meta[property="og:title"]', title);
@@ -98,7 +98,7 @@ export default function App() {
       <a className="skip-link" href="#main">{t("Skip to content")}</a>
       <div className={page === "order" ? "ordering" : undefined}><Navbar page={page} /></div>
       <main id="main" tabIndex={-1}>
-        {Page ? <Suspense fallback={<div className="page-wait" />}><Page key={path + window.location.search} id={decodeURIComponent(param)} /></Suspense> : (
+        {Page ? <Suspense fallback={<div className="page-wait wrap" aria-busy="true"><div className="skeleton" /><div className="skeleton skeleton-row" /><div className="skeleton skeleton-row" /></div>}><Page key={path + window.location.search} id={decodeURIComponent(param)} /></Suspense> : (
           <div className="wrap pad center">
             <h1>Page not found</h1>
             <p>The page you are looking for does not exist.</p>

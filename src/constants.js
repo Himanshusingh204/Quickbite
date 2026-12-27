@@ -13,7 +13,7 @@ export const labelFor = c => t(LABELS[c] || c);
  * the real number comes from VITE_PHONE_TEL in .env.local on the owner's machine.
  */
 export const RESTAURANT_INFO = {
-  name: "Neel Chulha",
+  name: "Jhatpat Bites",
   phone: "+91 *** *** 7890",
   tel: import.meta.env?.VITE_PHONE_TEL || "",
 };

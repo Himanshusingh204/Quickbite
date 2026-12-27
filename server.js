@@ -1,5 +1,5 @@
 /**
- * server.js — Neel Chulha backend API
+ * server.js — Jhatpat Bites backend API
  *
  * Runs on http://localhost:3001 by default.
  * Storage: SQLite (DATABASE_PATH, default ./data/menu.sqlite). Seeded once from SEED_JSON.
@@ -179,6 +179,8 @@ const str = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.trim()
 // Input formats. Phone: digits, spaces, brackets, dashes, optional +. Date: YYYY-MM-DD. Time: HH:MM (24 h).
 const ID_INT_OK = s => /^\d{1,9}$/.test(s);
 const PHONE_RE = /^\+?[\d\s()-]{6,20}$/;
+// The pattern alone would accept "((((((", so also ask for enough digits
+const isPhone = s => PHONE_RE.test(s) && s.replace(/\D/g, '').length >= 7;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isRealDate = s => DATE_RE.test(s) && new Date(s).toISOString().slice(0, 10) === s;
@@ -293,7 +295,7 @@ async function deliverToOwner(kind, fields) {
   await mailer().sendMail({
     from: process.env.MAIL_FROM || OWNER_EMAIL,
     to: OWNER_EMAIL,
-    subject: `[Neel Chulha] New ${kind}`,
+    subject: `[Jhatpat Bites] New ${kind}`,
     text: `${lines}\n\nReceived: ${record.at}`,
   });
   return { emailed: true };
@@ -528,7 +530,7 @@ app.post('/api/contact', formLimit, async (req, res) => {
   if (b.website) return res.json({ ok: true }); // honeypot: silently accept bots
   if (!str(b.name, 80))      return res.status(400).json({ error: 'Name is required.' });
   if (!str(b.phone, 20))     return res.status(400).json({ error: 'Phone is required.' });
-  if (!PHONE_RE.test(b.phone.trim())) return res.status(400).json({ error: 'Phone number looks wrong. Use digits, for example +91 98765 43210.' });
+  if (!isPhone(b.phone.trim())) return res.status(400).json({ error: 'Phone number looks wrong. Use digits, for example +91 98765 43210.' });
   if (!str(b.message, 1000)) return res.status(400).json({ error: 'Message is required (max 1000 characters).' });
   const fields = { name: b.name.trim(), phone: b.phone.trim(), message: b.message.trim() };
   authDB.addMessage(fields);
@@ -543,7 +545,7 @@ app.post('/api/reservations', formLimit, async (req, res) => {
   if (b.website) return res.json({ ok: true });
   if (!str(b.name, 80))  return res.status(400).json({ error: 'Name is required.' });
   if (!str(b.phone, 20)) return res.status(400).json({ error: 'Phone is required.' });
-  if (!PHONE_RE.test(b.phone.trim())) return res.status(400).json({ error: 'Phone number looks wrong. Use digits, for example +91 98765 43210.' });
+  if (!isPhone(b.phone.trim())) return res.status(400).json({ error: 'Phone number looks wrong. Use digits, for example +91 98765 43210.' });
   if (!str(b.date, 10))  return res.status(400).json({ error: 'Date is required.' });
   if (!isRealDate(b.date.trim())) return res.status(400).json({ error: 'Date must look like 2026-12-31.' });
   if (b.date.trim() < todayIST()) return res.status(400).json({ error: 'Date cannot be in the past.' });
@@ -590,6 +592,12 @@ app.patch('/api/admin/calls/:id', requirePermission('orders'), (req, res) => {
 
 const DELIVERY_APPS = ['zomato', 'swiggy'];
 
+/** A 10-digit Indian mobile number, or '' when it is not a believable one. */
+function mobileNumber(v) {
+  const digits = typeof v === 'string' ? v.replace(/[\s()-]/g, '').replace(/^(\+91|0)(?=\d{10}$)/, '') : '';
+  return /^[6-9]\d{9}$/.test(digits) && !/^(\d)\1{9}$/.test(digits) ? digits : '';
+}
+
 function placeOrder(table, b, res) {
   if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 40) return res.status(400).json({ error: 'Add at least one dish.' });
   const items = [];
@@ -611,7 +619,7 @@ function placeOrder(table, b, res) {
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   if (b.expect !== undefined && Number(b.expect) !== subtotal) return res.status(409).json({ error: `Prices have changed. Your order is now ₹${subtotal}. Please check it and send again.` });
   const key = typeof b.key === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(b.key) ? b.key : '';
-  res.status(201).json(orderDB.addOrder({ table: name, items, note, rate, inclusive: s.gst_inclusive === '1', source, key }));
+  res.status(201).json(orderDB.addOrder({ table: name, items, note, rate, inclusive: s.gst_inclusive === '1', source, key, phone: table.staff ? '' : mobileNumber(b.phone) }));
 }
 
 app.post('/api/orders', orderLimit, (req, res) => {
@@ -621,6 +629,9 @@ app.post('/api/orders', orderLimit, (req, res) => {
   const again = typeof req.body.key === 'string' && req.body.key ? orderDB.byKey(req.body.key) : null;
   if (again) return res.json(again);
   if (orderBlock()) return res.status(409).json({ error: orderBlock() });
+  const phone = mobileNumber(req.body.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter your 10-digit mobile number so our staff can confirm the order.' });
+  if (orderDB.waitingFor(phone) >= 2) return res.status(429).json({ error: 'This number already has orders waiting. Please speak to our staff.' });
   if (orderDB.openCount(table.name) >= 5) return res.status(429).json({ error: 'This table already has several open orders. Please call our staff.' });
   placeOrder(table, req.body, res);
 });

@@ -112,7 +112,7 @@ export default function MenuPage() {
         )}
         {error && <div className="notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
         {!loading && !error && <p className="count" role="status">{t(shown.length === 1 ? "{n} dish" : "{n} dishes", { n: shown.length })}</p>}
-        {loading && <div className="dish-grid" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="dish skeleton" />)}</div>}
+        {loading && <div className="dish-grid" aria-busy="true">{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <div key={i} className="dish skeleton" />)}</div>}
         {!loading && shown.length > 0 && groups.map(([c, list]) => (
           <section key={c} aria-label={labelFor(c)}>
             <h2 className="group-title">{labelFor(c)} <small>{list.length}</small>{c !== "all" && <Link to={`/cuisine/${c}`} className="text-link">{t("Open page")}</Link>}</h2>

@@ -3,7 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
-  { ignores: ['flutter_app/build/**', 'flutter_app/.dart_tool/**', "dist/**", "node_modules/**", "public/**", "mobile/**", "android/**", "ios/**", "flutter/**"] },
+  { ignores: ['flutter_app/build/**', 'flutter_app/.dart_tool/**', "dist/**", "node_modules/**", "public/**", "android/**", "ios/**", "flutter/**"] },
   js.configs.recommended,
   {
     files: ["src/**/*.{js,jsx}"],

@@ -264,9 +264,9 @@ test('table ordering: needs a table code, prices come from the server, staff mov
   assert.match(tables[0].qr, /^data:image\/png/);
   const token = new URL(tables[0].url).searchParams.get('t');
   assert.equal((await call('GET', `/api/tables/${token}`)).data.name, 'T1');
-  assert.equal((await call('POST', '/api/orders', { table: 'aaaaaaaaaaaaaaaa', items: [{ id: 'paneer-tikka', qty: 1 }] })).status, 404);
-  assert.equal((await call('POST', '/api/orders', { table: token, items: [{ id: 'paneer-tikka', qty: 99 }] })).status, 400);
-  const made = await call('POST', '/api/orders', { table: token, items: [{ id: 'paneer-tikka', qty: 2, price: 1 }] });
+  assert.equal((await call('POST', '/api/orders', { table: 'aaaaaaaaaaaaaaaa', phone: '9812345678', items: [{ id: 'paneer-tikka', qty: 1 }] })).status, 404);
+  assert.equal((await call('POST', '/api/orders', { table: token, phone: '9812345678', items: [{ id: 'paneer-tikka', qty: 99 }] })).status, 400);
+  const made = await call('POST', '/api/orders', { table: token, phone: '9812345678', items: [{ id: 'paneer-tikka', qty: 2, price: 1 }] });
   assert.equal(made.status, 201);
   assert.equal(made.data.total, 640, 'a price sent by the browser is ignored');
   assert.equal((await call('GET', `/api/orders/${made.data.code}`)).data.status, 'new');

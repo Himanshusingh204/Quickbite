@@ -42,6 +42,7 @@ export function Footer() {
         </address>
       </div>
       <div className="wrap footer-base">
+        {settings.fssai && <p>FSSAI licence {settings.fssai}</p>}
         <p>© {new Date().getFullYear()} {settings.name}, Jodhpur</p>
         <nav aria-label="Legal">{LEGAL.map(([to, label]) => <Link key={to} to={`/${to}`}>{label}</Link>)}</nav>
       </div>

@@ -8,7 +8,7 @@ import { api } from "../lib/api.js";
 const DEFAULT_SETTINGS = {
   hours: "Daily · 10:00 AM – 11:00 PM",
   address: "Sardarpura, Jodhpur, Rajasthan",
-  name: "Neel Chulha",
+  name: "Jhatpat Bites",
   tagline: "Good food, served hot.",
   open_time: "10:00",
   close_time: "23:00",
@@ -19,15 +19,18 @@ const DEFAULT_SETTINGS = {
 
 const AppContext = createContext(null);
 
+// The last menu seen on this device, so a return visit shows dishes at once
+const cached = () => { try { return JSON.parse(localStorage.getItem("menuCache")) || {}; } catch { return {}; } };
+
 export function AppProvider({ children }) {
-  const [menu, setMenu] = useState([]);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(true);
+  const [start] = useState(cached);
+  const [menu, setMenu] = useState(start.menu || []);
+  const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS, ...start.settings });
+  const [loading, setLoading] = useState(!start.menu?.length);
   const [error, setError] = useState(null);
 
   // Loads the menu and settings together. Settings failing is not fatal: defaults are shown.
   const reload = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const [items, info] = await Promise.all([
@@ -36,6 +39,7 @@ export function AppProvider({ children }) {
       ]);
       setMenu(Array.isArray(items) ? items : []);
       if (info) setSettings({ ...DEFAULT_SETTINGS, ...info });
+      try { localStorage.setItem("menuCache", JSON.stringify({ menu: items, settings: info })); } catch { /* storage blocked */ }
     } catch {
       setError("We couldn't load the menu right now. Please try again in a moment.");
     } finally {

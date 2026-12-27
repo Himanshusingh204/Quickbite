@@ -30,9 +30,7 @@ The test suites last passed earlier on 2026-12-26: `npm test` 23, `npm run test:
 ## Not done
 - Refunds from the dashboard (do them in Razorpay). Razorpay not tried with real or test keys.
 - `flutter_app/` (new customer app): analyze and 10 tests pass; not yet run on a phone; sending a booking from it is untested.
-- `mobile/` app not checked against the new API.
-- `mobile/` keeps its old dark colours.
 - `flutter/` in this folder is not part of the project (ignored by git and lint). Move it out.
 
 ## Brand
-Name: **Neel Chulha** (blue stove). Logo files are in `public/brand/` (mark, sub-mark, wordmark light and dark, 1024px app icon). On 2026-12-26 the .com and .in registries showed neelchulha as unregistered; no trademark search was done.
+Name: **Jhatpat Bites** (burger with speed lines). Logo files are in `public/brand/` (mark, sub-mark, wordmark light and dark, 1024px app icon). On 2026-12-26 the .com and .in registries showed jhatpatbites as unregistered; no trademark search was done.

@@ -1,9 +1,0 @@
-{
-  "appId": "com.foodmenu.web",
-  "appName": "Neel Chulha",
-  "webDir": "dist",
-  "bundledWebRuntime": false,
-  "server": {
-    "androidScheme": "https"
-  }
-}

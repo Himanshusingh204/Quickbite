@@ -36,7 +36,7 @@ export function Privacy() {
       <h2>What you send us</h2>
       <p>With a table request or message we receive your name, phone number and what you type. It is saved in our database and a server log, and emailed to the owner, so we can call you back. If you add your email address, we send a confirmation to it. If a page on this site crashes, the error text and page name are recorded so we can fix it. Staff with permission to handle bookings can see it.</p>
       <h2>Table orders and ratings</h2>
-      <p>An order saves the table, the dishes and your note. A rating you leave after paying can be shown on the home page, without your name.</p>
+      <p>An order saves the table, the dishes, your note and your mobile number. The number lets staff confirm the order and is removed once the order is paid or cancelled. A rating you leave after paying can be shown on the home page, without your name.</p>
       <h2>Cookies</h2>
       <p>One cookie, used only to keep staff signed in to the dashboard. Visitors receive none from us.</p>
       <h2>Third parties</h2>

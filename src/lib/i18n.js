@@ -21,7 +21,7 @@ const HI = {
   // table ordering
   "Order from your table": "अपनी टेबल से ऑर्डर करें", "Point your phone camera at the QR code on your table. It opens the menu for that table.": "अपनी टेबल के QR कोड पर फ़ोन का कैमरा लगाएँ। उस टेबल का मेन्यू खुल जाएगा।", "Browse the menu": "मेन्यू देखें",
   "Table {name}": "टेबल {name}", "Loading your table…": "आपकी टेबल खुल रही है…", "Pick your dishes and send them to the kitchen. Pay at the counter when you finish.": "व्यंजन चुनें और रसोई को भेजें। खाने के बाद काउंटर पर भुगतान करें।",
-  "Send order": "ऑर्डर भेजें", "Sending…": "भेजा जा रहा है…", "Note for the kitchen": "रसोई के लिए संदेश", "Less spicy, no onion": "कम तीखा, बिना प्याज़", "{n} items, ₹{total}": "{n} चीज़ें, ₹{total}",
+  "Send order": "ऑर्डर भेजें", "Your mobile number": "आपका मोबाइल नंबर", "Staff may call to confirm": "पुष्टि के लिए स्टाफ़ फ़ोन कर सकता है", "Sending…": "भेजा जा रहा है…", "Note for the kitchen": "रसोई के लिए संदेश", "Less spicy, no onion": "कम तीखा, बिना प्याज़", "{n} items, ₹{total}": "{n} चीज़ें, ₹{total}", "1 item, ₹{total}": "1 चीज़, ₹{total}",
   "Call a waiter": "वेटर बुलाएँ", "Bring water": "पानी लाएँ", "Bring the bill": "बिल लाएँ", "{what}: our staff have been told.": "{what}: हमारे स्टाफ़ को बता दिया गया है।",
   "You are offline. Your picks are kept; send them when the connection is back.": "इंटरनेट बंद है। आपका चुनाव सुरक्षित है; कनेक्शन आने पर भेजें।", "Now sold out and left out of your order: {names}.": "अब खत्म, आपके ऑर्डर से हटाया गया: {names}।",
   "Your orders together:": "आपके सभी ऑर्डर:", "before any discount or tax": "छूट या कर से पहले",

@@ -1,4 +1,4 @@
-# Neel Chulha app (Flutter)
+# Jhatpat Bites app (Flutter)
 
 The customer app for the restaurant, for Android, iOS and web. It reads the menu
 and opening details from the same server as the website, so a change made in the

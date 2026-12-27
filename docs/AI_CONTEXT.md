@@ -29,4 +29,3 @@ Design documents: `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `DATA_FLOW.md`, `N
 - The server sets order prices; never trust the browser's.
 - Every admin route uses `requirePermission(...)`. Roles: owner, manager, staff.
 - Writes need `Content-Type: application/json` and a same-site or allowed origin.
-- `mobile/` uses only the public menu, settings, contact and reservation routes.

@@ -1,6 +1,6 @@
-# Neel Chulha
+# Jhatpat Bites
 
-![Neel Chulha](docs/images/banner.jpg)
+![Jhatpat Bites](docs/images/banner.jpg)
 
 Website, QR table ordering and staff dashboard for a small restaurant in Sardarpura, Jodhpur. Guests browse the menu, request a table, send a message, or order from their table and pay at the counter. Online payment is optional (Razorpay); there is no delivery.
 
@@ -137,7 +137,6 @@ See [docs/API.md](docs/API.md).
 
 The customer app is in [`flutter_app/`](flutter_app/). It uses the same server as the website. See [`flutter_app/README.md`](flutter_app/README.md) to run and publish it.
 
-An older Expo app (`mobile/`) and a Capacitor setup (`capacitor.config.json`) are still in the repository and are no longer developed.
 
 ## Scripts
 
@@ -149,7 +148,6 @@ An older Expo app (`mobile/`) and a Capacitor setup (`capacitor.config.json`) ar
 | `npm run preview` | Serve the built website locally |
 | `npm run lint` | Check the code with ESLint |
 | `npm test` | Run backend unit & API tests |
-| `npm run cap:sync` | Build `dist/` and sync with Capacitor native projects |
 
 ## Deployment
 

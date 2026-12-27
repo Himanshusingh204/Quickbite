@@ -166,6 +166,7 @@ function Explorer({ menu }) {
         </div>
         <div className="explorer-grid">
           <ul>
+            {!dishes.length && !menu.length && [0, 1, 2, 3].map(i => <li key={i} className="skeleton skeleton-row" aria-hidden="true" />)}
             {dishes.map(d => (
               <li key={d.id} className={shown?.id === d.id ? "on" : ""}>
                 <Link to={`/dish/${d.id}`} onMouseEnter={() => setActive(d.id)} onFocus={() => setActive(d.id)}>

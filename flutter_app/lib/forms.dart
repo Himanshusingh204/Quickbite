@@ -1,7 +1,7 @@
 /// Table booking, contact details and the message form.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'pages.dart';
@@ -13,7 +13,9 @@ final _phonePattern = RegExp(r'^\+?[0-9 ()-]{7,20}$');
 String? _required(String? v) =>
     (v ?? '').trim().isEmpty ? 'Please fill this in' : null;
 
-String? _phone(String? v) => _phonePattern.hasMatch((v ?? '').trim())
+String? _phone(String? v) =>
+    _phonePattern.hasMatch((v ?? '').trim()) &&
+        (v ?? '').replaceAll(RegExp(r'\D'), '').length >= 7
     ? null
     : 'Enter a phone number, e.g. +91 98765 43210';
 
@@ -83,9 +85,10 @@ mixin _Submits<T extends StatefulWidget> on State<T> {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget sendButton(String label, VoidCallback onPressed) => FilledButton(
+  Widget sendButton(String label, VoidCallback onPressed) => FilledButton.icon(
     onPressed: busy ? null : onPressed,
-    child: Text(busy ? 'Sending…' : label),
+    icon: busy ? const Spinner() : const Icon(Icons.send_rounded),
+    label: Text(busy ? 'Sending…' : label),
   );
 }
 
@@ -177,6 +180,12 @@ class _BookPageState extends State<BookPage> with _Submits {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Heading('Book a table'),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'Tell us when you are coming. We phone you to confirm.',
+                ),
+              ),
               _field('Your name', _name, autofill: [AutofillHints.name]),
               _field(
                 'Phone',
@@ -186,8 +195,8 @@ class _BookPageState extends State<BookPage> with _Submits {
                 autofill: [AutofillHints.telephoneNumber],
                 validator: _phone,
               ),
-              _picker('Date', _date, Icons.calendar_today, _pickDate),
-              _picker('Time', _time, Icons.schedule, _pickTime),
+              _picker('Date', _date, Icons.calendar_today_rounded, _pickDate),
+              _picker('Time', _time, Icons.schedule_rounded, _pickTime),
               Row(
                 children: [
                   const Expanded(child: Text('Guests')),
@@ -196,7 +205,7 @@ class _BookPageState extends State<BookPage> with _Submits {
                     onPressed: _guests > 1
                         ? () => setState(() => _guests--)
                         : null,
-                    icon: const Icon(Icons.remove),
+                    icon: const Icon(Icons.remove_rounded),
                   ),
                   SizedBox(
                     width: 48,
@@ -207,7 +216,7 @@ class _BookPageState extends State<BookPage> with _Submits {
                     onPressed: _guests < 50
                         ? () => setState(() => _guests++)
                         : null,
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(Icons.add_rounded),
                   ),
                 ],
               ),
@@ -293,7 +302,7 @@ class _VisitPageState extends State<VisitPage> with _Submits {
                 ),
               if (s.address.isNotEmpty)
                 _link(
-                  Icons.map_outlined,
+                  Icons.map_rounded,
                   'Directions',
                   s.address,
                   Uri.https('www.google.com', '/maps/search/', {
@@ -303,14 +312,14 @@ class _VisitPageState extends State<VisitPage> with _Submits {
                 ),
               if (phoneTel.isNotEmpty)
                 _link(
-                  Icons.call_outlined,
+                  Icons.call_rounded,
                   'Call',
                   phoneTel,
                   Uri(scheme: 'tel', path: phoneTel),
                 ),
               if (s.whatsapp.isNotEmpty)
                 _link(
-                  Icons.chat_outlined,
+                  Icons.chat_rounded,
                   'WhatsApp',
                   'Chat with us',
                   Uri.https('wa.me', '/${s.whatsapp}'),
