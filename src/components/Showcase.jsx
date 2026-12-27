@@ -1,4 +1,5 @@
 /** The favourites: one large dish and four beside it, all visible at once. */
+import { PiArrowRight } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { fallback } from "./MenuCard.jsx";
 import { AddToOrder, SaveButton } from "./DishActions.jsx";
@@ -12,7 +13,7 @@ export function Showcase({ items }) {
       <div className="wrap">
         <div className="section-head">
           <h2 id="showcase-title">What people ask for</h2>
-          <Link to="/menu" className="btn marigold">See all dishes</Link>
+          <Link to="/popular" className="btn marigold">All popular dishes <PiArrowRight aria-hidden="true" /></Link>
         </div>
         <ul className="fav-grid">
           {list.map(d => (

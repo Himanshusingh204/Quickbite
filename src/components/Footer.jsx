@@ -1,13 +1,13 @@
-import { PiMapPin, PiClock, PiPhone } from "react-icons/pi";
+import { PiMapPin, PiClock, PiPhone, PiCalendarCheck, PiBookOpenText } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { Logo } from "./Logo.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { RESTAURANT_INFO, categories, labelFor } from "../constants.js";
 
 const COLUMNS = [
-  ["Eat", [["menu", "Menu"], ["how-to-order", "Order by QR"], ["print-menu", "Printable menu"], ["allergens", "Allergen guide"], ["group-dining", "Group dining"]]],
+  ["Eat", [["menu", "Menu"], ["popular", "Popular dishes"], ["under-200", "Under ₹200"], ["sweets-and-drinks", "Sweets and drinks"], ["how-to-order", "Order by QR"], ["print-menu", "Printable menu"], ["allergens", "Allergen guide"], ["group-dining", "Group dining"]]],
   ["Cuisines", categories.slice(1).map(c => [`cuisine/${c}`, labelFor(c)])],
-  ["Help", [["contact", "Contact us"], ["faq", "Questions"], ["about", "About us"], ["gallery", "Gallery"], ["complaints", "Complaints"], ["site-map", "All pages"]]],
+  ["Help", [["contact", "Contact us"], ["visit", "Visit us"], ["faq", "Questions"], ["about", "About us"], ["gallery", "Gallery"], ["complaints", "Complaints"], ["site-map", "All pages"]]],
 ];
 const LEGAL = [["privacy", "Privacy"], ["cookies", "Cookies"], ["terms", "Terms of use"], ["refunds", "Refunds"], ["cancellation-policy", "Cancellations"], ["food-safety", "Food and allergies"], ["disclaimer", "Disclaimer"], ["accessibility", "Accessibility"], ["credits", "Photo credits"], ["admin", "Staff login"]];
 
@@ -19,8 +19,8 @@ export function Footer() {
       <div className="wrap footer-cta">
         <p>Hungry? Keep a table for tonight.</p>
         <div>
-          <Link to="/contact" className="btn marigold">Book a table</Link>
-          <Link to="/menu" className="btn light">See the menu</Link>
+          <Link to="/contact" className="btn marigold"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>
+          <Link to="/menu" className="btn light"><PiBookOpenText aria-hidden="true" /> See the menu</Link>
         </div>
       </div>
       <div className="wrap footer-grid">

@@ -727,7 +727,7 @@ app.patch('/api/admin/orders/:id/review', requirePermission('settings'), (req, r
 // Sitemap built from the live menu, so new dishes appear without a rebuild
 app.get('/sitemap.xml', (req, res) => {
   const base = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '').replace(/[<>&"']/g, '');
-  const pages = ['', 'menu', 'gallery', 'about', 'contact', 'faq', 'privacy', 'terms', 'credits', 'cookies', 'cancellation-policy', 'accessibility', 'allergens', 'group-dining', 'print-menu', 'how-to-order', 'refunds', 'food-safety', 'disclaimer', 'complaints', 'site-map', ...['snacks', 'main-course', 'south-indian', 'chinese', 'fast-food', 'desserts', 'drinks'].map(c => `cuisine/${c}`), ...menuDB.list().map(d => `dish/${d.id}`)];
+  const pages = ['', 'menu', 'gallery', 'about', 'contact', 'faq', 'privacy', 'terms', 'credits', 'cookies', 'cancellation-policy', 'accessibility', 'allergens', 'group-dining', 'print-menu', 'how-to-order', 'refunds', 'food-safety', 'disclaimer', 'complaints', 'site-map', 'popular', 'under-200', 'sweets-and-drinks', 'visit', ...['snacks', 'main-course', 'south-indian', 'chinese', 'fast-food', 'desserts', 'drinks'].map(c => `cuisine/${c}`), ...menuDB.list().map(d => `dish/${d.id}`)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(p => `<url><loc>${base}/${p}</loc></url>`).join('')}</urlset>`);
 });
 

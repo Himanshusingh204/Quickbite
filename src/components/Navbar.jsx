@@ -7,7 +7,7 @@ import { Logo } from "./Logo.jsx";
 import { useStore, tableStore } from "../store/cart.js";
 
 const LINKS = [["menu", "Menu"], ["about", "About"], ["gallery", "Gallery"], ["contact", "Contact"]];
-const MORE = [["how-to-order", "Order by QR"], ["group-dining", "Group dining"], ["allergens", "Allergen guide"], ["print-menu", "Printable menu"], ["faq", "Questions"]];
+const MORE = [["popular", "Popular dishes"], ["under-200", "Under ₹200"], ["sweets-and-drinks", "Sweets and drinks"], ["visit", "Visit us"], ["how-to-order", "Order by QR"], ["group-dining", "Group dining"], ["allergens", "Allergen guide"], ["print-menu", "Printable menu"], ["faq", "Questions"]];
 const TABS = [["", "Home", PiHouse], ["menu", "Menu", PiBookOpenText], ["contact", "Book", PiCalendarCheck], ["order", "Order", PiQrCode]];
 
 export function Navbar({ page }) {

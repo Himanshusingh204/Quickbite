@@ -1,7 +1,7 @@
-/** Home: full-screen photo, an interactive menu explorer, a swipeable rail of favourites and full-width photo bands. */
+/** Home: full-screen photo, shortcuts, favourites, the menu explorer and how table ordering works. */
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api.js";
-import { PiQrCode, PiForkKnife, PiReceipt } from "react-icons/pi";
+import { PiQrCode, PiForkKnife, PiReceipt, PiCalendarCheck, PiHeart, PiPrinter, PiWarningCircle, PiUsersThree, PiBookOpenText, PiArrowRight } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { fallback } from "../components/MenuCard.jsx";
@@ -10,26 +10,25 @@ import { Showcase } from "../components/Showcase.jsx";
 import { FindUs } from "../components/FindUs.jsx";
 import { categories, labelFor, placeholderFor, thumb } from "../constants.js";
 
-const DAY = [
-  { time: "Morning", title: "Dosa on the tawa", text: "Crisp, buttered and folded as you order.", img: "/photos/butter-dosa.jpg", cat: "south-indian" },
-  { time: "Midday", title: "Slow-cooked dal", text: "Black lentils, butter and cream, with tandoor bread.", img: "/photos/dal-makhani.jpg", cat: "main-course" },
-  { time: "Evening", title: "The tandoor is lit", text: "Paneer off the skewer with mint chutney.", img: "/photos/paneer-tikka.jpg", cat: "snacks" },
-  { time: "Night", title: "Cold and sweet", text: "Saffron rasmalai for the walk home.", img: "/photos/kesar-rasmalai.jpg", cat: "desserts" },
+const QUICK = [
+  ["/how-to-order", PiQrCode, "Order by QR"],
+  ["/contact", PiCalendarCheck, "Book a table"],
+  ["/menu?saved=1", PiHeart, "Your saved dishes"],
+  ["/allergens", PiWarningCircle, "Allergen guide"],
+  ["/group-dining", PiUsersThree, "Group dining"],
+  ["/print-menu", PiPrinter, "Printable menu"],
 ];
-const DO = [
-  ["/how-to-order", "/photos/gallery/thali.jpg", "Order by QR", "Scan your table card and send the order."],
-  ["/contact", "/photos/gallery/courtyard.jpg", "Book a table", "Send a request and add it to your calendar."],
-  ["/menu?saved=1", "/photos/gallery/chai.jpg", "Your saved dishes", "Tap the heart on a dish to keep it here."],
-  ["/print-menu", "/photos/gallery/spices.jpg", "Printable menu", "The whole menu with photos, on paper."],
-  ["/allergens", "/photos/gallery/chillies.jpg", "Allergen guide", "Check every dish before you order."],
-  ["/group-dining", "/photos/gallery/samosa.jpg", "Group dining", "Birthdays, families and office lunches."],
+const PICKS = [
+  ["/popular", "/photos/dum-biryani.jpg", "Popular dishes", "What guests ask for most"],
+  ["/under-200", "/photos/butter-dosa.jpg", "Under ₹200", "Easy on the wallet"],
+  ["/sweets-and-drinks", "/photos/kesar-rasmalai.jpg", "Sweets and drinks", "Cold sips and desserts"],
+  ["/visit", "/photos/gallery/courtyard.jpg", "Visit us", "Hours, map and how to pay"],
 ];
 const STEPS = [
   [PiQrCode, "Scan the code", "Point your camera at the card on your table. No app to install."],
   [PiForkKnife, "Pick and send", "Add dishes, leave a note and send your order to the kitchen."],
   [PiReceipt, "Eat, then pay", "Follow your order on your phone and pay at the counter."],
 ];
-const CITY = [["jharokha", "Carved sandstone balconies"], ["chillies", "Red chillies drying"], ["thali", "A thali with breads and curries"], ["naan", "Bread from the tandoor"], ["arch", "A fort gateway"], ["samosa", "Fresh samosas"], ["vadapav", "Vada pav with chutneys"]];
 
 export default function Home() {
   const { menu, settings, loading, error, retry } = useApp();
@@ -45,10 +44,9 @@ export default function Home() {
           <h1>Cooked when you order, in the blue city.</h1>
           <p>Curries, tandoor, dosas and sweets in {settings.address.split(",")[0]}, Jodhpur.</p>
           <div className="actions">
-            <Link to="/menu" className="btn marigold">See the menu</Link>
-            <Link to="/contact" className="btn light">Book a table</Link>
+            <Link to="/menu" className="btn marigold"><PiBookOpenText aria-hidden="true" /> See the menu</Link>
+            <Link to="/contact" className="btn light"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>
           </div>
-          <p><Link to="/how-to-order" className="hero-qr"><PiQrCode aria-hidden="true" /> At a table? Order by QR code</Link></p>
         </div>
         {special && (
           <Link to={`/dish/${special.id}`} className="hero-special glass">
@@ -58,13 +56,27 @@ export default function Home() {
         )}
       </section>
 
-      {menu.length > 0 && (
-        <div className="ticker" aria-hidden="true">
-          <div>{[0, 1].map(n => <span key={n}>{favourites.map(d => <em key={d.id}>{d.name}</em>)}</span>)}</div>
-        </div>
-      )}
+      <nav className="shortcuts" aria-label="Shortcuts">
+        <ul className="wrap">
+          {QUICK.map(([to, Icon, title]) => <li key={to}><Link to={to}><Icon aria-hidden="true" />{title}</Link></li>)}
+        </ul>
+      </nav>
+
+      {!loading && <Showcase items={favourites} />}
+      {error && <div className="wrap notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
 
       <Explorer menu={menu} />
+
+      <section className="pad wrap" aria-labelledby="picks-title">
+        <h2 id="picks-title">Find what you feel like</h2>
+        <ul className="home-tiles">
+          {PICKS.map(([to, img, title, text]) => (
+            <li key={to} className="reveal">
+              <Link to={to}><img src={img} alt="" loading="lazy" /><span><b>{title} <PiArrowRight aria-hidden="true" /></b>{text}</span></Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="band order-band" aria-labelledby="steps-title">
         <img className="band-bg" src="/photos/about.jpg" alt="" loading="lazy" />
@@ -75,54 +87,11 @@ export default function Home() {
               <li key={title} className="glass-dark reveal"><Icon size={40} aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>
             ))}
           </ol>
-          <p><Link to="/how-to-order" className="btn marigold">How QR ordering works</Link></p>
+          <p><Link to="/how-to-order" className="btn marigold"><PiQrCode aria-hidden="true" /> How QR ordering works</Link></p>
         </div>
-      </section>
-
-      <section className="day" aria-labelledby="day-title">
-        <h2 id="day-title" className="wrap">A day in our kitchen</h2>
-        <ul>
-          {DAY.map(d => (
-            <li key={d.time}>
-              <Link to={`/menu?c=${d.cat}`}>
-                <img src={thumb(d.img)} alt="" loading="lazy" />
-                <span><small>{d.time}</small><b>{d.title}</b><em>{d.text}</em></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {!loading && <Showcase items={favourites} />}
-      {error && <div className="wrap notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
-
-      <section className="pad wrap" aria-labelledby="do-title">
-        <h2 id="do-title">Do it from your phone</h2>
-        <ul className="do-grid">
-          {DO.map(([to, img, title, text]) => (
-            <li key={title} className="reveal">
-              <Link to={to}><img src={thumb(img)} alt="" loading="lazy" /><span><b>{title}</b>{text}</span></Link>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <Reviews />
-
-      <section className="pad city" aria-labelledby="city-title">
-        <div className="wrap section-head">
-          <h2 id="city-title">From the blue city</h2>
-          <Link to="/gallery" className="text-link">See the gallery</Link>
-        </div>
-        <div className="city-grid">
-          {CITY.map(([n, alt]) => (
-            <figure key={n} className="reveal">
-              <img src={`/photos/gallery/thumbs/${n}.jpg`} alt={alt} loading="lazy" />
-              <figcaption>{alt}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
 
       <FindUs title="Come by, or call ahead" />
     </>
@@ -184,7 +153,7 @@ function Explorer({ menu }) {
             </Link>
           )}
         </div>
-        <p><Link to={`/cuisine/${cat}`} className="btn ghost">All {labelFor(cat).toLowerCase()}</Link></p>
+        <p><Link to={`/cuisine/${cat}`} className="btn ghost">All {labelFor(cat).toLowerCase()} <PiArrowRight aria-hidden="true" /></Link></p>
       </div>
     </section>
   );

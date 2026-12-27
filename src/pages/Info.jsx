@@ -1,4 +1,5 @@
 /** Text pages: questions, privacy, terms and photo credits. Keep Privacy in step with server.js. */
+import { PiEnvelope, PiQrCode } from "react-icons/pi";
 import { PageHead } from "../components/PageHead.jsx";
 import { Page } from "./Policies.jsx";
 import { Link } from "../lib/router.jsx";
@@ -22,8 +23,8 @@ export function Faq() {
     <div className="wrap pad faq">
       {QA.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
       <div className="info-next">
-        <Link className="btn" to="/contact">Ask us something else</Link>
-        <Link className="btn ghost" to="/how-to-order">How QR ordering works</Link>
+        <Link className="btn" to="/contact"><PiEnvelope aria-hidden="true" /> Ask us something else</Link>
+        <Link className="btn ghost" to="/how-to-order"><PiQrCode aria-hidden="true" /> How QR ordering works</Link>
       </div>
     </div>
     </>

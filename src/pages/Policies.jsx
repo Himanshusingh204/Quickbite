@@ -1,9 +1,23 @@
 /** Policy and help pages. Each states only what this website and server actually do. */
 import { Children, Fragment } from "react";
+import { PiCookie, PiHardDrives, PiGlobe, PiCalendarCheck, PiClock, PiForkKnife, PiCheckCircle, PiWarningCircle, PiUsersThree, PiPhone, PiWallet, PiLeaf, PiFire, PiImage, PiTag, PiTrash, PiPaperPlaneTilt, PiInfo, PiBookOpenText, PiEnvelope, PiList } from "react-icons/pi";
 import { PageHead } from "../components/PageHead.jsx";
 import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { categories, labelFor } from "../constants.js";
+
+/** An icon for a card, chosen from the words in its heading. */
+const ICONS = [
+  [/cookie/i, PiCookie], [/browser|how long/i, PiHardDrives], [/other services|third|outside/i, PiGlobe],
+  [/booking|table requests/i, PiCalendarCheck], [/cancel/i, PiClock], [/order|menu and prices/i, PiForkKnife],
+  [/done|fair use/i, PiCheckCircle], [/wrong|limits|allerg/i, PiWarningCircle], [/guests|more than/i, PiUsersThree],
+  [/here|later/i, PiPhone], [/paying|paid/i, PiWallet], [/vegetarian/i, PiLeaf], [/heat/i, PiFire],
+  [/photo/i, PiImage], [/price/i, PiTag], [/details/i, PiTrash], [/send/i, PiPaperPlaneTilt],
+];
+function withIcon(h2) {
+  const Icon = ICONS.find(([re]) => re.test(String(h2.props.children)))?.[1] || PiInfo;
+  return <h2 key={h2.key}><Icon className="card-icon" aria-hidden="true" />{h2.props.children}</h2>;
+}
 
 /** Turns "heading, text, heading, text" into one card per heading; anything before or without a heading spans the row. */
 function cards(children) {
@@ -13,7 +27,7 @@ function cards(children) {
     if (node.type === "h2" || !groups.length || node.props?.className) groups.push([node]);
     else groups[groups.length - 1].push(node);
   }
-  return groups.map(g => (g[0].type === "h2" ? <section key={g[0].key} className="info-card">{g}</section> : <div key={g[0].key} className="info-wide">{g}</div>));
+  return groups.map(g => (g[0].type === "h2" ? <section key={g[0].key} className="info-card">{[withIcon(g[0]), ...g.slice(1)]}</section> : <div key={g[0].key} className="info-wide">{g}</div>));
 }
 
 export function Page({ title, image, intro, children }) {
@@ -23,9 +37,9 @@ export function Page({ title, image, intro, children }) {
       <div className="wrap pad prose">
         <div className="info-grid">{cards(children)}</div>
         <nav className="info-next" aria-label="Where next">
-          <Link to="/menu" className="btn">See the menu</Link>
-          <Link to="/contact" className="btn ghost">Contact us</Link>
-          <Link to="/site-map" className="btn ghost">All pages</Link>
+          <Link to="/menu" className="btn"><PiBookOpenText aria-hidden="true" /> See the menu</Link>
+          <Link to="/contact" className="btn ghost"><PiEnvelope aria-hidden="true" /> Contact us</Link>
+          <Link to="/site-map" className="btn ghost"><PiList aria-hidden="true" /> All pages</Link>
         </nav>
       </div>
     </>
@@ -108,6 +122,6 @@ export const Groups = () => (
     <p>Send a table request with your date, time and number of guests. Use the note to mention a birthday, children's seating or dishes you want ready.</p>
     <h2>More than 50</h2>
     <p>Send us a message and we will call to talk through what is possible.</p>
-    <div className="actions"><Link className="btn" to="/contact">Send your request</Link><Link className="btn ghost" to="/menu">Choose dishes</Link></div>
+    <div className="actions"><Link className="btn" to="/contact"><PiPaperPlaneTilt aria-hidden="true" /> Send your request</Link><Link className="btn ghost" to="/menu"><PiBookOpenText aria-hidden="true" /> Choose dishes</Link></div>
   </Page>
 );

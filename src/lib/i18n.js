@@ -8,6 +8,7 @@ const HI = {
   // navigation
   Home: "होम", Menu: "मेन्यू", About: "हमारे बारे में", Gallery: "तस्वीरें", Contact: "संपर्क", Book: "बुकिंग", Order: "ऑर्डर", More: "और",
   "Book a table": "टेबल बुक करें", "Order by QR": "QR से ऑर्डर", "Group dining": "समूह भोजन", "Allergen guide": "एलर्जी जानकारी", "Printable menu": "छापने योग्य मेन्यू", Questions: "प्रश्न",
+  "Popular dishes": "लोकप्रिय व्यंजन", "Under ₹200": "₹200 से कम", "Sweets and drinks": "मिठाइयाँ और पेय", "Visit us": "हमसे मिलें",
   "Skip to content": "सीधे सामग्री पर जाएँ",
   // cuisines and dishes
   Everything: "सब कुछ", "Snacks and tandoor": "स्नैक्स और तंदूर", "Main course": "मुख्य भोजन", "South Indian": "दक्षिण भारतीय", "Indo-Chinese": "इंडो-चाइनीज़", "Fast food": "फ़ास्ट फ़ूड", Sweets: "मिठाइयाँ", Drinks: "पेय",

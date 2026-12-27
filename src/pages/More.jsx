@@ -1,6 +1,6 @@
 /** QR ordering guide, further policy pages and the site map. Each states only what this site really does. */
 import { useEffect, useState } from "react";
-import { PiQrCode, PiForkKnife, PiReceipt, PiStar } from "react-icons/pi";
+import { PiQrCode, PiForkKnife, PiReceipt, PiStar, PiBookOpenText, PiMapPin, PiShieldCheck } from "react-icons/pi";
 import { Page } from "./Policies.jsx";
 import { Link } from "../lib/router.jsx";
 import { categories, labelFor } from "../constants.js";
@@ -68,15 +68,15 @@ export const Complaints = () => (
 );
 
 const MAP = [
-  ["Eat", [["menu", "Menu"], ["print-menu", "Printable menu"], ["how-to-order", "Order by QR"], ["allergens", "Allergen guide"], ["group-dining", "Group dining"]]],
+  ["Eat", [["menu", "Menu"], ["popular", "Popular dishes"], ["under-200", "Under ₹200"], ["sweets-and-drinks", "Sweets and drinks"], ["print-menu", "Printable menu"], ["how-to-order", "Order by QR"], ["allergens", "Allergen guide"], ["group-dining", "Group dining"]]],
   ["Cuisines", categories.slice(1).map(c => [`cuisine/${c}`, labelFor(c)])],
-  ["Visit", [["contact", "Book and contact"], ["about", "About"], ["gallery", "Gallery"], ["faq", "Questions"]]],
+  ["Visit", [["visit", "Visit us"], ["contact", "Book and contact"], ["about", "About"], ["gallery", "Gallery"], ["faq", "Questions"]]],
   ["Policies", [["privacy", "Privacy"], ["cookies", "Cookies"], ["terms", "Terms of use"], ["refunds", "Payments and refunds"], ["cancellation-policy", "Cancellations"], ["food-safety", "Food and allergies"], ["disclaimer", "Disclaimer"], ["complaints", "Complaints"], ["accessibility", "Accessibility"], ["credits", "Photo credits"]]],
 ];
 export const SiteMap = () => (
   <Page title="All pages" image={g("fort")} intro="Everything on this website in one place.">
     <div className="site-map">
-      {MAP.map(([title, links]) => <nav key={title} aria-label={title}><h2>{title}</h2>{links.map(([to, label]) => <Link key={to} to={`/${to}`}>{label}</Link>)}</nav>)}
+      {MAP.map(([title, links]) => <nav key={title} aria-label={title}><h2>{title === "Visit" ? <PiMapPin aria-hidden="true" /> : title === "Policies" ? <PiShieldCheck aria-hidden="true" /> : title === "Eat" ? <PiForkKnife aria-hidden="true" /> : <PiBookOpenText aria-hidden="true" />} {title}</h2>{links.map(([to, label]) => <Link key={to} to={`/${to}`}>{label}</Link>)}</nav>)}
     </div>
   </Page>
 );

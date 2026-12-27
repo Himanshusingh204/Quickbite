@@ -1,4 +1,5 @@
 /** One page per cuisine: its own photograph, a short note and every dish in it. */
+import { PiBookOpenText, PiQrCode, PiCalendarCheck } from "react-icons/pi";
 import { PageHead } from "../components/PageHead.jsx";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { Link } from "../lib/router.jsx";
@@ -30,9 +31,9 @@ export default function Cuisine({ id }) {
         {!loading && <p className="count">{list.length} {list.length === 1 ? "dish" : "dishes"}{list.length > 0 && `, from ₹${Math.min(...list.map(d => d.price))}`}</p>}
         <div className="dish-grid">{list.map(d => <MenuCard key={d.id} item={d} />)}</div>
         <div className="actions cuisine-actions">
-          <Link to="/menu" className="btn">Full menu</Link>
-          <Link to="/how-to-order" className="btn ghost">How to order by QR</Link>
-          <Link to="/contact" className="btn ghost">Book a table</Link>
+          <Link to="/menu" className="btn"><PiBookOpenText aria-hidden="true" /> Full menu</Link>
+          <Link to="/how-to-order" className="btn ghost"><PiQrCode aria-hidden="true" /> How to order by QR</Link>
+          <Link to="/contact" className="btn ghost"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>
         </div>
       </div>
     </>

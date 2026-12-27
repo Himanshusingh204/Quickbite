@@ -24,6 +24,7 @@ const Cuisine = page_(() => import("./pages/Cuisine.jsx"));
 const policies = () => import("./pages/Policies.jsx"), info = () => import("./pages/Info.jsx"), more = () => import("./pages/More.jsx");
 const [Cookies, Cancellation, Accessibility, Allergens, Groups] = ["Cookies", "Cancellation", "Accessibility", "Allergens", "Groups"].map(n => page_(policies, n));
 const [Faq, Privacy, Terms, Credits] = ["Faq", "Privacy", "Terms", "Credits"].map(n => page_(info, n));
+const [Popular, Budget, Sweets, Visit] = ["Popular", "Budget", "Sweets", "Visit"].map(n => page_(() => import("./pages/Collections.jsx"), n));
 const [HowToOrder, Refunds, FoodSafety, Disclaimer, Complaints, SiteMap] = ["HowToOrder", "Refunds", "FoodSafety", "Disclaimer", "Complaints", "SiteMap"].map(n => page_(more, n));
 const AdminPage = lazy(() => import("./admin/AdminPage.jsx"));
 
@@ -36,6 +37,10 @@ const PAGES = {
   about: [About, "About | Jhatpat Bites, Jodhpur", "A neighbourhood kitchen in Sardarpura, Jodhpur, cooking to order."],
   contact: [Contact, "Book a table and contact | Jhatpat Bites, Jodhpur", "Request a table, send a message, and find our address and opening hours."],
   "print-menu": [PrintMenu, "Printable menu | Jhatpat Bites", "The full menu with photographs, ready to print."],
+  popular: [Popular, "Popular dishes | Jhatpat Bites, Jodhpur", "The dishes guests ask for most."],
+  "under-200": [Budget, "Dishes under ₹200 | Jhatpat Bites, Jodhpur", "Every dish priced at ₹200 or less."],
+  "sweets-and-drinks": [Sweets, "Sweets and drinks | Jhatpat Bites, Jodhpur", "Desserts, lassi, coffee and coolers."],
+  visit: [Visit, "Visit us | Jhatpat Bites, Jodhpur", "Opening hours, address, map and how to pay."],
   cookies: [Cookies, "Cookies and storage | Jhatpat Bites", "What this site stores on your device."],
   "cancellation-policy": [Cancellation, "Bookings and cancellations | Jhatpat Bites", "How to change or cancel a table request."],
   accessibility: [Accessibility, "Accessibility | Jhatpat Bites", "How we try to make this site usable by everyone."],
