@@ -90,7 +90,7 @@ npm run start:backend             # API on http://localhost:3001
 npm run dev                       # website on http://localhost:5173
 ```
 
-On Windows you can also double-click `start-backend.bat` and `start.bat`.
+On Windows you can also double-click `scripts/start-backend.bat` and `scripts/start-frontend.bat`.
 
 The frontend reads `VITE_API_URL`. If you leave it empty, it uses `http://localhost:3001/api`.
 
