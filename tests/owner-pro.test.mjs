@@ -115,3 +115,27 @@ test('settings accept new branding, receipt & LAN printer keys', () => {
   assert.equal(out.service_charge_pct, '5');
   db.close();
 });
+
+test('automation helpers expire old coupons, detect zero-stock recipe dishes, and prune sessions', () => {
+  const dbPath = makeTmp();
+  const erp = openErpDB(dbPath);
+  const auth = openAuthDB(dbPath);
+
+  // Expired coupon auto-paused; future coupon stays active
+  erp.couponAdd({ code: 'EXPIRED1', kind: 'flat', value: 50, expires_at: '2020-01-01' });
+  erp.couponAdd({ code: 'FUTURE1', kind: 'flat', value: 50, expires_at: '2035-01-01' });
+  assert.equal(erp.expireCoupons('2026-12-29'), 1);
+  assert.equal(erp.couponByCode('EXPIRED1').active, false);
+  assert.equal(erp.couponByCode('FUTURE1').active, true);
+
+  // Zero-stock recipe detection
+  const itemId = erp.inventoryAdd({ name: 'Cheese', unit: 'kg', quantity: 0, reorder_level: 1 });
+  erp.recipeSet('pizza-1', [{ item_id: itemId, qty_per_serving: 0.2 }]);
+  assert.deepEqual(erp.dishesUsingZeroStock(), ['pizza-1']);
+
+  // Session pruning returns a valid count
+  assert.equal(auth.pruneSessions(), 0);
+
+  erp.close();
+  auth.close();
+});

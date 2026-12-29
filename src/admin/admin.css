@@ -1722,3 +1722,37 @@ button.ov-kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(1
 :root[data-theme="dark"] .coupon-badge { background: rgb(59 130 246 / .16); color: #93c5fd; border-color: #3b82f6; }
 :root[data-theme="dark"] .coupon-ok { color: #6ee7b7; }
 :root[data-theme="dark"] .coupon-bad { color: #fda4af; }
+
+/* Smart Automation tiles & Overview badge */
+.ov-auto-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: .72rem; font-weight: 700;
+  background: rgb(16 185 129 / .22);
+  color: #a7f3d0;
+  border: 1px solid rgb(16 185 129 / .35);
+}
+.auto-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) { .auto-rules-grid { grid-template-columns: 1fr; } }
+.auto-rule-tile {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #e3e7ef;
+  background: rgb(248 250 252 / .8);
+  cursor: pointer;
+  transition: border-color .14s, background-color .14s;
+}
+.auto-rule-tile:hover { border-color: #2c4c85; }
+.auto-rule-tile input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: #1d2d56; }
+.auto-rule-tile span { display: flex; flex-direction: column; gap: 2px; }
+.auto-rule-tile strong { font-size: .9rem; }
+.auto-rule-tile small { font-size: .8rem; color: #64748b; line-height: 1.4; }
+:root[data-theme="dark"] .auto-rule-tile { background: #0f1624; border-color: #243047; }
+:root[data-theme="dark"] .auto-rule-tile:hover { border-color: #dda032; }
+:root[data-theme="dark"] .auto-rule-tile input[type="checkbox"] { accent-color: #dda032; }
+:root[data-theme="dark"] .auto-rule-tile small { color: #94a3b8; }

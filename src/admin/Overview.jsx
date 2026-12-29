@@ -87,11 +87,21 @@ export function Overview({ can, go }) {
     return { key: day, value: row ? row.cash + row.digital : 0 };
   });
 
+  const autoOn = [
+    settings.auto_sync_sales !== "0",
+    settings.auto_soldout_zero_stock === "1",
+    settings.auto_expire_coupons !== "0",
+    settings.auto_reset_soldout !== "0",
+  ].filter(Boolean).length;
+
   return (
     <div className="ov-wrap">
       <section className="ov-banner">
         <div className="ov-banner-copy">
-          <span className="ov-date-pill">{todayPretty}</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+            <span className="ov-date-pill" style={{ marginBottom: 0 }}>{todayPretty}</span>
+            <span className="ov-auto-pill">{autoOn}/4 automations ON</span>
+          </div>
           <h2>{greeting}, {settings.name}</h2>
           <p>{todo.length ? `${todo.length} task${todo.length === 1 ? "" : "s"} waiting for your review.` : "Kitchen, tables, and inbox are all running smoothly."}</p>
         </div>

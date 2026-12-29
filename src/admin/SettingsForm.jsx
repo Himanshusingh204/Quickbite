@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   PiStorefront, PiQrCode, PiReceipt, PiShareNetwork, PiFloppyDisk, PiLock,
-  PiDownloadSimple, PiPrinter, PiUploadSimple, PiDevices, PiSignOut, PiImage,
+  PiDownloadSimple, PiPrinter, PiUploadSimple, PiDevices, PiSignOut, PiImage, PiLightning,
 } from "react-icons/pi";
 import { api, downloadFile } from "../lib/api.js";
 import { useApp } from "../store/AppStore.jsx";
@@ -131,6 +131,10 @@ export function SettingsForm() {
     table_count: settings.table_count || "12",
     printer_host: settings.printer_host || "",
     printer_port: settings.printer_port || "9100",
+    auto_sync_sales: settings.auto_sync_sales || "1",
+    auto_soldout_zero_stock: settings.auto_soldout_zero_stock || "0",
+    auto_expire_coupons: settings.auto_expire_coupons || "1",
+    auto_reset_soldout: settings.auto_reset_soldout || "1",
   });
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -354,6 +358,33 @@ export function SettingsForm() {
           <div className="settings-preview-strip">
             <PiImage aria-hidden="true" />
             <span>Tip: custom logo &amp; hero images are stored safely in <code>/uploads</code> with magic-byte verification.</span>
+          </div>
+        </div>
+
+        <div className="card settings-card" style={{ gridColumn: "1 / -1" }}>
+          <div className="settings-card-head">
+            <span className="ov-kpi-ic tone-amber"><PiLightning aria-hidden="true" /></span>
+            <div><h3>Smart automation</h3><p>Let the system handle routine daily work automatically in the background.</p></div>
+          </div>
+          <div className="auto-rules-grid">
+            {[
+              ["auto_sync_sales", "Auto-sync Daily Sales ledger", "Updates cash, UPI/card & covers automatically whenever an order is paid."],
+              ["auto_soldout_zero_stock", "Auto-sold-out on zero stock", "Marks dishes Sold Out automatically when a linked recipe ingredient hits 0."],
+              ["auto_expire_coupons", "Auto-pause expired coupons", "Pauses promo codes past their expiry date during hourly background runs."],
+              ["auto_reset_soldout", "Auto-restore menu at opening", "Brings yesterday's sold-out dishes back online automatically after opening time."],
+            ].map(([key, title, desc]) => (
+              <label key={key} className="auto-rule-tile">
+                <input
+                  type="checkbox"
+                  checked={form[key] === "1"}
+                  onChange={e => setForm(f => ({ ...f, [key]: e.target.checked ? "1" : "0" }))}
+                />
+                <span>
+                  <strong>{title}</strong>
+                  <small>{desc}</small>
+                </span>
+              </label>
+            ))}
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 /** Table requests and messages with search, status filters, bulk select, bulk actions, and bulk delete. */
 import { useCallback, useEffect, useState } from "react";
-import { PiCalendarCheck, PiChatCircleText } from "react-icons/pi";
+import { PiCalendarCheck, PiChatCircleText, PiWhatsappLogo } from "react-icons/pi";
 import { api } from "../lib/api.js";
 import { Empty } from "./Empty.jsx";
 import { useToast } from "./toast.jsx";
@@ -79,7 +79,22 @@ export function Bookings() {
               <td><select aria-label={`Status for ${r.name}`} value={r.status} onChange={e => act(`/admin/bookings/${r.id}`, "PATCH", { status: e.target.value })}>
                 {["new", "confirmed", "seated", "cancelled"].map(s => <option key={s}>{s}</option>)}
               </select></td>
-              <td><button className="btn danger small" onClick={() => window.confirm(`Delete the request from ${r.name}?`) && act(`/admin/bookings/${r.id}`, "DELETE")}>Delete</button></td>
+              <td>
+                <div className="row-actions">
+                  {String(r.phone || "").replace(/\D/g, "").length >= 10 && (
+                    <a
+                      className="btn ghost small"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Send WhatsApp confirmation"
+                      href={`https://wa.me/${String(r.phone).replace(/\D/g, "").length === 10 ? `91${String(r.phone).replace(/\D/g, "")}` : String(r.phone).replace(/\D/g, "")}?text=${encodeURIComponent(`Hi ${r.name}, your table for ${r.guests} guest(s) on ${r.day} at ${r.time} is ${r.status === "confirmed" ? "confirmed" : "received"}. We look forward to hosting you!`)}`}
+                    >
+                      <PiWhatsappLogo aria-hidden="true" />
+                    </a>
+                  )}
+                  <button className="btn danger small" onClick={() => window.confirm(`Delete the request from ${r.name}?`) && act(`/admin/bookings/${r.id}`, "DELETE")}>Delete</button>
+                </div>
+              </td>
             </tr>
           ))}</tbody>
         </table></div>

@@ -515,10 +515,79 @@ app.get('/api/menu', (req, res) => {
   }));
 });
 
-// Sold-out dishes come back on the first request after opening time each day (India time).
+// Sold-out dishes come back on the first request after opening time each day (India time), when auto-reset is enabled.
 function resetSoldOutAtOpening() {
+  const s = menuDB.settings();
+  if (s.auto_reset_soldout === '0') return 0;
   const nowHM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
-  if (nowHM >= menuDB.settings().open_time) menuDB.resetSoldOutForDay(todayIST());
+  if (nowHM >= s.open_time) return menuDB.resetSoldOutForDay(todayIST());
+  return 0;
+}
+
+function syncDailySales(day) {
+  const summary = orderDB.summary(day, day);
+  if (summary.orders === 0 && summary.total === 0) return false;
+  const existing = erpDB.salesList({ from: day, to: day })[0];
+  erpDB.salesSave({
+    day,
+    cash: summary.cash,
+    digital: summary.digital,
+    covers: Math.max(existing?.covers || 0, summary.orders),
+    note: existing?.note || 'Auto-synced from paid orders',
+  });
+  return true;
+}
+
+function markZeroStockDishesSoldOut() {
+  let count = 0;
+  for (const dishId of erpDB.dishesUsingZeroStock()) {
+    const dish = menuDB.get(dishId);
+    if (dish && dish.available) {
+      menuDB.setAvailable(dishId, false);
+      count++;
+    }
+  }
+  return count;
+}
+
+function handleOrderPaid(order) {
+  const day = todayIST();
+  orderDB.invoice(order.id, day);
+  erpDB.deductOrder(order.id, order.items);
+  const s = menuDB.settings();
+  if (s.auto_soldout_zero_stock === '1') {
+    const changed = markZeroStockDishesSoldOut();
+    if (changed > 0) announce();
+  }
+  if (s.auto_sync_sales === '1') {
+    syncDailySales(day);
+  }
+}
+
+function runAutomations(reason = 'schedule') {
+  const s = menuDB.settings();
+  const today = todayIST();
+  const result = {
+    at: new Date().toISOString(),
+    reason,
+    backupMade: false,
+    expiredCoupons: 0,
+    prunedSessions: 0,
+    resetDishes: 0,
+    soldOutDishes: 0,
+    salesSynced: false,
+    lowStockCount: 0,
+  };
+  try { result.backupMade = opsDB.backup(today); } catch (err) { opsDB.logError('backup', err.message); }
+  if (s.auto_expire_coupons !== '0') result.expiredCoupons = erpDB.expireCoupons(today);
+  result.prunedSessions = authDB.pruneSessions();
+  result.resetDishes = resetSoldOutAtOpening();
+  if (s.auto_soldout_zero_stock === '1') result.soldOutDishes = markZeroStockDishesSoldOut();
+  if (s.auto_sync_sales !== '0') result.salesSynced = syncDailySales(today);
+  result.lowStockCount = erpDB.inventoryList().filter(i => i.low).length;
+  menuDB.setSetting('last_automation_run', JSON.stringify(result));
+  if (result.soldOutDishes > 0 || result.resetDishes > 0) announce();
+  return result;
 }
 
 // GET /api/menu/:id — public
@@ -758,7 +827,7 @@ app.get('/api/orders/:code', (req, res) => {
 function settle(order) {
   if (order?.paid_ref && order.status === 'served') {
     orderDB.setStatus(order.id, 'paid', 'digital', todayIST());
-    orderDB.invoice(order.id, todayIST());
+    handleOrderPaid(order);
   }
 }
 
@@ -847,8 +916,7 @@ app.patch('/api/admin/orders/:id', requirePermission('orders'), (req, res) => {
   orderDB.setStatus(order.id, status, method, todayIST());
   orderDB.setReason(order.id, status === 'cancelled' && typeof req.body.reason === 'string' ? req.body.reason.trim().slice(0, 120) : '');
   if (status === 'paid') {
-    orderDB.invoice(order.id, todayIST());
-    erpDB.deductOrder(order.id, order.items);
+    handleOrderPaid(order);
   }
   if (status === 'served') settle({ ...order, status });
   req.auditNote = `order ${order.id}: ${order.status} to ${status}`;
@@ -899,8 +967,7 @@ app.post('/api/admin/orders/:id/payments', requirePermission('orders'), (req, re
   const result = orderDB.addPayment(id, { method, amount: Number(amount), ref, day: todayIST() });
   if (result.error) return res.status(400).json({ error: result.error });
   if (result.settled) {
-    orderDB.invoice(id, todayIST());
-    erpDB.deductOrder(id, order.items);
+    handleOrderPaid(order);
   }
   req.auditNote = `order ${id}: split payment ${method} ${amount}`;
   res.status(201).json(result);
@@ -995,6 +1062,7 @@ app.put('/api/settings', requirePermission('settings'), (req, res) => {
     logo_url: 300, hero_url: 300, invoice_prefix: 12, receipt_footer: 200,
     service_charge_pct: 4, packaging_fee: 6, default_prep_mins: 3, table_count: 3,
     printer_host: 15, printer_port: 5,
+    auto_sync_sales: 1, auto_soldout_zero_stock: 1, auto_expire_coupons: 1, auto_reset_soldout: 1,
   };
   for (const [key, max] of Object.entries(limits)) {
     if (b[key] !== undefined && (typeof b[key] !== 'string' || b[key].length > max)) {
@@ -1062,7 +1130,7 @@ app.put('/api/settings', requirePermission('settings'), (req, res) => {
   if (clean.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) return res.status(400).json({ error: 'Email address looks invalid.' });
   for (const key of ['zomato_url', 'swiggy_url', 'instagram_url', 'facebook_url']) if (clean[key] && !isHttps(clean[key])) return res.status(400).json({ error: 'Links must start with https://.' });
 
-  for (const key of ['ordering', 'hours_lock']) if (clean[key] !== undefined && !['0', '1'].includes(clean[key])) return res.status(400).json({ error: `${key} must be on or off.` });
+  for (const key of ['ordering', 'hours_lock', 'auto_sync_sales', 'auto_soldout_zero_stock', 'auto_expire_coupons', 'auto_reset_soldout']) if (clean[key] !== undefined && !['0', '1'].includes(clean[key])) return res.status(400).json({ error: `${key} must be on or off.` });
   if (clean.weekly_off && !/^[0-6]$/.test(clean.weekly_off)) return res.status(400).json({ error: 'Choose a weekly day off.' });
   if (clean.closed_dates && !clean.closed_dates.split(',').every(d => isRealDate(d.trim()))) return res.status(400).json({ error: 'Holidays must be dates like 2026-12-31, separated by commas.' });
   res.json(menuDB.saveSettings(clean));
@@ -1362,6 +1430,26 @@ app.delete('/api/admin/system/errors', requirePermission('backup'), (req, res) =
   res.json({ ok: true });
 });
 
+app.get('/api/admin/automation', requirePermission('settings'), (req, res) => {
+  let lastRun = null;
+  try { lastRun = JSON.parse(menuDB.getSetting('last_automation_run') || 'null'); } catch { lastRun = null; }
+  const s = menuDB.settings();
+  res.json({
+    lastRun,
+    rules: {
+      auto_sync_sales: s.auto_sync_sales !== '0',
+      auto_soldout_zero_stock: s.auto_soldout_zero_stock === '1',
+      auto_expire_coupons: s.auto_expire_coupons !== '0',
+      auto_reset_soldout: s.auto_reset_soldout !== '0',
+    },
+  });
+});
+app.post('/api/admin/automation/run', requirePermission('settings'), (req, res) => {
+  const result = runAutomations('manual');
+  req.auditNote = `automation run: expired ${result.expiredCoupons} coupons, pruned ${result.prunedSessions} sessions`;
+  res.json(result);
+});
+
 app.get('/api/admin/export', requirePermission('backup'), (req, res) => {
   authDB.log(req.user.username, 'exported all data');
   res.attachment(`restaurant-export-${todayIST()}.json`).json(opsDB.exportAll());
@@ -1506,8 +1594,8 @@ app.use((err, req, res, next) => {
 export default app;
 
 function dailyBackup() {
-  try { opsDB.backup(todayIST()); }
-  catch (err) { console.error('Backup failed:', err.message); opsDB.logError('backup', err.message); }
+  try { runAutomations('schedule'); }
+  catch (err) { console.error('Automation failed:', err.message); opsDB.logError('automation', err.message); }
 }
 
 if (!process.env.NO_LISTEN) app.listen(PORT, () => {

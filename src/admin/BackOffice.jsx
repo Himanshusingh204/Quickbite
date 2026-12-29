@@ -60,8 +60,12 @@ function useList(path) {
 
 export default function BackOffice({ can }) {
   const [section, setSection] = useState("stock");
-  const [reorderItemId, setReorderItemId] = useState("");
-  const goReorder = id => { setReorderItemId(String(id)); setSection("purchases"); };
+  const [reorderDraft, setReorderDraft] = useState({ itemId: "", qty: "" });
+  const goReorder = item => {
+    const suggested = Math.max(1, Math.ceil((Number(item.reorder_level || 1) * 2) - Number(item.quantity || 0)));
+    setReorderDraft({ itemId: String(item.id), qty: String(suggested) });
+    setSection("purchases");
+  };
   return (
     <section aria-label="Back office" className="admin-panel">
       <nav className="erp-strip" aria-label="Back office sections">
@@ -85,7 +89,7 @@ export default function BackOffice({ can }) {
         {section === "suppliers" && <Suppliers />}
         {section === "shifts" && <Shifts />}
         {section === "pay" && <StaffPay />}
-        {section === "purchases" && <Purchases initialItemId={reorderItemId} />}
+        {section === "purchases" && <Purchases draft={reorderDraft} />}
         {section === "coupons" && <Coupons />}
         {section === "expenses" && <Expenses />}
         {section === "dayend" && <DayEnd />}
@@ -206,7 +210,7 @@ function Stock({ canReorder, onReorder }) {
                   </td>
                   <td>
                     <div className="row-actions">
-                      {r.low && canReorder && <button className="btn small" onClick={() => onReorder(r.id)}>Reorder</button>}
+                      {r.low && canReorder && <button className="btn small" onClick={() => onReorder(r)}>Reorder</button>}
                       <button className="btn ghost small danger" onClick={() => remove(r)}>Remove</button>
                     </div>
                   </td>
@@ -527,14 +531,14 @@ function Gst() {
 
 
 // ── Purchases ───────────────────────────────────────────
-function Purchases({ initialItemId = "" }) {
+function Purchases({ draft }) {
   const { rows, loading, error, load } = useList("/admin/purchases");
   const stock = useList("/admin/inventory");
   const [notice, setNotice] = useState({ type: "", text: "" });
-  const [form, setForm] = useState({ day: todayIST(), supplier: "", itemId: initialItemId, quantity: "", amount: "" });
+  const [form, setForm] = useState({ day: todayIST(), supplier: "", itemId: draft?.itemId || "", quantity: draft?.qty || "", amount: "" });
   useEffect(() => {
-    if (initialItemId) setForm(f => ({ ...f, itemId: String(initialItemId) }));
-  }, [initialItemId]);
+    if (draft?.itemId) setForm(f => ({ ...f, itemId: String(draft.itemId), quantity: draft.qty ? String(draft.qty) : f.quantity }));
+  }, [draft]);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
   const done = text => { setNotice({ type: "ok", text }); load(); stock.load(); };
   const fail = err => setNotice({ type: "error", text: err.message });

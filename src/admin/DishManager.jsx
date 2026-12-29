@@ -361,6 +361,7 @@ export function DishManager({ canWrite }) {
 
 /** 2-column Dish Studio with real photo upload, built-in library picker, ERP metadata & live preview card. */
 function DishForm({ initial, focusPhoto, onCancel, onSaved }) {
+  const { settings } = useApp();
   const toast = useToast();
   const fileRef = useRef(null);
   const extraFileRef = useRef(null);
@@ -380,7 +381,7 @@ function DishForm({ initial, focusPhoto, onCancel, onSaved }) {
     veg: initial ? initial.veg !== false : true,
     spice: initial?.spice ?? 1,
     sku: initial?.sku || "",
-    prep_mins: initial?.prep_mins ? String(initial.prep_mins) : "",
+    prep_mins: initial?.prep_mins ? String(initial.prep_mins) : (!initial?.id && settings.default_prep_mins ? String(settings.default_prep_mins) : ""),
     calories: initial?.calories ? String(initial.calories) : "",
     tax_rate: initial?.tax_rate !== undefined && initial.tax_rate !== -1 ? String(initial.tax_rate) : "-1",
     tags: Array.isArray(initial?.tags) ? initial.tags : [],
@@ -602,7 +603,20 @@ function DishForm({ initial, focusPhoto, onCancel, onSaved }) {
           <div className="field-row four-col">
             <div className="field">
               <label htmlFor="dish-sku">SKU / item code</label>
-              <input id="dish-sku" className="input" maxLength={32} placeholder="e.g. PNR-01" value={form.sku} onChange={set("sku")} />
+              <div className="url-row">
+                <input id="dish-sku" className="input" maxLength={32} placeholder="e.g. PNR-01" value={form.sku} onChange={set("sku")} />
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  style={{ flex: "none" }}
+                  onClick={() => {
+                    const prefix = (form.name || form.category || "DSH").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase().padEnd(3, "X");
+                    setForm(f => ({ ...f, sku: `${prefix}-${Math.floor(100 + Math.random() * 899)}` }));
+                  }}
+                >
+                  Auto
+                </button>
+              </div>
             </div>
             <div className="field">
               <label htmlFor="dish-prep">Prep time (mins)</label>

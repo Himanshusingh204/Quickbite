@@ -85,10 +85,14 @@ const mb = bytes => `${(bytes / 1048576).toFixed(1)} MB`;
 export function System() {
   const toast = useToast();
   const [info, setInfo] = useState(null);
+  const [auto, setAuto] = useState(null);
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState("dishes");
-  const load = () => api("/admin/system").then(setInfo).catch(e => setStatus({ type: "bad", text: e.message }));
+  const load = () => Promise.all([
+    api("/admin/system").then(setInfo),
+    api("/admin/automation").then(setAuto).catch(() => {}),
+  ]).catch(e => setStatus({ type: "bad", text: e.message }));
   useEffect(() => { load(); }, []);
 
   async function run(job) {
@@ -140,6 +144,39 @@ export function System() {
   return (
     <section className="admin-panel">
       {status.text && <p className={`notice ${status.type}`} role="status">{status.text}</p>}
+
+      {auto && (
+        <div className="card">
+          <div className="section-head" style={{ marginBottom: 8 }}>
+            <h3 className="form-title" style={{ margin: 0 }}>Automation center</h3>
+            <button
+              className="btn small"
+              disabled={busy}
+              onClick={() => run(async () => {
+                const res = await api("/admin/automation/run", { method: "POST", body: {} });
+                return `Automation complete: ${res.expiredCoupons} coupon(s) paused, ${res.prunedSessions} old session(s) cleared, ${res.soldOutDishes} dish(es) auto-paused, ${res.resetDishes} dish(es) restored.`;
+              })}
+            >
+              Run automations now
+            </button>
+          </div>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Runs automatically at startup and every hour. Active rules: {[
+              auto.rules.auto_sync_sales && "Sales sync",
+              auto.rules.auto_soldout_zero_stock && "Zero-stock sold-out",
+              auto.rules.auto_expire_coupons && "Coupon expiry",
+              auto.rules.auto_reset_soldout && "Opening reset",
+            ].filter(Boolean).join(" · ") || "None (all paused)"}
+          </p>
+          {auto.lastRun && (
+            <p style={{ marginBottom: 0 }}>
+              Last run: <strong>{new Date(auto.lastRun.at).toLocaleString("en-IN")}</strong> ({auto.lastRun.reason}) —
+              {" "}Expired coupons: <b>{auto.lastRun.expiredCoupons}</b> · Pruned sessions: <b>{auto.lastRun.prunedSessions}</b> ·
+              {" "}Low stock: <b>{auto.lastRun.lowStockCount}</b> · Sales synced: <b>{auto.lastRun.salesSynced ? "Yes" : "No"}</b>
+            </p>
+          )}
+        </div>
+      )}
 
       {info && (
         <div className="card">

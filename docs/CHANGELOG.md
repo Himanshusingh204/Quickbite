@@ -42,6 +42,12 @@ All notable updates to **Jhatpat Bites** are documented in this file.
 - **Flutter (`flutter_app/`)**: Added animated startup splash (`AppBootstrap` / `_SplashView`) with glowing Jharokha logo, smooth tab transitions (`FadeTransition` + `SlideTransition`), and hero carousel.
 - **Tauri 2 (`desktop/`)**: Added `capabilities/default.json`, system tray icon/menu, `get_app_info` command, RFC-1918 LAN-only ESC/POS print/drawer guards, and `.github/workflows/desktop-build.yml`.
 
+### Automation Engine & Smart Helpers
+- Added configurable automation rules in `SETTINGS_DEFAULTS` (`auto_sync_sales`, `auto_soldout_zero_stock`, `auto_expire_coupons`, `auto_reset_soldout`) with a **Smart automation** 2×2 toggle grid in `SettingsForm.jsx` and live status pill (`3/4 automations ON`) in `Overview.jsx`.
+- Built server-side `runAutomations()` (`POST /api/admin/automation/run`, `GET /api/admin/automation`) running on startup and hourly: daily backup, auto-syncing paid orders into `sales_days`, auto-pausing expired coupons, auto-pruning expired sessions, optional auto-sold-out for zero-stock recipe dishes, and opening-time menu reset.
+- Added **Automation center** card in `System.jsx` with last-run metrics and one-click **Run automations now**.
+- Added smart helpers: auto-calculated restock quantity when clicking **Reorder** on low-stock items (`Stock` → `Purchases`), **Auto SKU** generator & default prep time pre-fill in Dish Studio, and one-click **WhatsApp confirmation** link on table booking rows (`Inbox.jsx`).
+
 ### Tests
 - Added `tests/owner-pro.test.mjs`, `tests/phase2.test.mjs`, `tests/security-helpers.test.mjs`, and `tests/seo-geo-a11y.test.mjs`.
-- Verified: **57 / 57** Node tests passing, **8 / 8** Vitest UI tests passing, **0** ESLint errors, clean Vite production build, and Playwright visual/responsive audit passing with **0** console errors.
+- Verified: **58 / 58** Node tests passing, **8 / 8** Vitest UI tests passing, **0** ESLint errors, clean Vite production build, and Playwright visual/responsive audit passing with **0** console errors.
