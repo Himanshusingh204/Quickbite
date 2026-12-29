@@ -50,7 +50,7 @@
     "axe-core": "^4.14.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^16.5.0",
+    "globals": "^17.15.1",
     "lighthouse": "^13.6.0",
     "playwright-core": "^1.65.1",
     "vitest": "^5.1.1"
