@@ -1,9 +1,10 @@
 /** The full menu with search, cuisine, diet, heat, price and saved filters, grouped by cuisine. */
 import { t } from "../lib/i18n.js";
 import { useMemo, useState } from "react";
-import { PiMagnifyingGlass, PiPrinter, PiSlidersHorizontal, PiX } from "react-icons/pi";
+import { PiMagnifyingGlass, PiPrinter, PiSlidersHorizontal, PiX, PiQrCode } from "react-icons/pi";
 import { PageHead } from "../components/PageHead.jsx";
 import { MenuCard } from "../components/MenuCard.jsx";
+import { QrModal } from "../components/QrModal.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { useStore, savedStore } from "../store/cart.js";
 import { Link } from "../lib/router.jsx";
@@ -21,6 +22,7 @@ export default function MenuPage() {
     return { ...START, category: categories.includes(c) ? c : "all", saved: q.has("saved") };
   });
   const [open, setOpen] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const set = (key, value) => setF(x => ({ ...x, [key]: value }));
   const top = Math.max(100, ...menu.map(d => d.price));
 
@@ -55,8 +57,13 @@ export default function MenuPage() {
     <>
       <PageHead image="/photos/gallery/spices.jpg" title={t("The menu")}>
         <p>{t("Prices are in rupees. A green square marks vegetarian food.")}</p>
-        <div className="actions"><Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> {t("Print the menu")}</Link> <Link to="/how-to-order" className="btn light">{t("Order by QR")}</Link></div>
+        <div className="actions">
+          <button type="button" className="btn marigold" onClick={() => setShowQr(true)}><PiQrCode size={18} aria-hidden="true" /> {t("Show Menu QR")}</button>
+          <Link to="/order" className="btn light">{t("Book or order for table")}</Link>
+          <Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> {t("Print")}</Link>
+        </div>
       </PageHead>
+      {showQr && <QrModal path="/menu" title="Jhatpat Bites Menu QR" onClose={() => setShowQr(false)} />}
 
       <div className="filter-bar">
         <div className="wrap">
@@ -71,6 +78,9 @@ export default function MenuPage() {
                 <option value="high">{t("Price: high to low")}</option><option value="name">{t("Name: A to Z")}</option>
               </select>
             </label>
+            <button type="button" className="btn ghost small" onClick={() => setShowQr(true)}>
+              <PiQrCode size={18} aria-hidden="true" /> QR
+            </button>
             <button className="btn ghost small" aria-expanded={open} aria-controls="more-filters" onClick={() => setOpen(o => !o)}>
               <PiSlidersHorizontal size={18} aria-hidden="true" /> {t("Filters")}{active.length ? ` (${active.length})` : ""}
             </button>

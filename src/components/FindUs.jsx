@@ -3,6 +3,7 @@ import { PiMapPin, PiClock, PiPhone, PiNavigationArrow, PiStar, PiPencilSimpleLi
 import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { OpenBadge } from "./OpenBadge.jsx";
+import { MapEmbed } from "./MapEmbed.jsx";
 import { RESTAURANT_INFO } from "../constants.js";
 
 export function FindUs({ title = "Find us", book = true }) {
@@ -33,7 +34,7 @@ export function FindUs({ title = "Find us", book = true }) {
             {book && <Link className="btn marigold" to="/contact"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>}
           </div>
         </div>
-        <iframe className="find-map" title="Google map of the restaurant" src={`https://maps.google.com/maps?q=${address}&z=15&output=embed`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+        <MapEmbed address={settings.address} className="find-map" />
       </div>
     </section>
   );

@@ -16,11 +16,13 @@ import path from 'path';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { verifyPassword, hashPassword } from './scripts/password.mjs';
-import { openMenuDB, CATEGORIES, SETTINGS_DEFAULTS } from './lib/menu-db.mjs';
+import { openMenuDB, CATEGORIES, SETTINGS_DEFAULTS, DISH_TAGS } from './lib/menu-db.mjs';
 import { openErpDB, EXPENSE_CATEGORIES } from './lib/erp-db.mjs';
 import { openAuthDB, ROLES, PERMISSIONS, BOOKING_STATUSES } from './lib/auth-db.mjs';
 import { openOrderDB, ORDER_STATUSES, PAY_METHODS } from './lib/order-db.mjs';
 import { openOpsDB, CALL_KINDS } from './lib/ops.mjs';
+import { DEFAULT_SAC, amountInWords, isValidGSTIN } from './lib/billing.mjs';
+import { redactSensitive } from './lib/security.mjs';
 import { newSecret, checkCode } from './lib/totp.mjs';
 import { paymentsOn, paymentKey, createPaymentOrder, checkoutSignatureOk, webhookSignatureOk } from './lib/payments.mjs';
 import QRCode from 'qrcode';
@@ -74,6 +76,12 @@ app.use(helmet({
 
 // ── CORS (credentials needed for the admin cookie) ─────
 const isTrusted = (req, origin) => ALLOWED_ORIGINS.includes(origin) || origin === `${req.protocol}://${req.get('host')}`;
+// API versioning alias: /api/v1/* maps transparently to /api/* for mobile & desktop clients
+app.use((req, res, next) => {
+  if (req.url.startsWith('/api/v1/')) req.url = '/api/' + req.url.slice(8);
+  next();
+});
+
 app.use('/api', cors((req, done) => done(null, {
   // No Origin header = curl or server-to-server; allow it. Browsers must be same-origin or on the list.
   origin: !req.get('origin') || isTrusted(req, req.get('origin')),
@@ -85,7 +93,7 @@ app.use('/api', cors((req, done) => done(null, {
 })));
 
 const smallJson = express.json({ limit: '100kb' });
-app.use((req, res, next) => (['/api/admin/import', '/api/payments/webhook'].includes(req.path) ? next() : smallJson(req, res, next))); // those two parse their own
+app.use((req, res, next) => (['/api/admin/import', '/api/payments/webhook', '/api/admin/upload'].includes(req.path) ? next() : smallJson(req, res, next))); // those parse their own
 
 // Staff screens listen here and reload as soon as an order, call or payment changes
 const listeners = new Set();
@@ -95,8 +103,8 @@ app.use('/api', (req, res, next) => {
   next();
 });
 setInterval(() => { for (const res of listeners) { res.write(': still here\n\n'); res.flush?.(); } }, 25_000).unref();
-app.use('/photos', express.static(path.resolve('public/photos'), { maxAge: '7d' }));
-app.use('/placeholders', express.static(path.resolve('public/placeholders'), { maxAge: '7d' }));
+app.use('/photos', express.static(path.resolve('public/photos'), { maxAge: '7d', dotfiles: 'deny' }));
+app.use('/placeholders', express.static(path.resolve('public/placeholders'), { maxAge: '7d', dotfiles: 'deny' }));
 
 // ── CSRF guard for state-changing requests ─────────────
 // The admin cookie is SameSite=None in production (site and API are on different hosts).
@@ -203,15 +211,22 @@ function validateItem(body, existingId) {
   }
   if (!str(body.description, 400))      return { error: 'Description is required (max 400 characters).' };
 
+  const UPLOADS_DIR_CHECK = /^\/uploads\/[a-f0-9-]+\.(jpg|jpeg|png|webp)$/i;
+  const imageOk = url => {
+    if (/^\/placeholders\/[a-z0-9-]+\.svg$/i.test(url)) return true;
+    if (UPLOADS_DIR_CHECK.test(url)) return true;
+    if (/^\/photos\/(gallery\/)?[a-z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(url)) return true;
+    try { return new URL(url).protocol === 'https:'; } catch { return false; }
+  };
   const image = body.image || '';
-  if (image) {
-    const isLocalPlaceholder = /^\/placeholders\/[a-z0-9-]+\.svg$/.test(image);
-    const isLocalPhoto = /^\/photos\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(image);
-    let isHttps = false;
-    try { isHttps = new URL(image).protocol === 'https:'; } catch { /* not a URL */ }
-    if (!isLocalPlaceholder && !isLocalPhoto && !isHttps) {
-      return { error: 'Image must be an https URL or a /placeholders/ or /photos/ path.' };
-    }
+  if (image && !imageOk(image)) {
+    return { error: 'Image must be an https URL or a /placeholders/ or /photos/ path.' };
+  }
+  const extraRaw = Array.isArray(body.images) ? body.images : undefined;
+  let images;
+  if (extraRaw) {
+    images = extraRaw.map(u => String(u || '').trim()).filter(Boolean).slice(0, 6);
+    if (images.some(u => !imageOk(u))) return { error: 'Every extra photo must be an https URL or /photos/ path.' };
   }
 
   const spice = body.spice === undefined ? 1 : body.spice;
@@ -219,6 +234,18 @@ function validateItem(body, existingId) {
 
   const id = existingId || body.id || `${slugify(body.name)}-${crypto.randomBytes(3).toString('hex')}`;
   if (!/^[a-z0-9-]{1,80}$/.test(id)) return { error: 'Invalid id.' };
+
+  const existing = menuDB.get(id);
+  const sku = typeof body.sku === 'string' ? body.sku.trim().slice(0, 32) : (existing?.sku || '');
+  const prepMinsRaw = body.prep_mins === undefined || body.prep_mins === '' ? (existing?.prep_mins ?? 0) : Number(body.prep_mins);
+  if (!Number.isInteger(prepMinsRaw) || prepMinsRaw < 0 || prepMinsRaw > 240) return { error: 'Prep time must be 0 to 240 minutes.' };
+  const calRaw = body.calories === undefined || body.calories === '' ? (existing?.calories ?? 0) : Number(body.calories);
+  if (!Number.isInteger(calRaw) || calRaw < 0 || calRaw > 5000) return { error: 'Calories must be 0 to 5000.' };
+  const taxOverride = body.tax_rate === undefined || body.tax_rate === '' ? (existing?.tax_rate ?? -1) : Number(body.tax_rate);
+  if (!Number.isInteger(taxOverride) || ![-1, 0, 5, 12, 18].includes(taxOverride)) return { error: 'Tax rate override must be default, 0, 5, 12 or 18.' };
+  const tags = Array.isArray(body.tags)
+    ? [...new Set(body.tags.filter(t => typeof t === 'string' && DISH_TAGS.includes(t)))]
+    : (existing?.tags || []);
 
   return {
     value: {
@@ -228,12 +255,18 @@ function validateItem(body, existingId) {
       price,
       description: body.description.trim(),
       image: image || '/placeholders/dish-default.svg',
+      images: images ?? (existing?.images || []),
       popular: Boolean(body.popular),
       available: body.available !== false,
       veg: body.veg !== false,
       spice,
+      sku,
+      prep_mins: prepMinsRaw,
+      calories: calRaw,
+      tags,
+      tax_rate: taxOverride,
       // Keep the stored text when a request (such as the popular switch) does not send it
-      ...Object.fromEntries(['story', 'ingredients', 'allergens', 'serving'].map(f => [f, typeof body[f] === 'string' ? body[f].trim().slice(0, 400) : (menuDB.get(id)?.[f] || '')])),
+      ...Object.fromEntries(['story', 'ingredients', 'allergens', 'serving'].map(f => [f, typeof body[f] === 'string' ? body[f].trim().slice(0, 400) : (existing?.[f] || '')])),
     },
   };
 }
@@ -432,6 +465,7 @@ app.delete('/api/admin/users/:id', requirePermission('users'), (req, res) => {
 });
 
 app.get('/api/admin/audit', requirePermission('audit'), (req, res) => res.json(authDB.auditList()));
+app.get('/api/admin/audit/verify', requirePermission('audit'), (req, res) => res.json(authDB.verifyAuditChain()));
 
 // ── Table requests and messages ────────────────────────
 app.get('/api/admin/bookings', requirePermission('bookings'), (req, res) => res.json(authDB.bookings()));
@@ -522,6 +556,50 @@ app.delete('/api/menu/:id', requirePermission('menu:write'), (req, res) => {
   res.json({ success: true });
 });
 
+const UPLOADS_DIR = path.join(path.dirname(path.resolve(DATABASE_PATH)), 'uploads');
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'");
+  next();
+}, express.static(UPLOADS_DIR, { dotfiles: 'deny', maxAge: '7d' }));
+
+// GET /api/admin/photos — list built-in restaurant photos + uploaded dish photos for the visual picker
+app.get('/api/admin/photos', requirePermission('menu:availability'), (req, res) => {
+  const listDir = (dir, prefix) => {
+    try {
+      return fs.readdirSync(dir)
+        .filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f) && !f.includes('-768'))
+        .sort()
+        .map(f => `${prefix}/${f}`);
+    } catch { return []; }
+  };
+  const pub = path.resolve('public', 'photos');
+  const uploads = listDir(UPLOADS_DIR, '/uploads');
+  const main = listDir(pub, '/photos');
+  const gallery = listDir(path.join(pub, 'gallery'), '/photos/gallery');
+  res.json({ uploads, main, gallery });
+});
+
+// POST /api/admin/upload — secure dish image upload (magic-byte verified JPEG/PNG/WEBP, max 4 MB)
+app.post('/api/admin/upload', requirePermission('menu:write'), express.json({ limit: '6mb' }), (req, res) => {
+  const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+  const match = dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return res.status(400).json({ error: 'Choose a valid JPG, PNG, or WebP image.' });
+  const buf = Buffer.from(match[2], 'base64');
+  if (buf.length < 12 || buf.length > 4 * 1024 * 1024) return res.status(400).json({ error: 'Image must be under 4 MB.' });
+  // Verify magic bytes instead of trusting the declared MIME type
+  const isJpeg = buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+  const isWebp = buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  const ext = isJpeg ? 'jpg' : isPng ? 'png' : isWebp ? 'webp' : '';
+  if (!ext) return res.status(400).json({ error: 'File content is not a valid JPG, PNG, or WebP image.' });
+  const fileName = `${crypto.randomUUID()}.${ext}`;
+  fs.writeFileSync(path.join(UPLOADS_DIR, fileName), buf);
+  req.auditNote = fileName;
+  res.status(201).json({ url: `/uploads/${fileName}` });
+});
+
 // ── Enquiry routes (public, rate-limited) ──────────────
 
 // POST /api/contact
@@ -569,6 +647,20 @@ app.post('/api/reservations', formLimit, async (req, res) => {
 // ── Dine-in ordering (public: needs the secret token printed in the table's QR code) ──
 const TOKEN_RE = /^[A-Za-z0-9_-]{16}$/;
 const tableFor = token => (typeof token === 'string' && TOKEN_RE.test(token) ? orderDB.tableByToken(token) : null);
+
+// Public table names ONLY (never leaks secret QR tokens) so website guests without QR can request a table
+// Safe public QR code generator for menu & dish sharing (relative paths only, never arbitrary external URLs)
+app.get('/api/qr', async (req, res) => {
+  const rel = typeof req.query.path === 'string' && /^\/[a-zA-Z0-9/_-]{0,120}$/.test(req.query.path) ? req.query.path : '/menu';
+  const base = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const url = `${base}${rel}`;
+  const dataUrl = await QRCode.toDataURL(url, { margin: 2, width: 320, color: { dark: '#1f2b4d', light: '#ffffff' } });
+  res.set('Cache-Control', 'public, max-age=3600').json({ url, qr: dataUrl });
+});
+
+app.get('/api/tables/public', (req, res) => {
+  res.json(orderDB.tables().map(t => ({ id: t.id, name: t.name })));
+});
 
 app.get('/api/tables/:token', (req, res) => {
   const table = tableFor(req.params.token);
@@ -619,7 +711,17 @@ function placeOrder(table, b, res) {
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   if (b.expect !== undefined && Number(b.expect) !== subtotal) return res.status(409).json({ error: `Prices have changed. Your order is now ₹${subtotal}. Please check it and send again.` });
   const key = typeof b.key === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(b.key) ? b.key : '';
-  res.status(201).json(orderDB.addOrder({ table: name, items, note, rate, inclusive: s.gst_inclusive === '1', source, key, phone: table.staff ? '' : mobileNumber(b.phone) }));
+  const created = orderDB.addOrder({ table: name, items, note, rate, inclusive: s.gst_inclusive === '1', source, key, phone: table.staff ? '' : mobileNumber(b.phone) });
+  if (table.staff && typeof b.coupon === 'string' && b.coupon.trim()) {
+    const check = erpDB.couponValidate(b.coupon.trim(), subtotal, todayIST());
+    if (check.valid && check.discount > 0) {
+      orderDB.setDiscount(created.id, check.discount);
+      erpDB.couponBumpUse(check.code);
+      created.total = orderDB.byId(created.id).total;
+      created.discount = check.discount;
+    }
+  }
+  res.status(201).json(created);
 }
 
 app.post('/api/orders', orderLimit, (req, res) => {
@@ -744,7 +846,10 @@ app.patch('/api/admin/orders/:id', requirePermission('orders'), (req, res) => {
   if (order.status === 'paid' && !PERMISSIONS[req.user.role].includes('finance')) return res.status(403).json({ error: 'Only an owner or manager can change a paid order.' });
   orderDB.setStatus(order.id, status, method, todayIST());
   orderDB.setReason(order.id, status === 'cancelled' && typeof req.body.reason === 'string' ? req.body.reason.trim().slice(0, 120) : '');
-  if (status === 'paid') orderDB.invoice(order.id, todayIST());
+  if (status === 'paid') {
+    orderDB.invoice(order.id, todayIST());
+    erpDB.deductOrder(order.id, order.items);
+  }
   if (status === 'served') settle({ ...order, status });
   req.auditNote = `order ${order.id}: ${order.status} to ${status}`;
   res.json(orderDB.byId(order.id));
@@ -755,7 +860,7 @@ app.get('/api/admin/order-summary', requirePermission('finance'), (req, res) => 
   res.json(orderDB.summary(from || '0000-01-01', to || '9999-12-31'));
 });
 
-// Opening a bill gives it its number (once) and returns the tax split and, while unpaid, a UPI QR code
+// Opening a bill gives it its number (once) and returns the tax split, amount in words, SAC, credit notes and UPI QR
 app.post('/api/admin/orders/:id/invoice', requirePermission('orders'), async (req, res) => {
   const id = ID_INT_OK(req.params.id) ? Number(req.params.id) : 0;
   const found = orderDB.byId(id);
@@ -763,10 +868,72 @@ app.post('/api/admin/orders/:id/invoice', requirePermission('orders'), async (re
   orderDB.invoice(id, todayIST());
   const order = orderDB.byId(id);
   const s = menuDB.settings();
+  const billAmounts = orderDB.amounts(order);
   const upi = s.upi_id && order.status !== 'paid' && !order.source && !order.paid_ref
     ? await QRCode.toDataURL(`upi://pay?pa=${encodeURIComponent(s.upi_id)}&pn=${encodeURIComponent(s.name)}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Bill ${order.invoice_no}`)}`, { margin: 1, width: 240 })
     : '';
-  res.json({ ...order, ...orderDB.amounts(order), upi });
+  res.json({
+    ...order,
+    ...billAmounts,
+    sac: DEFAULT_SAC,
+    currency: s.currency || 'INR',
+    place_of_supply: order.place_of_supply || s.place_of_supply || 'Rajasthan (08)',
+    amountWords: amountInWords(billAmounts.total, s.currency || 'INR'),
+    creditNotes: orderDB.creditNotesFor(id),
+    payments: orderDB.paymentsFor(id),
+    upi,
+  });
+});
+
+// Split payments (1 order -> N payments: e.g. part cash + part UPI)
+app.get('/api/admin/orders/:id/payments', requirePermission('orders'), (req, res) => {
+  const id = ID_INT_OK(req.params.id) ? Number(req.params.id) : 0;
+  if (!id || !orderDB.byId(id)) return res.status(404).json({ error: 'Order not found.' });
+  res.json(orderDB.paymentsFor(id));
+});
+app.post('/api/admin/orders/:id/payments', requirePermission('orders'), (req, res) => {
+  const id = ID_INT_OK(req.params.id) ? Number(req.params.id) : 0;
+  const order = id && orderDB.byId(id);
+  if (!order) return res.status(404).json({ error: 'Order not found.' });
+  const { method = '', amount, ref = '' } = req.body || {};
+  const result = orderDB.addPayment(id, { method, amount: Number(amount), ref, day: todayIST() });
+  if (result.error) return res.status(400).json({ error: result.error });
+  if (result.settled) {
+    orderDB.invoice(id, todayIST());
+    erpDB.deductOrder(id, order.items);
+  }
+  req.auditNote = `order ${id}: split payment ${method} ${amount}`;
+  res.status(201).json(result);
+});
+
+// Optional B2B customer name, GSTIN and Place of Supply for GST Rule-46 tax invoices
+app.patch('/api/admin/orders/:id/customer', requirePermission('orders'), (req, res) => {
+  const order = ID_INT_OK(req.params.id) && orderDB.byId(Number(req.params.id));
+  if (!order) return res.status(404).json({ error: 'Order not found.' });
+  const { customer_name = '', customer_gstin = '', place_of_supply = '' } = req.body || {};
+  const gstin = String(customer_gstin).trim().toUpperCase();
+  if (gstin && !isValidGSTIN(gstin)) return res.status(400).json({ error: 'Customer GSTIN must be a valid 15-character GST number.' });
+  orderDB.setCustomer(order.id, { customer_name, customer_gstin: gstin, place_of_supply });
+  req.auditNote = `order ${order.id}: b2b customer updated`;
+  res.json(orderDB.byId(order.id));
+});
+
+// Issue a sequential Credit Note against an issued invoice (never alters or deletes the invoice)
+app.post('/api/admin/orders/:id/credit-note', requirePermission('finance'), (req, res) => {
+  const id = ID_INT_OK(req.params.id) ? Number(req.params.id) : 0;
+  const order = id && orderDB.byId(id);
+  if (!order) return res.status(404).json({ error: 'Order not found.' });
+  const amount = Number(req.body?.amount);
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  const result = orderDB.issueCreditNote(id, { amount, reason, day: todayIST() });
+  if (result.error) return res.status(400).json({ error: result.error });
+  req.auditNote = `credit note ${result.note_no} for order ${id}: ${amount}`;
+  res.status(201).json(result);
+});
+
+app.get('/api/admin/credit-notes', requirePermission('finance'), (req, res) => {
+  const { from, to } = rangeOf(req.query);
+  res.json(orderDB.creditNotes(from || '0000-01-01', to || '9999-12-31'));
 });
 
 // A discount needs the finance permission and is only possible before the bill is numbered
@@ -820,7 +987,15 @@ app.get('/api/settings', (req, res) => {
 
 app.put('/api/settings', requirePermission('settings'), (req, res) => {
   const b = req.body || {};
-  const limits = { name: 40, hours: 100, address: 150, tagline: 120, open_time: 5, close_time: 5, special: 80, whatsapp: 15, review_url: 300, gstin: 15, fssai: 14, gst_rate: 2, gst_inclusive: 1, upi_id: 60, zomato_url: 300, swiggy_url: 300, ordering: 1, hours_lock: 1, weekly_off: 1, closed_dates: 400 };
+  const limits = {
+    name: 40, hours: 100, address: 150, tagline: 120, open_time: 5, close_time: 5, special: 80,
+    whatsapp: 15, email: 120, instagram_url: 300, facebook_url: 300, review_url: 300,
+    gstin: 15, fssai: 14, gst_rate: 2, gst_inclusive: 1, currency: 3, place_of_supply: 60, upi_id: 60,
+    zomato_url: 300, swiggy_url: 300, ordering: 1, hours_lock: 1, weekly_off: 1, closed_dates: 400,
+    logo_url: 300, hero_url: 300, invoice_prefix: 12, receipt_footer: 200,
+    service_charge_pct: 4, packaging_fee: 6, default_prep_mins: 3, table_count: 3,
+    printer_host: 15, printer_port: 5,
+  };
   for (const [key, max] of Object.entries(limits)) {
     if (b[key] !== undefined && (typeof b[key] !== 'string' || b[key].length > max)) {
       return res.status(400).json({ error: `${key} must be text, max ${max} characters.` });
@@ -828,6 +1003,42 @@ app.put('/api/settings', requirePermission('settings'), (req, res) => {
   }
   const clean = {};
   for (const key of Object.keys(limits)) if (typeof b[key] === 'string') clean[key] = b[key].trim();
+
+  const safeAssetUrl = u => !u || /^\/(uploads|photos|brand)\/[a-zA-Z0-9_./-]+\.(jpg|jpeg|png|webp|svg)$/i.test(u) || isHttps(u);
+  if (clean.logo_url !== undefined && !safeAssetUrl(clean.logo_url)) return res.status(400).json({ error: 'Logo must be uploaded or an https:// image link.' });
+  if (clean.hero_url !== undefined && !safeAssetUrl(clean.hero_url)) return res.status(400).json({ error: 'Hero image must be uploaded or an https:// image link.' });
+  if (clean.invoice_prefix && !/^[A-Za-z0-9/-]{1,12}$/.test(clean.invoice_prefix)) return res.status(400).json({ error: 'Invoice prefix may use letters, digits, / or -.' });
+  if (clean.service_charge_pct !== undefined && clean.service_charge_pct !== '') {
+    const pct = Number(clean.service_charge_pct);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 15) return res.status(400).json({ error: 'Service charge must be 0 to 15%.' });
+    clean.service_charge_pct = String(Math.round(pct * 10) / 10);
+  }
+  if (clean.packaging_fee !== undefined && clean.packaging_fee !== '') {
+    const fee = Number(clean.packaging_fee);
+    if (!Number.isInteger(fee) || fee < 0 || fee > 1000) return res.status(400).json({ error: 'Packaging fee must be 0 to 1000.' });
+  }
+  if (clean.default_prep_mins !== undefined && clean.default_prep_mins !== '') {
+    const pm = Number(clean.default_prep_mins);
+    if (!Number.isInteger(pm) || pm < 1 || pm > 180) return res.status(400).json({ error: 'Default prep time must be 1 to 180 minutes.' });
+  }
+  if (clean.table_count !== undefined && clean.table_count !== '') {
+    const tc = Number(clean.table_count);
+    if (!Number.isInteger(tc) || tc < 1 || tc > 500) return res.status(400).json({ error: 'Table count must be 1 to 500.' });
+  }
+  if (clean.printer_host) {
+    const m = clean.printer_host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    const parts = m ? m.slice(1).map(Number) : [];
+    const validLan = parts.length === 4 && parts.every(n => n >= 0 && n <= 255) && (
+      parts[0] === 10 ||
+      (parts[0] === 192 && parts[1] === 168) ||
+      (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31)
+    );
+    if (!validLan) return res.status(400).json({ error: 'Printer IP must be a private LAN address (192.168.x.x, 10.x.x.x, or 172.16–31.x.x).' });
+  }
+  if (clean.printer_port !== undefined && clean.printer_port !== '') {
+    const pt = Number(clean.printer_port);
+    if (!Number.isInteger(pt) || pt < 1 || pt > 65535) return res.status(400).json({ error: 'Printer port must be 1 to 65535.' });
+  }
 
   if (clean.name === '') return res.status(400).json({ error: 'The restaurant name cannot be empty.' });
   if (clean.open_time !== undefined && !TIME_RE.test(clean.open_time)) return res.status(400).json({ error: 'Opening time must look like 10:00.' });
@@ -843,8 +1054,13 @@ app.put('/api/settings', requirePermission('settings'), (req, res) => {
   if (clean.fssai && !/^\d{14}$/.test(clean.fssai)) return res.status(400).json({ error: 'FSSAI licence number is 14 digits.' });
   if (clean.gst_rate !== undefined && !['0', '5', '18'].includes(clean.gst_rate)) return res.status(400).json({ error: 'GST rate must be 0, 5 or 18.' });
   if (clean.gst_inclusive !== undefined && !['0', '1'].includes(clean.gst_inclusive)) return res.status(400).json({ error: 'Choose whether prices include GST.' });
+  if (clean.currency !== undefined) {
+    clean.currency = clean.currency.toUpperCase();
+    if (!['INR', 'USD', 'GBP', 'EUR', 'AED', 'SAR', 'CAD', 'AUD', 'JPY'].includes(clean.currency)) return res.status(400).json({ error: 'Unsupported currency code.' });
+  }
   if (clean.upi_id && !/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(clean.upi_id)) return res.status(400).json({ error: 'UPI ID looks like name@bank.' });
-  for (const key of ['zomato_url', 'swiggy_url']) if (clean[key] && !isHttps(clean[key])) return res.status(400).json({ error: 'Delivery app links must start with https://.' });
+  if (clean.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) return res.status(400).json({ error: 'Email address looks invalid.' });
+  for (const key of ['zomato_url', 'swiggy_url', 'instagram_url', 'facebook_url']) if (clean[key] && !isHttps(clean[key])) return res.status(400).json({ error: 'Links must start with https://.' });
 
   for (const key of ['ordering', 'hours_lock']) if (clean[key] !== undefined && !['0', '1'].includes(clean[key])) return res.status(400).json({ error: `${key} must be on or off.` });
   if (clean.weekly_off && !/^[0-6]$/.test(clean.weekly_off)) return res.status(400).json({ error: 'Choose a weekly day off.' });
@@ -885,6 +1101,123 @@ app.delete('/api/admin/inventory/:id', requirePermission('stock'), (req, res) =>
   if (!ID_INT_OK(req.params.id)) return res.status(404).json({ error: 'Item not found.' });
   if (!erpDB.inventoryRemove(Number(req.params.id))) return res.status(404).json({ error: 'Item not found.' });
   res.json({ success: true });
+});
+
+// Recipes (BOM) & automatic stock movement ledger
+app.get('/api/admin/recipes', requirePermission('stock'), (req, res) => res.json(erpDB.recipeList()));
+app.put('/api/admin/recipes/:dishId', requirePermission('stock'), (req, res) => {
+  const dishId = String(req.params.dishId || '').trim();
+  if (!menuDB.get(dishId)) return res.status(404).json({ error: 'Dish not found.' });
+  const lines = Array.isArray(req.body?.lines) ? req.body.lines : null;
+  if (!lines) return res.status(400).json({ error: 'lines must be a list.' });
+  const clean = [];
+  for (const l of lines) {
+    const item_id = Number(l?.item_id);
+    const qty_per_serving = Number(l?.qty_per_serving);
+    if (!Number.isInteger(item_id) || item_id <= 0 || !Number.isFinite(qty_per_serving) || qty_per_serving < 0 || qty_per_serving > 10000) {
+      return res.status(400).json({ error: 'Each recipe line needs a valid item and quantity.' });
+    }
+    clean.push({ item_id, qty_per_serving });
+  }
+  req.auditNote = `recipe ${dishId}: ${clean.length} line(s)`;
+  res.json(erpDB.recipeSet(dishId, clean));
+});
+app.get('/api/admin/stock-movements', requirePermission('stock'), (req, res) => res.json(erpDB.movementsList(150)));
+
+// Wastage / spoilage log (auto-deducts stock and writes a stock movement)
+app.get('/api/admin/wastage', requirePermission('stock'), (req, res) => res.json(erpDB.wastageList(rangeOf(req.query))));
+app.post('/api/admin/wastage', requirePermission('stock'), (req, res) => {
+  const b = req.body || {};
+  if (!DAY_OK(b.day)) return res.status(400).json({ error: 'Choose the wastage date.' });
+  const itemId = Number(b.itemId);
+  const quantity = Number(b.quantity);
+  const cost = Number(b.cost ?? 0);
+  if (!Number.isInteger(itemId) || itemId <= 0) return res.status(400).json({ error: 'Choose a stock item.' });
+  if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) return res.status(400).json({ error: 'Quantity must be above zero.' });
+  if (!MONEY_OK(cost)) return res.status(400).json({ error: 'Cost must be a whole rupee amount.' });
+  const id = erpDB.wastageAdd({ day: b.day, itemId, quantity, cost, reason: b.reason || '', recorded_by: req.user.username });
+  if (!id) return res.status(404).json({ error: 'Stock item not found.' });
+  req.auditNote = `wastage #${id}: ${quantity} of item ${itemId}`;
+  res.status(201).json({ id });
+});
+app.delete('/api/admin/wastage/:id', requirePermission('stock'), (req, res) => {
+  if (!ID_INT_OK(req.params.id) || !erpDB.wastageRemove(Number(req.params.id))) return res.status(404).json({ error: 'Wastage entry not found.' });
+  res.json({ success: true });
+});
+
+// Coupons / promo codes
+app.get('/api/admin/coupons', requirePermission('finance'), (req, res) => res.json(erpDB.couponsList()));
+app.post('/api/admin/coupons', requirePermission('finance'), (req, res) => {
+  const b = req.body || {};
+  const code = String(b.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return res.status(400).json({ error: 'Code: 3–24 letters, digits, - or _.' });
+  const kind = b.kind === 'percent' ? 'percent' : 'flat';
+  const value = Number(b.value);
+  if (!Number.isInteger(value) || value <= 0 || (kind === 'percent' && value > 100) || (kind === 'flat' && value > 100000)) {
+    return res.status(400).json({ error: kind === 'percent' ? 'Percent must be 1 to 100.' : 'Flat discount must be 1 to 100000.' });
+  }
+  const min_order = Number(b.min_order ?? 0);
+  const max_discount = Number(b.max_discount ?? 0);
+  if (!MONEY_OK(min_order) || !MONEY_OK(max_discount)) return res.status(400).json({ error: 'Amounts must be whole rupees.' });
+  const expires_at = String(b.expires_at || '').trim();
+  if (expires_at && !isRealDate(expires_at)) return res.status(400).json({ error: 'Expiry date must look like 2027-01-31.' });
+  if (erpDB.couponByCode(code)) return res.status(409).json({ error: 'A coupon with that code already exists.' });
+  const id = erpDB.couponAdd({ code, kind, value, min_order, max_discount, expires_at, note: b.note || '' });
+  req.auditNote = `coupon ${code}`;
+  res.status(201).json({ id, code });
+});
+app.patch('/api/admin/coupons/:id', requirePermission('finance'), (req, res) => {
+  if (!ID_INT_OK(req.params.id) || !erpDB.couponToggle(Number(req.params.id), req.body?.active === true)) {
+    return res.status(404).json({ error: 'Coupon not found.' });
+  }
+  res.json({ ok: true });
+});
+app.delete('/api/admin/coupons/:id', requirePermission('finance'), (req, res) => {
+  if (!ID_INT_OK(req.params.id) || !erpDB.couponRemove(Number(req.params.id))) return res.status(404).json({ error: 'Coupon not found.' });
+  res.json({ success: true });
+});
+app.post('/api/coupons/check', orderLimit, (req, res) => {
+  const code = String(req.body?.code || '').trim();
+  const subtotal = Number(req.body?.subtotal ?? 0);
+  if (!code) return res.status(400).json({ valid: false, message: 'Enter a promo code.' });
+  res.json(erpDB.couponValidate(code, subtotal, todayIST()));
+});
+
+// Cash-drawer shifts (open / blind close reconciliation)
+app.get('/api/admin/shifts', requirePermission('finance'), (req, res) => {
+  res.json({ active: erpDB.activeShift(), history: erpDB.shiftsList(30) });
+});
+app.get('/api/admin/suppliers', requirePermission('finance'), (req, res) => res.json(erpDB.suppliersList()));
+app.post('/api/admin/suppliers', requirePermission('finance'), (req, res) => {
+  const b = req.body || {};
+  if (!str(b.name, 100)) return res.status(400).json({ error: 'Supplier name is required.' });
+  const gstin = String(b.gstin || '').trim().toUpperCase();
+  if (gstin && !isValidGSTIN(gstin)) return res.status(400).json({ error: 'Supplier GSTIN must be valid 15 characters.' });
+  const id = erpDB.supplierAdd({ name: b.name, phone: b.phone || '', gstin, email: b.email || '', terms_days: b.terms_days || 0, note: b.note || '' });
+  req.auditNote = `supplier added: ${b.name}`;
+  res.status(201).json({ id });
+});
+app.delete('/api/admin/suppliers/:id', requirePermission('finance'), (req, res) => {
+  if (!ID_INT_OK(req.params.id)) return res.status(404).json({ error: 'Supplier not found.' });
+  if (!erpDB.supplierRemove(Number(req.params.id))) return res.status(404).json({ error: 'Supplier not found.' });
+  res.json({ success: true });
+});
+app.post('/api/admin/shifts/open', requirePermission('finance'), (req, res) => {
+  const opening_cash = Number(req.body?.opening_cash ?? 0);
+  if (!Number.isInteger(opening_cash) || opening_cash < 0 || opening_cash > 10000000) return res.status(400).json({ error: 'Opening cash must be a whole rupee amount.' });
+  const shift = erpDB.openShift({ user: req.user.username, opening_cash, note: req.body?.note || '' });
+  if (shift.error) return res.status(409).json({ error: shift.error });
+  req.auditNote = `shift ${shift.id} opened: ${opening_cash}`;
+  res.status(201).json(shift);
+});
+app.post('/api/admin/shifts/close', requirePermission('finance'), (req, res) => {
+  const counted_cash = Number(req.body?.counted_cash ?? 0);
+  if (!Number.isInteger(counted_cash) || counted_cash < 0 || counted_cash > 10000000) return res.status(400).json({ error: 'Counted cash must be a whole rupee amount.' });
+  const todayCash = orderDB.summary(todayIST(), todayIST()).cash;
+  const shift = erpDB.closeShift({ user: req.user.username, counted_cash, cash_sales: todayCash, note: req.body?.note || '' });
+  if (shift.error) return res.status(409).json({ error: shift.error });
+  req.auditNote = `shift ${shift.id} closed: variance ${shift.variance}`;
+  res.json(shift);
 });
 
 // Expenses
@@ -1007,6 +1340,12 @@ app.post('/api/admin/employees/:id/pay', requirePermission('finance'), (req, res
 });
 
 app.get('/api/admin/customers', requirePermission('bookings'), (req, res) => res.json(opsDB.customers()));
+app.put('/api/admin/customers/note', requirePermission('bookings'), (req, res) => {
+  const { phone = '', note = '', vip = false } = req.body || {};
+  if (!opsDB.saveCustomerNote(phone, note, Boolean(vip))) return res.status(400).json({ error: 'Valid phone number required.' });
+  req.auditNote = `customer note updated`;
+  res.json({ ok: true });
+});
 
 app.get('/api/admin/system', requirePermission('backup'), (req, res) => {
   res.json({
@@ -1097,10 +1436,34 @@ app.post('/api/client-errors', errorLimit, (req, res) => {
 });
 
 // ── Health, errors, start ──────────────────────────────
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+// Active logged-in devices for the current account (no raw tokens leaked)
+app.get('/api/auth/sessions', requirePermission(), (req, res) => {
+  res.json(authDB.sessionsForUser(req.user.id, tokenOf(req)));
+});
+app.post('/api/auth/sessions/revoke-others', requirePermission(), (req, res) => {
+  authDB.endUserSessions(req.user.id, tokenOf(req));
+  authDB.log(req.user.username, 'sessions_revoked', 'signed out other devices');
+  res.json({ ok: true });
+});
+
+app.get('/api/health', (req, res) => {
+  try {
+    const count = menuDB.list().length;
+    res.json({ ok: true, db: 'ok', menuCount: count, uptimeSec: Math.floor(process.uptime()) });
+  } catch {
+    res.status(503).json({ ok: false, db: 'error' });
+  }
+});
 
 // Unknown API routes
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+
+// Serve RFC 9116 security.txt explicitly while keeping dotfiles denied everywhere else
+app.get('/.well-known/security.txt', (req, res) => {
+  const file = path.resolve('public/.well-known/security.txt');
+  if (!fs.existsSync(file)) return res.status(404).end();
+  res.type('text/plain').sendFile(file, { dotfiles: 'allow' });
+});
 
 // ── Website (production: one server for site and API) ──
 if (HAS_SITE) {
@@ -1111,8 +1474,11 @@ if (HAS_SITE) {
   };
   app.use(express.static(DIST, {
     index: false,
+    dotfiles: 'deny',
     setHeaders(res, file) {
       siteHeaders(res);
+      res.set('Cross-Origin-Opener-Policy', 'same-origin');
+      res.set('X-Content-Type-Options', 'nosniff');
       const rel = path.relative(DIST, file).replace(/\\/g, '/');
       res.set('Cache-Control', rel.startsWith('assets/') ? 'public, max-age=31536000, immutable'
         : rel.startsWith('photos/') ? 'public, max-age=604800' : 'no-cache');
@@ -1131,8 +1497,9 @@ if (HAS_SITE) {
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large.' });
   if (err instanceof SyntaxError && 'body' in err) return res.status(400).json({ error: 'Invalid JSON.' });
-  console.error(err);
-  opsDB.logError('server', err.message, `${req.method} ${req.path}`);
+  const safeMsg = redactSensitive(err.message);
+  console.error(safeMsg);
+  opsDB.logError('server', safeMsg, `${req.method} ${req.path}`);
   res.status(500).json({ error: 'Something went wrong.' });
 });
 

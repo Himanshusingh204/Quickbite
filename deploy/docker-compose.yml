@@ -1,0 +1,59 @@
+# Stage 2/3 Multi-User Production Stack: App + PostgreSQL 16 + Redis 7
+# Start with: docker compose -f deploy/docker-compose.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jhatpat_bites
+      POSTGRES_USER: jhatpat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-production}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jhatpat -d jhatpat_bites"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://jhatpat:${POSTGRES_PASSWORD:-change-me-in-production}@postgres:5432/jhatpat_bites
+      REDIS_URL: redis://redis:6379
+      DATABASE_PATH: /var/data/menu.sqlite
+      FRONTEND_URL: ${FRONTEND_URL:-https://yourdomain.com}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+    ports:
+      - "3001:3001"
+    volumes:
+      - ..:/app
+      - app_data:/var/data
+    command: sh -c "npm ci --include=dev && npm run build && node server.js"
+
+volumes:
+  pg_data:
+  redis_data:
+  app_data:

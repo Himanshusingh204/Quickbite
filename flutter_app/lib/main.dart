@@ -21,12 +21,223 @@ class FoodMenuApp extends StatelessWidget {
     title: 'Jhatpat Bites',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
-    home: Shell(store: store),
+    home: AppBootstrap(store: store),
     // A table link opens the app on the normal screen; Shell reads the link.
     onGenerateInitialRoutes: (_) => [
-      MaterialPageRoute<void>(builder: (_) => Shell(store: store)),
+      MaterialPageRoute<void>(builder: (_) => AppBootstrap(store: store)),
     ],
   );
+}
+
+/// Animated splash screen on cold start, fading cleanly into the main shell.
+class AppBootstrap extends StatefulWidget {
+  const AppBootstrap({super.key, required this.store});
+
+  final Store store;
+
+  @override
+  State<AppBootstrap> createState() => _AppBootstrapState();
+}
+
+class _AppBootstrapState extends State<AppBootstrap>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  );
+  bool _ready = false;
+  Timer? _doneTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.store.refresh();
+    _controller.forward();
+    _doneTimer = Timer(const Duration(milliseconds: 1300), () {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && !_ready) {
+      _doneTimer?.cancel();
+      _controller.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _ready = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _doneTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final noAnim = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: noAnim ? Duration.zero : const Duration(milliseconds: 420),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: _ready
+          ? Shell(key: const ValueKey('shell'), store: widget.store)
+          : _SplashView(key: const ValueKey('splash'), animation: _controller),
+    );
+  }
+}
+
+class _SplashView extends StatelessWidget {
+  const _SplashView({super.key, required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    final logoScale = Tween<double>(begin: 0.78, end: 1.0).animate(
+      CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOutBack),
+      ),
+    );
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+    );
+    final textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.22),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.25, 0.7, curve: Curves.easeOutCubic),
+      ),
+    );
+    final textFade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.25, 0.7, curve: Curves.easeOut),
+    );
+    final barProgress = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.15, 1.0, curve: Curves.easeInOutCubic),
+    );
+
+    return Scaffold(
+      backgroundColor: indigo,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.25),
+            radius: 1.05,
+            colors: [Color(0xFF2C3E6E), indigo, Color(0xFF141B33)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FadeTransition(
+                    opacity: fade,
+                    child: ScaleTransition(
+                      scale: logoScale,
+                      child: Container(
+                        width: 108,
+                        height: 108,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: marigold.withValues(alpha: 0.55),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: marigold.withValues(alpha: 0.22),
+                              blurRadius: 34,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.asset(
+                            'assets/brand-mark.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.restaurant_rounded,
+                              size: 54,
+                              color: marigold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  FadeTransition(
+                    opacity: textFade,
+                    child: SlideTransition(
+                      position: textSlide,
+                      child: const Column(
+                        children: [
+                          Text(
+                            'Jhatpat Bites',
+                            style: TextStyle(
+                              fontFamily: display,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 32,
+                              color: Colors.white,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'JODHPUR · FAST FOOD',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2.6,
+                              color: marigold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                  SizedBox(
+                    width: 168,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: AnimatedBuilder(
+                        animation: barProgress,
+                        builder: (context, _) => LinearProgressIndicator(
+                          value: barProgress.value,
+                          minHeight: 4,
+                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            marigold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class Shell extends StatefulWidget {
@@ -254,14 +465,21 @@ class _ShellState extends State<Shell>
                   ],
                 ),
               Expanded(
-                child: SlideTransition(
-                  position: _enter.drive(
-                    Tween(
-                      begin: const Offset(0, 0.03),
-                      end: Offset.zero,
-                    ).chain(CurveTween(curve: Curves.easeOutCubic)),
+                child: FadeTransition(
+                  opacity: _enter.drive(
+                    Tween<double>(begin: 0.65, end: 1.0).chain(
+                      CurveTween(curve: Curves.easeOutCubic),
+                    ),
                   ),
-                  child: body,
+                  child: SlideTransition(
+                    position: _enter.drive(
+                      Tween(
+                        begin: const Offset(0, 0.025),
+                        end: Offset.zero,
+                      ).chain(CurveTween(curve: Curves.easeOutCubic)),
+                    ),
+                    child: body,
+                  ),
                 ),
               ),
             ],
@@ -446,28 +664,71 @@ class SideMenu extends StatelessWidget {
         padding: EdgeInsets.zero,
         children: [
           Container(
-            color: indigo,
+            decoration: const BoxDecoration(
+              color: indigo,
+              border: Border(bottom: BorderSide(color: marigold, width: 4)),
+            ),
             padding: EdgeInsets.fromLTRB(
               24,
               MediaQuery.paddingOf(context).top + 28,
               24,
-              24,
+              22,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  s.name,
-                  style: const TextStyle(
-                    fontFamily: display,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 30,
-                    color: Colors.white,
-                  ),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        'assets/brand-mark.png',
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.restaurant_rounded,
+                          color: marigold,
+                          size: 32,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.name,
+                            style: const TextStyle(
+                              fontFamily: display,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 24,
+                              color: Colors.white,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'JODHPUR · FAST FOOD',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.8,
+                              color: marigold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 if (s.hours.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(s.hours, style: const TextStyle(color: Colors.white)),
+                  const SizedBox(height: 10),
+                  Text(
+                    s.hours,
+                    style: const TextStyle(fontSize: 14, color: Colors.white70),
+                  ),
                 ],
               ],
             ),

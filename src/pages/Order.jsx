@@ -82,13 +82,7 @@ export default function Order() {
   }
 
   if (!token || (!table && problem)) {
-    return (
-      <div className="wrap pad center">
-        <h1>{t("Order from your table")}</h1>
-        <p>{problem || t("Point your phone camera at the QR code on your table. It opens the menu for that table.")}</p>
-        <Link className="btn" to="/menu">{t("Browse the menu")}</Link>
-      </div>
-    );
+    return <NoQrBooking menu={menu} problem={problem} lines={lines} total={total} />;
   }
 
   const shown = menu.filter(d => category === "all" || d.category === category);
@@ -231,5 +225,113 @@ function Tracker({ code, onTotal }) {
       {order.status === "paid" && !order.rating && <Review code={code} onDone={rating => setOrder(o => ({ ...o, rating }))} />}
       {order.rating > 0 && <p>{t("Thank you for rating your meal.")}</p>}
     </section>
+  );
+}
+
+/** When a guest opens /order without scanning a table QR code, let them book a table AND pre-order dishes safely. */
+function NoQrBooking({ menu, problem, lines, total }) {
+  const [tables, setTables] = useState([]);
+  const [choice, setChoice] = useState("Any available table");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [date, setDate] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()));
+  const [time, setTime] = useState("19:30");
+  const [guests, setGuests] = useState("2");
+  const [status, setStatus] = useState({ busy: false, type: "", text: "" });
+  const dirty = Boolean(name || phone || lines.length);
+
+  useEffect(() => {
+    api("/tables/public").then(setTables).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!dirty || status.type === "good") return;
+    const warn = e => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, status.type]);
+
+  async function submit(e) {
+    e.preventDefault();
+    setStatus({ busy: true, type: "", text: "" });
+    const summary = lines.length
+      ? `Pre-order: ${lines.map(l => `${l.qty}x ${l.name}`).join(", ")} (Est. ₹${total})`
+      : "No pre-order dishes selected";
+    const note = `[${choice}] ${summary}`.slice(0, 300);
+    try {
+      const res = await api("/reservations", {
+        method: "POST",
+        body: { name, phone, date, time, guests: Number(guests) || 2, note },
+      });
+      cartStore.set({});
+      setName("");
+      setPhone("");
+      setStatus({
+        busy: false,
+        type: "good",
+        text: `Request${res.ref ? ` #${res.ref}` : ""} received for ${choice}! Our staff will confirm shortly.`,
+      });
+    } catch (err) {
+      setStatus({ busy: false, type: "bad", text: err.message });
+    }
+  }
+
+  return (
+    <div className="wrap pad noqr">
+      <h1>{t("Book or order for your table")}</h1>
+      <p className="lead">{problem || t("No QR code? Pick your table (or takeaway) below, select dishes if you like, and send your request directly to our staff.")}</p>
+
+      <div className="noqr-grid">
+        <div className="card">
+          <h2>{t("Pick dishes (optional)")}</h2>
+          <ul className="order-list">
+            {menu.filter(d => d.available !== false).slice(0, 12).map(d => (
+              <li key={d.id}>
+                <img src={thumb(d.image) || placeholderFor(d.category)} alt="" loading="lazy" onError={fallback} />
+                <div>
+                  <h3>{d.name}</h3>
+                  <p>₹{d.price}</p>
+                </div>
+                {lines.find(l => l.id === d.id) ? (
+                  <div className="stepper">
+                    <button type="button" onClick={() => change(d.id, -1)} aria-label={`One less ${d.name}`}><PiMinus size={16} /></button>
+                    <b>{lines.find(l => l.id === d.id).qty}</b>
+                    <button type="button" onClick={() => change(d.id, 1)} aria-label={`One more ${d.name}`}><PiPlus size={16} /></button>
+                  </div>
+                ) : (
+                  <button type="button" className="btn ghost small" onClick={() => change(d.id, 1)}>{t("Add")}</button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p><Link className="text-link" to="/menu">{t("Browse the full menu")}</Link></p>
+        </div>
+
+        <form className="card" onSubmit={submit}>
+          <h2>{t("Your table request")}</h2>
+          {lines.length > 0 && (
+            <p className="notice good" role="status">
+              {lines.reduce((s, l) => s + l.qty, 0)} dish(es) attached · Est. ₹{total}
+            </p>
+          )}
+          <label className="field"><span>{t("Table or pickup")}</span>
+            <select value={choice} onChange={e => setChoice(e.target.value)}>
+              <option value="Any available table">Any available table</option>
+              <option value="Takeaway / Self-Pickup">Takeaway / Self-Pickup</option>
+              {tables.map(tb => <option key={tb.id} value={`Table ${tb.name}`}>Table {tb.name}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>{t("Your name")}</span><input value={name} onChange={e => setName(e.target.value)} maxLength={80} required /></label>
+          <label className="field"><span>{t("Phone number")}</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} required /></label>
+          <div className="row">
+            <label className="field"><span>{t("Date")}</span><input type="date" value={date} min={date} onChange={e => setDate(e.target.value)} required /></label>
+            <label className="field"><span>{t("Time")}</span><input type="time" value={time} onChange={e => setTime(e.target.value)} required /></label>
+            <label className="field"><span>{t("Guests")}</span><input type="number" min="1" max="50" value={guests} onChange={e => setGuests(e.target.value)} required /></label>
+          </div>
+          {status.text && <p className={`notice ${status.type}`} role="status">{status.text}</p>}
+          <button className="btn marigold" disabled={status.busy}>{status.busy ? t("Sending…") : t("Send table request")}</button>
+        </form>
+      </div>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { useApp } from "../store/AppStore.jsx";
 import { api } from "../lib/api.js";
 import { downloadICS } from "../lib/ics.js";
 import { OpenBadge } from "../components/OpenBadge.jsx";
+import { MapEmbed } from "../components/MapEmbed.jsx";
 
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
@@ -141,7 +142,7 @@ export default function Contact() {
       </div>
 
       <div className="wrap ct-place">
-        <iframe title="Google map of the restaurant" src={`https://maps.google.com/maps?q=${address}&z=15&output=embed`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+        <MapEmbed address={settings.address} className="ct-map" />
         <img src="/photos/gallery/courtyard.jpg" alt="" width="960" height="638" loading="lazy" />
       </div>
 

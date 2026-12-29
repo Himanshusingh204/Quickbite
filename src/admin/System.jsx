@@ -4,27 +4,72 @@ import { api, downloadFile } from "../lib/api.js";
 import { useList } from "./Inbox.jsx";
 import { ExportBar } from "./ExportBar.jsx";
 import { parseCSV } from "./csv.js";
+import { useToast } from "./toast.jsx";
+import { FormModal } from "./ConfirmModal.jsx";
+import { PiStarFill, PiNotePencil } from "react-icons/pi";
 
 export function Customers() {
-  const { rows, error } = useList("/admin/customers");
+  const toast = useToast();
+  const { rows, error, load } = useList("/admin/customers");
   const [search, setSearch] = useState("");
+  const [onlyVip, setOnlyVip] = useState(false);
+  const [editing, setEditing] = useState(null);
   const q = search.trim().toLowerCase();
-  const shown = rows?.filter(c => `${c.name} ${c.phone}`.toLowerCase().includes(q)) || [];
+  const shown = rows?.filter(c => (!onlyVip || c.vip) && `${c.name} ${c.phone} ${c.note || ""}`.toLowerCase().includes(q)) || [];
+  const totalGuests = rows?.length || 0;
+  const vipCount = rows?.filter(c => c.vip).length || 0;
+  const withNotes = rows?.filter(c => c.note).length || 0;
   return (
-    <section>
+    <section className="admin-panel">
       {error && <p className="notice bad" role="alert">{error}</p>}
+      <div className="stat-row">
+        <div className="stat-card"><span>Total guests</span><b>{totalGuests}</b></div>
+        <div className="stat-card"><span>VIP / Repeat</span><b>{vipCount}</b></div>
+        <div className="stat-card"><span>Table requests</span><b>{(rows || []).reduce((s, c) => s + (c.requests || 0), 0)}</b></div>
+        <div className="stat-card"><span>With CRM notes</span><b>{withNotes}</b></div>
+      </div>
       <div className="admin-toolbar">
-        <label>Find by name or phone <input value={search} onChange={e => setSearch(e.target.value)} /></label>
-        <p>Built from table requests and messages.</p>
+        <input className="input" type="search" aria-label="Find by name, phone or note" placeholder="Search name, phone or note…" value={search} onChange={e => setSearch(e.target.value)} />
+        <label className="check"><input type="checkbox" checked={onlyVip} onChange={e => setOnlyVip(e.target.checked)} /> VIP only ({vipCount})</label>
+        <p className="hint" style={{ margin: 0 }}>Privacy-first guest CRM with owner notes.</p>
       </div>
       {rows && shown.length === 0 && <p className="empty">No customers found.</p>}
       {shown.length > 0 && <>
         <ExportBar name="customers" rows={shown} />
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Customers"><table className="admin-table">
-          <thead><tr><th>Name</th><th>Phone</th><th>Table requests</th><th>Messages</th><th>Last contact</th></tr></thead>
-          <tbody>{shown.map(c => <tr key={c.phone}><td>{c.name}</td><td><a href={`tel:${c.phone}`}>{c.phone}</a></td><td>{c.requests}</td><td>{c.messages}</td><td>{c.last}</td></tr>)}</tbody>
+          <thead><tr><th>Guest</th><th>Phone</th><th>Requests</th><th>Messages</th><th>Notes</th><th>Last contact</th><th><span className="sr-only">Note</span></th></tr></thead>
+          <tbody>{shown.map(c => (
+            <tr key={c.phone}>
+              <td data-label="Guest"><strong>{c.name}</strong> {c.vip && <span className="vip-badge"><PiStarFill aria-hidden="true" /> VIP</span>}</td>
+              <td data-label="Phone"><a href={`tel:${c.phone}`}>{c.phone}</a></td>
+              <td data-label="Requests">{c.requests}</td>
+              <td data-label="Messages">{c.messages}</td>
+              <td data-label="Notes">{c.note || <span className="hint">—</span>}</td>
+              <td data-label="Last contact">{c.last}</td>
+              <td data-label=""><button className="btn ghost small" onClick={() => setEditing(c)}><PiNotePencil aria-hidden="true" /> Note</button></td>
+            </tr>
+          ))}</tbody>
         </table></div>
       </>}
+      <FormModal
+        open={Boolean(editing)}
+        title={`Guest note — ${editing?.name || ""}`}
+        subtitle={editing?.phone}
+        fields={[
+          { key: "note", label: "Allergies, seating preference or owner note", type: "textarea", maxLength: 300, placeholder: "e.g. Prefers Jain food, window table" },
+          { key: "vip", label: "VIP Guest", type: "checkbox", placeholder: "Mark as VIP / repeat guest" },
+        ]}
+        initial={{ note: editing?.note || "", vip: Boolean(editing?.vip) }}
+        submitLabel="Save note"
+        onCancel={() => setEditing(null)}
+        onSubmit={vals => {
+          const target = editing;
+          setEditing(null);
+          api("/admin/customers/note", { method: "PUT", body: { phone: target.phone, note: vals.note || "", vip: Boolean(vals.vip) } })
+            .then(() => { toast.success(`Note saved for ${target.name}.`); load(); })
+            .catch(e => toast.error(e.message));
+        }}
+      />
     </section>
   );
 }
@@ -38,6 +83,7 @@ const KINDS = [
 const mb = bytes => `${(bytes / 1048576).toFixed(1)} MB`;
 
 export function System() {
+  const toast = useToast();
   const [info, setInfo] = useState(null);
   const [status, setStatus] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -50,9 +96,9 @@ export function System() {
     setStatus({ type: "", text: "" });
     try {
       const text = await job();
-      if (text) setStatus({ type: "good", text });
+      if (text) { setStatus({ type: "good", text }); toast.success(text); }
       await load();
-    } catch (e) { setStatus({ type: "bad", text: e.message }); }
+    } catch (e) { setStatus({ type: "bad", text: e.message }); toast.error(e.message); }
     finally { setBusy(false); }
   }
 
@@ -101,7 +147,14 @@ export function System() {
           <p>Database {mb(info.database)} · running {Math.floor(info.uptime / 3600)} h · Node {info.node}</p>
           <p>Email: {info.email ? "set up" : "not set up, so no emails are sent"}</p>
           <p>Newest automatic backup: {info.backups[0] ? `${info.backups[0].name} (${mb(info.backups[0].size)})` : "none yet"}. {info.backups.length} kept, one a day.</p>
-          <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api("/admin/system/backup", { method: "POST", body: {} }); return "Backup made."; })}>Back up now</button>
+          <div className="row-actions">
+            <button className="btn ghost" disabled={busy} onClick={() => run(async () => { await api("/admin/system/backup", { method: "POST", body: {} }); return "Backup made."; })}>Back up now</button>
+            <button className="btn ghost" disabled={busy} onClick={() => run(async () => {
+              const res = await api("/admin/audit/verify");
+              if (!res.ok) throw new Error(`Audit chain warning at entry #${res.brokenId}: ${res.reason}`);
+              return `Audit log verified (${res.checked} hash-chained entries intact).`;
+            })}>Verify audit log</button>
+          </div>
         </div>
       )}
 

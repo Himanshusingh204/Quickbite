@@ -1,8 +1,9 @@
-/** Table requests and messages. */
+/** Table requests and messages with search, status filters, bulk select, bulk actions, and bulk delete. */
 import { useCallback, useEffect, useState } from "react";
 import { PiCalendarCheck, PiChatCircleText } from "react-icons/pi";
 import { api } from "../lib/api.js";
 import { Empty } from "./Empty.jsx";
+import { useToast } from "./toast.jsx";
 
 export function useList(path) {
   const [rows, setRows] = useState(null);
@@ -23,22 +24,54 @@ const State = ({ rows, error, empty, icon, text }) => (
 
 export function Bookings() {
   const { rows, error, load, act } = useList("/admin/bookings");
+  const toast = useToast();
   const [status, setStatus] = useState("all");
   const [query, setQuery] = useState("");
-  const shown = rows?.filter(r => (status === "all" || r.status === status) && `${r.name} ${r.phone} ${r.day}`.toLowerCase().includes(query.trim().toLowerCase())) || [];
+  const [picked, setPicked] = useState(() => new Set());
+  const shown = rows?.filter(r => (status === "all" || r.status === status) && `${r.name} ${r.phone} ${r.day} ${r.note || ""}`.toLowerCase().includes(query.trim().toLowerCase())) || [];
+
+  const toggle = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = shown.length > 0 && shown.every(r => picked.has(r.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(r => r.id)));
+  const bulk = async (fn, confirmText, doneMsg) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    const ids = [...picked];
+    await Promise.all(ids.map(id => fn(id).catch(() => {})));
+    setPicked(new Set());
+    await load();
+    if (doneMsg) toast.success(`${ids.length} booking${ids.length === 1 ? "" : "s"} ${doneMsg}.`);
+  };
+
   return (
     <section>
       <div className="admin-toolbar">
-        <label>Show <select value={status} onChange={e => setStatus(e.target.value)}>{["all", "new", "confirmed", "seated", "cancelled"].map(s => <option key={s}>{s}</option>)}</select></label>
-        <input className="input" type="search" aria-label="Search requests" placeholder="Name, phone or date" value={query} onChange={e => setQuery(e.target.value)} />
+        <select className="input" aria-label="Filter booking status" value={status} onChange={e => setStatus(e.target.value)}>{["all", "new", "confirmed", "seated", "cancelled"].map(s => <option key={s} value={s}>{s === "all" ? "All statuses" : s}</option>)}</select>
+        <input className="input" type="search" aria-label="Search requests" placeholder="Name, phone, date or note…" value={query} onChange={e => setQuery(e.target.value)} />
         <button className="btn ghost small" onClick={load}>Refresh</button>
       </div>
+
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk booking actions">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn ghost small" onClick={() => bulk(id => api(`/admin/bookings/${id}`, { method: "PATCH", body: { status: "confirmed" } }), null, "confirmed")}>Confirm all</button>
+          <button className="btn ghost small" onClick={() => bulk(id => api(`/admin/bookings/${id}`, { method: "PATCH", body: { status: "cancelled" } }), null, "cancelled")}>Cancel all</button>
+          <button className="btn danger small" onClick={() => bulk(id => api(`/admin/bookings/${id}`, { method: "DELETE", body: {} }), `Delete ${picked.size} selected booking${picked.size === 1 ? "" : "s"}?`, "deleted")}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+
       <State rows={rows && shown} error={error} empty="No table requests here yet." icon={PiCalendarCheck} text="Requests sent from your website land here." />
       {shown.length > 0 && (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table"><table className="admin-table">
-          <thead><tr><th>When</th><th>Guest</th><th>Party</th><th>Note</th><th>Status</th><th><span className="sr-only">Delete</span></th></tr></thead>
+          <thead>
+            <tr>
+              <th><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all requests shown" /></th>
+              <th>When</th><th>Guest</th><th>Party</th><th>Note</th><th>Status</th><th><span className="sr-only">Delete</span></th>
+            </tr>
+          </thead>
           <tbody>{shown.map(r => (
             <tr key={r.id}>
+              <td><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select request from ${r.name}`} /></td>
               <td>{r.day}<br />{r.time}</td>
               <td>{r.name}<br /><a href={`tel:${r.phone}`}>{r.phone}</a></td>
               <td>{r.guests}</td>
@@ -57,22 +90,59 @@ export function Bookings() {
 
 export function Messages() {
   const { rows, error, load, act } = useList("/admin/messages");
+  const toast = useToast();
   const [show, setShow] = useState("all");
-  const shown = rows?.filter(m => show === "all" || Boolean(m.handled) === (show === "answered"));
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(() => new Set());
+  const q = query.trim().toLowerCase();
+  const shown = rows?.filter(m =>
+    (show === "all" || Boolean(m.handled) === (show === "answered")) &&
+    (!q || `${m.name} ${m.phone} ${m.message}`.toLowerCase().includes(q))
+  );
+
+  const toggle = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = Boolean(shown?.length) && shown.every(m => picked.has(m.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(m => m.id)));
+  const bulk = async (fn, confirmText, doneMsg) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    const ids = [...picked];
+    await Promise.all(ids.map(id => fn(id).catch(() => {})));
+    setPicked(new Set());
+    await load();
+    if (doneMsg) toast.success(`${ids.length} message${ids.length === 1 ? "" : "s"} ${doneMsg}.`);
+  };
+
   return (
     <section>
       <div className="admin-toolbar">
-        <label>Show <select value={show} onChange={e => setShow(e.target.value)}><option value="all">All</option><option value="waiting">Waiting for a reply</option><option value="answered">Answered</option></select></label>
+        <select className="input" aria-label="Filter messages" value={show} onChange={e => setShow(e.target.value)}><option value="all">All messages</option><option value="waiting">Waiting for a reply</option><option value="answered">Answered</option></select>
+        <input className="input" type="search" aria-label="Search messages" placeholder="Search name, phone or text…" value={query} onChange={e => setQuery(e.target.value)} />
+        {shown?.length > 0 && <label className="check"><input type="checkbox" checked={allOn} onChange={toggleAll} /> Select all</label>}
         <button className="btn ghost small" onClick={load}>Refresh</button>
       </div>
+
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk message actions">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn ghost small" onClick={() => bulk(id => api(`/admin/messages/${id}`, { method: "PATCH", body: { handled: true } }), null, "marked answered")}>Mark answered</button>
+          <button className="btn danger small" onClick={() => bulk(id => api(`/admin/messages/${id}`, { method: "DELETE", body: {} }), `Delete ${picked.size} selected message${picked.size === 1 ? "" : "s"}?`, "deleted")}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+
       <State rows={shown} error={error} empty="No messages here." icon={PiChatCircleText} text="Messages sent from your website land here." />
       {shown?.map(m => (
         <article className={`card message${m.handled ? " done" : ""}`} key={m.id}>
-          <p><strong>{m.name}</strong>, <a href={`tel:${m.phone}`}>{m.phone}</a>, {new Date(m.at).toLocaleString("en-IN")}</p>
-          <p>{m.message}</p>
-          <div className="row-actions">
-            <button className="btn ghost small" onClick={() => act(`/admin/messages/${m.id}`, "PATCH", { handled: !m.handled })}>{m.handled ? "Mark unanswered" : "Mark answered"}</button>
-            <button className="btn danger small" onClick={() => window.confirm("Delete this message?") && act(`/admin/messages/${m.id}`, "DELETE")}>Delete</button>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+            <input type="checkbox" checked={picked.has(m.id)} onChange={() => toggle(m.id)} aria-label={`Select message from ${m.name}`} style={{ marginTop: 4 }} />
+            <div style={{ flex: 1 }}>
+              <p><strong>{m.name}</strong>, <a href={`tel:${m.phone}`}>{m.phone}</a>, {new Date(m.at).toLocaleString("en-IN")}</p>
+              <p>{m.message}</p>
+              <div className="row-actions">
+                <button className="btn ghost small" onClick={() => act(`/admin/messages/${m.id}`, "PATCH", { handled: !m.handled })}>{m.handled ? "Mark unanswered" : "Mark answered"}</button>
+                <button className="btn danger small" onClick={() => window.confirm("Delete this message?") && act(`/admin/messages/${m.id}`, "DELETE")}>Delete</button>
+              </div>
+            </div>
           </div>
         </article>
       ))}

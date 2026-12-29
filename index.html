@@ -5,24 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Jhatpat Bites, a restaurant in Sardarpura, Jodhpur. Browse the menu, see opening hours, and request a table." />
     <meta name="theme-color" content="#1f2b4d" />
-    <meta name="robots" content="index,follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="geo.region" content="IN-RJ" />
+    <meta name="geo.placename" content="Jodhpur" />
+    <meta name="geo.position" content="26.2797;73.0051" />
+    <meta name="ICBM" content="26.2797, 73.0051" />
+    <meta property="og:site_name" content="Jhatpat Bites" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale:alternate" content="hi_IN" />
     <meta property="og:image" content="/photos/hero.jpg" />
+    <meta property="og:image:alt" content="Curries, rice, breads and paneer tikka at Jhatpat Bites in Jodhpur" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Jhatpat Bites | Sardarpura, Jodhpur" />
     <meta property="og:description" content="Browse the menu, see opening hours, and request a table." />
     <title>Jhatpat Bites | Sardarpura, Jodhpur</title>
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Restaurant",
       "name": "Jhatpat Bites",
-      "address": { "@type": "PostalAddress", "addressLocality": "Jodhpur", "addressRegion": "Rajasthan", "addressCountry": "IN" },
+      "description": "A neighbourhood kitchen in Sardarpura, Jodhpur cooking curries, tandoor, dosas, Indo-Chinese and sweets to order.",
+      "image": "/photos/hero.jpg",
+      "priceRange": "₹₹",
+      "currenciesAccepted": "INR",
+      "paymentAccepted": "Cash, UPI, Credit Card, Debit Card",
+      "availableLanguage": ["English", "Hindi"],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Sardarpura",
+        "addressLocality": "Jodhpur",
+        "addressRegion": "Rajasthan",
+        "addressCountry": "IN"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 26.2797,
+        "longitude": 73.0051
+      },
+      "areaServed": {
+        "@type": "City",
+        "name": "Jodhpur"
+      },
       "servesCuisine": ["Indian", "Chinese", "South Indian", "Fast food"],
-      "acceptsReservations": "True"
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+          "opens": "10:00",
+          "closes": "23:00"
+        }
+      ],
+      "acceptsReservations": "True",
+      "hasMenu": "/menu",
+      "potentialAction": {
+        "@type": "ReserveAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "/contact"
+        }
+      }
     }
     </script>
   </head>

@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
-# Add "Sitemap: https://your-domain/sitemap.xml" once a domain exists (see docs/RUNBOOK.md).
+# AI search & answer engines (GEO)
+# Structured summary available at /llms.txt
+
+# Add "Sitemap: https://your-domain/sitemap.xml" once a production domain exists (see docs/RUNBOOK.md).

@@ -1,6 +1,8 @@
 /// Home, menu and dish details.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -105,6 +107,185 @@ class Rise extends StatelessWidget {
         ),
       ),
       child: child,
+    );
+  }
+}
+
+class HeroCarousel extends StatefulWidget {
+  const HeroCarousel({
+    super.key,
+    required this.badge,
+    required this.onMenu,
+    required this.fallbackTitle,
+  });
+
+  final Widget? badge;
+  final VoidCallback onMenu;
+  final String fallbackTitle;
+
+  @override
+  State<HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<HeroCarousel> {
+  static const _slides = [
+    (
+      '/photos/hero-768.jpg',
+      'Cooked fresh in the blue city',
+      'Curries, tandoor, dosas and sweets made to order.',
+    ),
+    (
+      '/photos/shahi-paneer.jpg',
+      'Rich curries & smoky tandoor',
+      'Dal makhani, shahi paneer and crisp kebabs served hot.',
+    ),
+    (
+      '/photos/dum-biryani.jpg',
+      'Order at your table in seconds',
+      'Scan your table QR or book online without any app hassle.',
+    ),
+    (
+      '/photos/butter-dosa.jpg',
+      'Golden dosas under ₹200',
+      'Hot South Indian tiffin, chaat and chilled lassi all day.',
+    ),
+  ];
+
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) return;
+      setState(() => _index = (_index + 1) % _slides.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (photo, title, sub) = _slides[_index];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: 270,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 650),
+              child: Image.network(
+                imageUrl(photo),
+                key: ValueKey(photo),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                cacheWidth: 900,
+                excludeFromSemantics: true,
+                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                errorBuilder: (_, _, _) => const ColoredBox(color: indigo),
+              ),
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x330C101E), Color(0xD90C101E), Color(0xF50C101E)],
+                  stops: [0, 0.48, 1],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (widget.badge != null) ...[
+                    widget.badge!,
+                    const SizedBox(height: 10),
+                  ],
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 350),
+                    child: Column(
+                      key: ValueKey(_index),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _index == 0 && widget.fallbackTitle.isNotEmpty
+                              ? widget.fallbackTitle
+                              : title,
+                          style: const TextStyle(
+                            fontFamily: display,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: Colors.white,
+                            fontSize: 24,
+                            height: 1.15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          sub,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: marigold,
+                          foregroundColor: ink,
+                        ),
+                        onPressed: widget.onMenu,
+                        icon: const Icon(Icons.restaurant_menu_rounded),
+                        label: const Text('See the menu'),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: List.generate(
+                          _slides.length,
+                          (i) => GestureDetector(
+                            onTap: () => setState(() => _index = i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              margin: const EdgeInsets.only(left: 6),
+                              width: i == _index ? 20 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: i == _index
+                                    ? marigold
+                                    : Colors.white.withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -259,70 +440,35 @@ class HomePage extends StatelessWidget {
           ),
         SliverToBoxAdapter(
           child: Rise(
-            child: Container(
-              margin: const EdgeInsets.only(top: 14),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: indigo,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: HeroPhoto()),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 56, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (s.openTime.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: const ShapeDecoration(
-                              color: Colors.white,
-                              shape: StadiumBorder(),
-                            ),
-                            child: Text(
-                              closedToday
-                                  ? 'Closed today'
-                                  : open
-                                  ? 'Open now · closes ${to12h(s.closeTime)}'
-                                  : 'Closed · opens ${to12h(s.openTime)}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: open ? const Color(0xFF156B36) : chilli,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 10),
-                        Text(
-                          s.tagline.isEmpty ? s.name : s.tagline,
-                          style: const TextStyle(
-                            fontFamily: display,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: HeroCarousel(
+                fallbackTitle: s.tagline.isEmpty ? s.name : s.tagline,
+                onMenu: () => onNavigate(1),
+                badge: s.openTime.isNotEmpty
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: const ShapeDecoration(
+                          color: Colors.white,
+                          shape: StadiumBorder(),
+                        ),
+                        child: Text(
+                          closedToday
+                              ? 'Closed today'
+                              : open
+                              ? 'Open now · closes ${to12h(s.closeTime)}'
+                              : 'Closed · opens ${to12h(s.openTime)}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: open ? const Color(0xFF156B36) : chilli,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: Colors.white,
-                            fontSize: 26,
-                            height: 1.15,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: marigold,
-                            foregroundColor: ink,
-                          ),
-                          onPressed: () => onNavigate(1),
-                          icon: const Icon(Icons.restaurant_menu_rounded),
-                          label: const Text('See the menu'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                      )
+                    : null,
               ),
             ),
           ),

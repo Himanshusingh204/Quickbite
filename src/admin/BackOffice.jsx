@@ -3,20 +3,31 @@
  * All data goes through the admin API (session cookie). Money is in whole rupees.
  */
 import { useEffect, useState, useCallback } from "react";
+import {
+  PiPackage, PiCookingPot, PiTruck, PiShoppingBag, PiWallet,
+  PiChartBar, PiCoins, PiChartLineUp, PiReceipt, PiSun, PiUsers,
+  PiTag, PiWarning,
+} from "react-icons/pi";
 import { api } from "../lib/api.js";
 import { ExportBar } from "./ExportBar.jsx";
 import { printReceipt } from "./print.js";
+import { useToast } from "./toast.jsx";
 import StaffPay from "./StaffPay.jsx";
 
 const SECTIONS = [
-  ["stock", "Stock"],
-  ["purchases", "Purchases"],
-  ["expenses", "Expenses"],
-  ["sales", "Daily sales"],
-  ["reports", "Reports"],
-  ["gst", "Bills and GST"],
-  ["dayend", "Day end"],
-  ["pay", "Staff pay"],
+  ["stock",     "Stock",         PiPackage],
+  ["wastage",   "Wastage",       PiWarning],
+  ["recipes",   "Recipes",       PiCookingPot],
+  ["suppliers", "Suppliers",     PiTruck],
+  ["purchases", "Purchases",     PiShoppingBag],
+  ["coupons",   "Coupons",       PiTag],
+  ["expenses",  "Expenses",      PiWallet],
+  ["sales",     "Daily sales",   PiChartBar],
+  ["shifts",    "Cash shifts",   PiCoins],
+  ["reports",   "Reports",       PiChartLineUp],
+  ["gst",       "Bills & GST",   PiReceipt],
+  ["dayend",    "Day end",       PiSun],
+  ["pay",       "Staff pay",     PiUsers],
 ];
 
 const EXPENSE_CATEGORIES = ["rent", "salary", "ingredients", "utilities", "marketing", "gas", "repairs", "other"];
@@ -49,34 +60,52 @@ function useList(path) {
 
 export default function BackOffice({ can }) {
   const [section, setSection] = useState("stock");
+  const [reorderItemId, setReorderItemId] = useState("");
+  const goReorder = id => { setReorderItemId(String(id)); setSection("purchases"); };
   return (
     <section aria-label="Back office" className="admin-panel">
-            <p style={{ color: "var(--muted)", marginTop: "6px" }}>Stock, expenses, daily sales and reports.</p>
-      <nav className="erp-tabs" aria-label="Back office sections">
-        {SECTIONS.filter(([id]) => id === "stock" || can("finance")).map(([id, label]) => (
-          <button key={id} className={section === id ? "btn small" : "btn ghost small"} aria-current={section === id ? "page" : undefined} onClick={() => setSection(id)}>
-            {label}
+      <nav className="erp-strip" aria-label="Back office sections">
+        {SECTIONS.filter(([id]) => ["stock", "wastage", "recipes"].includes(id) || can("finance")).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            className={section === id ? "erp-tab is-on" : "erp-tab"}
+            aria-current={section === id ? "page" : undefined}
+            onClick={() => setSection(id)}
+          >
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </nav>
-      {section === "stock" && <Stock />}
-      {section === "pay" && <StaffPay />}
-      {section === "purchases" && <Purchases />}
-      {section === "expenses" && <Expenses />}
-      {section === "dayend" && <DayEnd />}
-      {section === "sales" && <Sales />}
-      {section === "reports" && <Reports />}
-      {section === "gst" && <Gst />}
+      <div className="erp-body">
+        {section === "stock" && <Stock canReorder={can("finance")} onReorder={goReorder} />}
+        {section === "wastage" && <Wastage />}
+        {section === "recipes" && <Recipes />}
+        {section === "suppliers" && <Suppliers />}
+        {section === "shifts" && <Shifts />}
+        {section === "pay" && <StaffPay />}
+        {section === "purchases" && <Purchases initialItemId={reorderItemId} />}
+        {section === "coupons" && <Coupons />}
+        {section === "expenses" && <Expenses />}
+        {section === "dayend" && <DayEnd />}
+        {section === "sales" && <Sales />}
+        {section === "reports" && <Reports />}
+        {section === "gst" && <Gst />}
+      </div>
     </section>
   );
 }
 
 // ── Stock ───────────────────────────────────────────────
-function Stock() {
+function Stock({ canReorder, onReorder }) {
   const { rows, loading, error, load } = useList("/admin/inventory");
   const [notice, setNotice] = useState({ type: "", text: "" });
   const [form, setForm] = useState({ name: "", unit: "kg", quantity: "0", reorder_level: "0" });
   const [amounts, setAmounts] = useState({});
+  const [query, setQuery] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
   async function add(e) {
@@ -110,6 +139,17 @@ function Stock() {
   }
 
   const low = rows.filter(r => r.low).length;
+  const shown = rows.filter(r => (!onlyLow || r.low) && (!query.trim() || r.name.toLowerCase().includes(query.trim().toLowerCase())));
+  const togglePick = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = shown.length > 0 && shown.every(r => picked.has(r.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(r => r.id)));
+  async function bulkRemove() {
+    if (!window.confirm(`Remove ${picked.size} selected stock item${picked.size === 1 ? "" : "s"}?`)) return;
+    await Promise.all([...picked].map(id => api(`/admin/inventory/${id}`, { method: "DELETE", body: {} }).catch(() => {})));
+    setNotice({ type: "ok", text: `Removed ${picked.size} item(s).` });
+    setPicked(new Set());
+    load();
+  }
 
   return (
     <div>
@@ -133,14 +173,26 @@ function Stock() {
       </div>
 
       {error && <div className="notice bad" role="alert">{error}</div>}
-      <ExportBar name="stock" rows={rows} />
-      {loading ? <p>Loading stock…</p> : rows.length === 0 ? <p className="empty-cell">No stock items yet. Add paneer, oil, flour and so on.</p> : (
+      <div className="admin-toolbar">
+        <input className="input" type="search" aria-label="Search stock" placeholder="Search stock items…" value={query} onChange={e => setQuery(e.target.value)} />
+        <label className="check"><input type="checkbox" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} /> Low stock only ({low})</label>
+        <ExportBar name="stock" rows={shown} />
+      </div>
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk stock actions">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn danger small" onClick={bulkRemove}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+      {loading ? <p>Loading stock…</p> : shown.length === 0 ? <p className="empty-cell">{rows.length === 0 ? "No stock items yet. Add paneer, oil, flour and so on." : "No stock items match your filter."}</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
-            <thead><tr><th scope="col">Item</th><th scope="col">In stock</th><th scope="col">Reorder at</th><th scope="col">Use or add</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
+            <thead><tr><th scope="col"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all stock shown" /></th><th scope="col">Item</th><th scope="col">In stock</th><th scope="col">Reorder at</th><th scope="col">Use or add</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>
-              {rows.map(r => (
+              {shown.map(r => (
                 <tr key={r.id}>
+                  <td><input type="checkbox" checked={picked.has(r.id)} onChange={() => togglePick(r.id)} aria-label={`Select ${r.name}`} /></td>
                   <td>{r.name}</td>
                   <td className={r.low ? "low-stock" : ""}>{r.quantity} {r.unit}{r.low ? " · low" : ""}</td>
                   <td>{r.reorder_level} {r.unit}</td>
@@ -152,7 +204,12 @@ function Stock() {
                       <button className="btn ghost small" onClick={() => change(r, -1)}>Use</button>
                     </div>
                   </td>
-                  <td><button className="btn ghost small danger" onClick={() => remove(r)}>Remove</button></td>
+                  <td>
+                    <div className="row-actions">
+                      {r.low && canReorder && <button className="btn small" onClick={() => onReorder(r.id)}>Reorder</button>}
+                      <button className="btn ghost small danger" onClick={() => remove(r)}>Remove</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -168,9 +225,23 @@ function Expenses() {
   const { rows, loading, error, load } = useList("/admin/expenses");
   const [notice, setNotice] = useState({ type: "", text: "" });
   const [form, setForm] = useState({ day: todayIST(), category: "ingredients", amount: "", note: "" });
+  const [catFilter, setCatFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(() => new Set());
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
   const monthKey = todayIST().slice(0, 7);
   const thisMonth = rows.filter(r => r.day.startsWith(monthKey)).reduce((s, r) => s + r.amount, 0);
+  const shown = rows.filter(r => (catFilter === "all" || r.category === catFilter) && (!query.trim() || `${r.day} ${r.category} ${r.note}`.toLowerCase().includes(query.trim().toLowerCase())));
+  const togglePick = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = shown.length > 0 && shown.every(r => picked.has(r.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(r => r.id)));
+  async function bulkRemove() {
+    if (!window.confirm(`Delete ${picked.size} selected expense${picked.size === 1 ? "" : "s"}?`)) return;
+    await Promise.all([...picked].map(id => api(`/admin/expenses/${id}`, { method: "DELETE", body: {} }).catch(() => {})));
+    setNotice({ type: "ok", text: `Deleted ${picked.size} expense(s).` });
+    setPicked(new Set());
+    load();
+  }
 
   async function add(e) {
     e.preventDefault();
@@ -206,14 +277,29 @@ function Expenses() {
       </form>
 
       {error && <div className="notice bad" role="alert">{error}</div>}
-      <ExportBar name="expenses" rows={rows} />
-      {loading ? <p>Loading expenses…</p> : rows.length === 0 ? <p className="empty-cell">No expenses recorded yet.</p> : (
+      <div className="admin-toolbar">
+        <select className="input" aria-label="Filter expense category" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+          <option value="all">All categories</option>
+          {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <input className="input" type="search" aria-label="Search expenses" placeholder="Search date or note…" value={query} onChange={e => setQuery(e.target.value)} />
+        <ExportBar name="expenses" rows={shown} />
+      </div>
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk expense actions">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn danger small" onClick={bulkRemove}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+      {loading ? <p>Loading expenses…</p> : shown.length === 0 ? <p className="empty-cell">{rows.length === 0 ? "No expenses recorded yet." : "No expenses match your filter."}</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
-            <thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
+            <thead><tr><th scope="col"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all expenses shown" /></th><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
             <tbody>
-              {rows.map(r => (
+              {shown.map(r => (
                 <tr key={r.id}>
+                  <td><input type="checkbox" checked={picked.has(r.id)} onChange={() => togglePick(r.id)} aria-label={`Select expense ${r.id}`} /></td>
                   <td>{r.day}</td><td>{r.category}</td><td>{rupees(r.amount)}</td><td>{r.note}</td>
                   <td><button className="btn ghost small danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>
@@ -225,6 +311,8 @@ function Expenses() {
     </div>
   );
 }
+
+
 
 // ── Daily sales ─────────────────────────────────────────
 function Sales() {
@@ -303,6 +391,8 @@ function Sales() {
     </div>
   );
 }
+
+
 
 // ── Reports ─────────────────────────────────────────────
 function Reports() {
@@ -386,21 +476,27 @@ function Reports() {
   );
 }
 
+
+
 // ── Bills and GST ───────────────────────────────────────
 function Gst() {
   const [from, setFrom] = useState(`${todayIST().slice(0, 7)}-01`);
   const [to, setTo] = useState(todayIST);
   const { rows, loading, error } = useList(`/admin/gst?from=${from}&to=${to}`);
+  const creditNotes = useList(`/admin/credit-notes?from=${from}&to=${to}`);
   const paid = rows.filter(r => r.status === "paid");
   const own = paid.filter(r => !r.source);
   const sum = (list, key) => Math.round(list.reduce((s, r) => s + r[key], 0) * 100) / 100;
+  const cnTotal = sum(creditNotes.rows || [], "amount");
+  const netCollected = Math.max(0, sum(own, "total") - cnTotal);
   const totals = [
     ["Bills paid", paid.length],
-    ["Taxable value", sum(own, "taxable")],
-    ["CGST", sum(own, "cgst")],
-    ["SGST", sum(own, "sgst")],
-    ["Collected", rupees(sum(own, "total"))],
-    ["Via delivery apps (GST paid by app)", rupees(sum(paid.filter(r => r.source), "total"))],
+    ["Taxable value", rupees(sum(own, "taxable"))],
+    ["CGST", rupees(sum(own, "cgst"))],
+    ["SGST", rupees(sum(own, "sgst"))],
+    ["Credit notes", `${(creditNotes.rows || []).length} (−${rupees(cnTotal)})`],
+    ["Net collected", rupees(netCollected)],
+    ["Via delivery apps", rupees(sum(paid.filter(r => r.source), "total"))],
   ];
   const sheet = rows.map(r => ({
     Invoice: r.invoice_no, Date: r.invoice_day, Status: r.status, Channel: r.source || "restaurant", Subtotal: r.subtotal, Discount: r.discount,
@@ -428,12 +524,17 @@ function Gst() {
   );
 }
 
+
+
 // ── Purchases ───────────────────────────────────────────
-function Purchases() {
+function Purchases({ initialItemId = "" }) {
   const { rows, loading, error, load } = useList("/admin/purchases");
   const stock = useList("/admin/inventory");
   const [notice, setNotice] = useState({ type: "", text: "" });
-  const [form, setForm] = useState({ day: todayIST(), supplier: "", itemId: "", quantity: "", amount: "" });
+  const [form, setForm] = useState({ day: todayIST(), supplier: "", itemId: initialItemId, quantity: "", amount: "" });
+  useEffect(() => {
+    if (initialItemId) setForm(f => ({ ...f, itemId: String(initialItemId) }));
+  }, [initialItemId]);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
   const done = text => { setNotice({ type: "ok", text }); load(); stock.load(); };
   const fail = err => setNotice({ type: "error", text: err.message });
@@ -480,6 +581,8 @@ function Purchases() {
   );
 }
 
+
+
 // ── Day end ─────────────────────────────────────────────
 function DayEnd() {
   const [day, setDay] = useState(todayIST);
@@ -509,6 +612,420 @@ function DayEnd() {
         </div>
       )}
       <ExportBar name={`day-${day}`} rows={lines.map(([Item, Value]) => ({ Item, Value }))} />
+    </div>
+  );
+}
+
+// ── Recipes / BOM & Auto Stock Movements ────────────────
+function Recipes() {
+  const { rows: recipes, load } = useList("/admin/recipes");
+  const { rows: stock } = useList("/admin/inventory");
+  const { rows: movements, load: loadMovements } = useList("/admin/stock-movements");
+  const [menu, setMenu] = useState([]);
+  const [dishId, setDishId] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [qty, setQty] = useState("");
+  const [notice, setNotice] = useState({ type: "", text: "" });
+
+  useEffect(() => {
+    api("/menu").then(list => {
+      setMenu(list);
+      if (list[0]) setDishId(list[0].id);
+    }).catch(() => {});
+  }, []);
+
+  const currentLines = recipes.filter(r => r.dish_id === dishId);
+  async function addLine(e) {
+    e.preventDefault();
+    const id = Number(itemId);
+    const amount = Number(qty);
+    if (!dishId || !id || !(amount > 0)) return;
+    const next = [...currentLines.filter(l => l.item_id !== id).map(l => ({ item_id: l.item_id, qty_per_serving: l.qty_per_serving })), { item_id: id, qty_per_serving: amount }];
+    try {
+      await api(`/admin/recipes/${dishId}`, { method: "PUT", body: { lines: next } });
+      setQty("");
+      setNotice({ type: "ok", text: "Recipe line saved. Paid orders will auto-deduct this ingredient." });
+      load();
+    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+  }
+  async function removeLine(lineItemId) {
+    const next = currentLines.filter(l => l.item_id !== lineItemId).map(l => ({ item_id: l.item_id, qty_per_serving: l.qty_per_serving }));
+    try {
+      await api(`/admin/recipes/${dishId}`, { method: "PUT", body: { lines: next } });
+      load();
+    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+  }
+
+  return (
+    <div>
+      <Notice notice={notice} />
+      <form className="inline-form" onSubmit={addLine}>
+        <div className="field"><label htmlFor="rc-dish">Dish</label><select id="rc-dish" className="input" value={dishId} onChange={e => setDishId(e.target.value)}>{menu.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+        <div className="field"><label htmlFor="rc-item">Ingredient</label><select id="rc-item" className="input" value={itemId} onChange={e => setItemId(e.target.value)} required><option value="">Choose…</option>{stock.map(i => <option key={i.id} value={i.id}>{i.name} ({i.unit})</option>)}</select></div>
+        <div className="field"><label htmlFor="rc-qty">Per serving</label><input id="rc-qty" className="input" type="number" step="0.01" min="0.01" value={qty} onChange={e => setQty(e.target.value)} required /></div>
+        <button className="btn">Add to recipe</button>
+      </form>
+      <h3>Recipe for {menu.find(d => d.id === dishId)?.name || dishId}</h3>
+      {currentLines.length === 0 ? <p className="empty">No ingredients linked yet. Add one above to enable automatic stock deduction on paid orders.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Recipe lines"><table className="admin-table">
+          <thead><tr><th>Ingredient</th><th>Qty / serving</th><th><span className="sr-only">Remove</span></th></tr></thead>
+          <tbody>{currentLines.map(l => <tr key={l.item_id}><td>{l.item_name}</td><td>{l.qty_per_serving} {l.unit}</td><td><button className="btn ghost small danger" onClick={() => removeLine(l.item_id)}>Remove</button></td></tr>)}</tbody>
+        </table></div>
+      )}
+      <div className="section-head"><h3>Recent automatic stock deductions</h3><button className="btn ghost small" onClick={loadMovements}>Refresh</button></div>
+      {movements.length === 0 ? <p className="empty">No stock movements recorded yet.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Stock movements"><table className="admin-table">
+          <thead><tr><th>When</th><th>Item</th><th>Change</th><th>Reason</th></tr></thead>
+          <tbody>{movements.slice(0, 30).map(m => <tr key={m.id}><td>{new Date(m.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</td><td>{m.item_name}</td><td>{m.delta}</td><td>{m.reason}</td></tr>)}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+
+
+
+// ── Cash-drawer shifts (open / blind close) ─────────────
+function Shifts() {
+  const [data, setData] = useState({ active: null, history: [] });
+  const [cash, setCash] = useState("0");
+  const [note, setNote] = useState("");
+  const [notice, setNotice] = useState({ type: "", text: "" });
+  const load = () => api("/admin/shifts").then(setData).catch(e => setNotice({ type: "bad", text: e.message }));
+  useEffect(() => { load(); }, []);
+
+  async function submit(e) {
+    e.preventDefault();
+    const open = Boolean(data.active);
+    const path = open ? "/admin/shifts/close" : "/admin/shifts/open";
+    const body = open ? { counted_cash: Number(cash), note } : { opening_cash: Number(cash), note };
+    try {
+      const res = await api(path, { method: "POST", body });
+      setCash("0");
+      setNote("");
+      setNotice({ type: "ok", text: open ? `Shift #${res.id} closed. Variance: ${rupees(res.variance)}.` : `Shift #${res.id} opened with ${rupees(res.opening_cash)}.` });
+      load();
+    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+  }
+
+  return (
+    <div>
+      <Notice notice={notice} />
+      <div className="card">
+        <h3>{data.active ? `Shift #${data.active.id} is OPEN` : "No active shift"}</h3>
+        {data.active && <p>Opened by {data.active.opened_by} at {new Date(data.active.opened_at).toLocaleString("en-IN")} with {rupees(data.active.opening_cash)} float.</p>}
+        <form className="inline-form" onSubmit={submit}>
+          <div className="field"><label htmlFor="sh-cash">{data.active ? "Counted cash in drawer (₹)" : "Opening float (₹)"}</label><input id="sh-cash" className="input" type="number" min="0" step="1" value={cash} onChange={e => setCash(e.target.value)} required /></div>
+          <div className="field"><label htmlFor="sh-note">Note (optional)</label><input id="sh-note" className="input" value={note} onChange={e => setNote(e.target.value)} maxLength={200} /></div>
+          <button className={data.active ? "btn danger" : "btn"}>{data.active ? "Close shift" : "Open shift"}</button>
+        </form>
+      </div>
+      <h3>Shift history</h3>
+      {data.history.length === 0 ? <p className="empty">No shifts recorded yet.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Shift history"><table className="admin-table">
+          <thead><tr><th>#</th><th>Status</th><th>Opened</th><th>Float</th><th>Expected</th><th>Counted</th><th>Variance</th></tr></thead>
+          <tbody>{data.history.map(s => (
+            <tr key={s.id}><td>{s.id}</td><td>{s.status}</td><td>{s.opened_by} · {new Date(s.opened_at).toLocaleDateString("en-IN")}</td><td>{rupees(s.opening_cash)}</td><td>{s.status === "closed" ? rupees(s.expected_cash) : "—"}</td><td>{s.status === "closed" ? rupees(s.counted_cash) : "—"}</td><td style={{ color: s.variance < 0 ? "var(--chilli)" : undefined }}>{s.status === "closed" ? rupees(s.variance) : "—"}</td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+
+// ── Suppliers directory & purchase totals ───────────────
+function Suppliers() {
+  const { rows, loading, error, load } = useList("/admin/suppliers");
+  const [form, setForm] = useState({ name: "", phone: "", gstin: "", email: "", terms_days: "0" });
+  const [query, setQuery] = useState("");
+  const [termsFilter, setTermsFilter] = useState("all");
+  const [picked, setPicked] = useState(() => new Set());
+  const [notice, setNotice] = useState({ type: "", text: "" });
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  async function add(e) {
+    e.preventDefault();
+    try {
+      await api("/admin/suppliers", { method: "POST", body: { ...form, terms_days: Number(form.terms_days) || 0 } });
+      setForm({ name: "", phone: "", gstin: "", email: "", terms_days: "0" });
+      setNotice({ type: "ok", text: "Supplier added." });
+      load();
+    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+  }
+  async function remove(id) {
+    if (!window.confirm("Remove this supplier?")) return;
+    try {
+      await api(`/admin/suppliers/${id}`, { method: "DELETE", body: {} });
+      setPicked(p => { const n = new Set(p); n.delete(id); return n; });
+      setNotice({ type: "ok", text: "Supplier removed." });
+      load();
+    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+  }
+
+  const q = query.trim().toLowerCase();
+  const shown = rows.filter(s => {
+    if (termsFilter === "cash" && Number(s.terms_days) > 0) return false;
+    if (termsFilter === "credit" && !(Number(s.terms_days) > 0)) return false;
+    if (!q) return true;
+    return [s.name, s.phone, s.gstin, s.email].some(v => (v || "").toLowerCase().includes(q));
+  });
+  const togglePick = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = shown.length > 0 && shown.every(s => picked.has(s.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(s => s.id)));
+  async function bulkRemove() {
+    if (!window.confirm(`Remove ${picked.size} selected supplier${picked.size === 1 ? "" : "s"}?`)) return;
+    await Promise.all([...picked].map(id => api(`/admin/suppliers/${id}`, { method: "DELETE", body: {} }).catch(() => {})));
+    setNotice({ type: "ok", text: `Removed ${picked.size} supplier(s).` });
+    setPicked(new Set());
+    load();
+  }
+
+  return (
+    <div>
+      <Notice notice={notice} />
+      <form className="inline-form" onSubmit={add} aria-label="Add supplier">
+        <div className="field"><label htmlFor="sp-name">Supplier name</label><input id="sp-name" className="input" value={form.name} onChange={set("name")} maxLength={100} required /></div>
+        <div className="field"><label htmlFor="sp-phone">Phone</label><input id="sp-phone" className="input" value={form.phone} onChange={set("phone")} maxLength={20} /></div>
+        <div className="field"><label htmlFor="sp-gstin">GSTIN</label><input id="sp-gstin" className="input" value={form.gstin} onChange={set("gstin")} maxLength={15} placeholder="Optional" /></div>
+        <div className="field"><label htmlFor="sp-terms">Credit days</label><input id="sp-terms" className="input" type="number" min="0" value={form.terms_days} onChange={set("terms_days")} /></div>
+        <button className="btn">Add supplier</button>
+      </form>
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      <div className="admin-toolbar">
+        <input className="input" type="search" aria-label="Search suppliers" placeholder="Search name, phone or GSTIN…" value={query} onChange={e => setQuery(e.target.value)} />
+        <select className="input" aria-label="Filter payment terms" value={termsFilter} onChange={e => setTermsFilter(e.target.value)}>
+          <option value="all">All terms</option>
+          <option value="cash">Cash only</option>
+          <option value="credit">Credit terms</option>
+        </select>
+        <ExportBar name="suppliers" rows={shown} />
+      </div>
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar" role="group" aria-label="Bulk supplier actions">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn danger small" onClick={bulkRemove}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+      {loading ? <p>Loading suppliers…</p> : shown.length === 0 ? <p className="empty">{rows.length === 0 ? "No suppliers added yet." : "No suppliers match your filter."}</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Suppliers"><table className="admin-table">
+          <thead><tr><th scope="col"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all suppliers shown" /></th><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">GSTIN</th><th scope="col">Terms</th><th scope="col">Purchases</th><th scope="col">Total spent</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
+          <tbody>{shown.map(s => (
+            <tr key={s.id}>
+              <td data-label="Select"><input type="checkbox" checked={picked.has(s.id)} onChange={() => togglePick(s.id)} aria-label={`Select ${s.name}`} /></td>
+              <td data-label="Name">{s.name}</td>
+              <td data-label="Phone">{s.phone || "—"}</td>
+              <td data-label="GSTIN">{s.gstin || "—"}</td>
+              <td data-label="Terms">{s.terms_days ? `${s.terms_days}d` : "Cash"}</td>
+              <td data-label="Purchases">{s.purchase_count}</td>
+              <td data-label="Total spent">{rupees(s.total_purchased)}</td>
+              <td data-label=""><button className="btn ghost small danger" onClick={() => remove(s.id)}>Delete</button></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+
+// ── Wastage / Spoilage Log ──────────────────────────────
+function Wastage() {
+  const toast = useToast();
+  const { rows, loading, error, load } = useList("/admin/wastage");
+  const stock = useList("/admin/inventory");
+  const [form, setForm] = useState({ day: todayIST(), itemId: "", quantity: "", cost: "", reason: "Spoiled" });
+  const [notice, setNotice] = useState({ type: "", text: "" });
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  const monthKey = todayIST().slice(0, 7);
+  const monthLoss = rows.filter(r => r.day.startsWith(monthKey)).reduce((s, r) => s + (r.cost || 0), 0);
+
+  async function add(e) {
+    e.preventDefault();
+    try {
+      await api("/admin/wastage", {
+        method: "POST",
+        body: { day: form.day, itemId: Number(form.itemId), quantity: Number(form.quantity), cost: Number(form.cost || 0), reason: form.reason },
+      });
+      setForm(f => ({ ...f, itemId: "", quantity: "", cost: "" }));
+      setNotice({ type: "ok", text: "Wastage logged and stock deducted." });
+      toast.success("Wastage logged. Stock ledger updated.");
+      load();
+      stock.load();
+    } catch (err) {
+      setNotice({ type: "bad", text: err.message });
+      toast.error(err.message);
+    }
+  }
+
+  async function undo(w) {
+    try {
+      await api(`/admin/wastage/${w.id}`, { method: "DELETE", body: {} });
+      setNotice({ type: "ok", text: `Restored ${w.quantity} ${w.unit} of ${w.item_name}.` });
+      toast.info("Wastage entry reversed.");
+      load();
+      stock.load();
+    } catch (err) { toast.error(err.message); }
+  }
+
+  return (
+    <div>
+      <Notice notice={notice} />
+      <p className="lead">Estimated wastage loss this month: <strong>{rupees(monthLoss)}</strong></p>
+      <form className="inline-form" onSubmit={add} aria-label="Log kitchen wastage">
+        <div className="field"><label htmlFor="ws-day">Date</label><input id="ws-day" className="input" type="date" value={form.day} onChange={set("day")} required /></div>
+        <div className="field"><label htmlFor="ws-item">Stock item</label>
+          <select id="ws-item" className="input" value={form.itemId} onChange={set("itemId")} required>
+            <option value="">Choose…</option>
+            {stock.rows.map(i => <option key={i.id} value={i.id}>{i.name} ({i.quantity} {i.unit})</option>)}
+          </select>
+        </div>
+        <div className="field"><label htmlFor="ws-qty">Qty wasted</label><input id="ws-qty" className="input" type="number" min="0.01" step="any" value={form.quantity} onChange={set("quantity")} required /></div>
+        <div className="field"><label htmlFor="ws-cost">Est. cost (₹)</label><input id="ws-cost" className="input" type="number" min="0" step="1" value={form.cost} onChange={set("cost")} placeholder="0" /></div>
+        <div className="field"><label htmlFor="ws-reason">Reason</label>
+          <select id="ws-reason" className="input" value={form.reason} onChange={set("reason")}>
+            <option>Spoiled</option>
+            <option>Expired</option>
+            <option>Burnt / kitchen error</option>
+            <option>Dropped / damaged</option>
+            <option>Quality reject</option>
+          </select>
+        </div>
+        <button className="btn" type="submit">Log wastage</button>
+      </form>
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      <ExportBar name="wastage-log" rows={rows} />
+      {loading ? <p>Loading wastage log…</p> : rows.length === 0 ? <p className="empty">No wastage logged yet. Keep tracking to cut kitchen costs.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Wastage log"><table className="admin-table">
+          <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Est. cost</th><th>Reason</th><th>By</th><th><span className="sr-only">Undo</span></th></tr></thead>
+          <tbody>{rows.map(w => (
+            <tr key={w.id}>
+              <td data-label="Date">{w.day}</td>
+              <td data-label="Item"><strong>{w.item_name}</strong></td>
+              <td data-label="Qty">{w.quantity} {w.unit}</td>
+              <td data-label="Est. cost">{rupees(w.cost)}</td>
+              <td data-label="Reason"><span className="status-chip amber">{w.reason}</span></td>
+              <td data-label="By">{w.recorded_by || "—"}</td>
+              <td data-label=""><button className="btn ghost small" onClick={() => undo(w)}>Undo</button></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+
+// ── Coupons / Promo Codes ───────────────────────────────
+function Coupons() {
+  const toast = useToast();
+  const { rows, loading, error, load } = useList("/admin/coupons");
+  const [form, setForm] = useState({ code: "", kind: "percent", value: "10", min_order: "200", max_discount: "100", expires_at: "", note: "" });
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(() => new Set());
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const makeCode = () => {
+    const words = ["TASTY", "JODHPUR", "FEAST", "WELCOME", "SPICE", "SAVE"];
+    const w = words[Math.floor(Math.random() * words.length)];
+    setForm(f => ({ ...f, code: `${w}${Math.floor(10 + Math.random() * 89)}` }));
+  };
+
+  async function add(e) {
+    e.preventDefault();
+    try {
+      await api("/admin/coupons", {
+        method: "POST",
+        body: { ...form, value: Number(form.value), min_order: Number(form.min_order || 0), max_discount: Number(form.max_discount || 0) },
+      });
+      setForm({ code: "", kind: "percent", value: "10", min_order: "200", max_discount: "100", expires_at: "", note: "" });
+      toast.success("Coupon created and ready to use at POS.");
+      load();
+    } catch (err) { toast.error(err.message); }
+  }
+
+  async function toggle(c) {
+    try {
+      await api(`/admin/coupons/${c.id}`, { method: "PATCH", body: { active: !c.active } });
+      toast.info(`${c.code} ${c.active ? "paused" : "activated"}.`);
+      load();
+    } catch (err) { toast.error(err.message); }
+  }
+
+  async function remove(id) {
+    try {
+      await api(`/admin/coupons/${id}`, { method: "DELETE", body: {} });
+      setPicked(p => { const n = new Set(p); n.delete(id); return n; });
+      toast.success("Coupon deleted.");
+      load();
+    } catch (err) { toast.error(err.message); }
+  }
+
+  const q = query.trim().toLowerCase();
+  const shown = rows.filter(c => !q || `${c.code} ${c.note}`.toLowerCase().includes(q));
+  const togglePick = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOn = shown.length > 0 && shown.every(c => picked.has(c.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(c => c.id)));
+  async function bulkRemove() {
+    await Promise.all([...picked].map(id => api(`/admin/coupons/${id}`, { method: "DELETE", body: {} }).catch(() => {})));
+    toast.success(`Deleted ${picked.size} coupon(s).`);
+    setPicked(new Set());
+    load();
+  }
+
+  return (
+    <div>
+      <form className="inline-form" onSubmit={add} aria-label="Create promo coupon">
+        <div className="field" style={{ flex: "1 1 215px", minWidth: 200 }}>
+          <label htmlFor="cp-code">Code</label>
+          <div className="url-row">
+            <input id="cp-code" className="input" style={{ textTransform: "uppercase", minWidth: 0, width: "100%" }} placeholder="SAVE10" maxLength={24} value={form.code} onChange={set("code")} required />
+            <button type="button" className="btn ghost small" style={{ flex: "none" }} onClick={makeCode}>Auto</button>
+          </div>
+        </div>
+        <div className="field"><label htmlFor="cp-kind">Type</label>
+          <select id="cp-kind" className="input" value={form.kind} onChange={set("kind")}>
+            <option value="percent">Percent (%)</option>
+            <option value="flat">Flat (₹)</option>
+          </select>
+        </div>
+        <div className="field"><label htmlFor="cp-val">{form.kind === "percent" ? "Percent off" : "Flat off (₹)"}</label><input id="cp-val" className="input" type="number" min="1" max={form.kind === "percent" ? 100 : 100000} value={form.value} onChange={set("value")} required /></div>
+        <div className="field"><label htmlFor="cp-min">Min order (₹)</label><input id="cp-min" className="input" type="number" min="0" value={form.min_order} onChange={set("min_order")} /></div>
+        {form.kind === "percent" && <div className="field"><label htmlFor="cp-max">Max cap (₹)</label><input id="cp-max" className="input" type="number" min="0" value={form.max_discount} onChange={set("max_discount")} /></div>}
+        <div className="field"><label htmlFor="cp-exp">Expires (optional)</label><input id="cp-exp" className="input" type="date" value={form.expires_at} onChange={set("expires_at")} /></div>
+        <button className="btn" type="submit">Create coupon</button>
+      </form>
+      {error && <div className="notice bad" role="alert">{error}</div>}
+      <div className="admin-toolbar">
+        <input className="input" type="search" placeholder="Search coupon code…" value={query} onChange={e => setQuery(e.target.value)} />
+        <ExportBar name="coupons" rows={shown} />
+      </div>
+      {picked.size > 0 && (
+        <div className="admin-toolbar bulk-bar">
+          <span><strong>{picked.size}</strong> selected</span>
+          <button className="btn danger small" onClick={bulkRemove}>Delete selected</button>
+          <button className="btn ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+        </div>
+      )}
+      {loading ? <p>Loading coupons…</p> : shown.length === 0 ? <p className="empty">No promo coupons yet. Create one above to run offers &amp; happy hours.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Coupons"><table className="admin-table">
+          <thead><tr><th><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all coupons" /></th><th>Code</th><th>Offer</th><th>Min order</th><th>Expiry</th><th>Uses</th><th>Status</th><th><span className="sr-only">Delete</span></th></tr></thead>
+          <tbody>{shown.map(c => (
+            <tr key={c.id}>
+              <td data-label="Select"><input type="checkbox" checked={picked.has(c.id)} onChange={() => togglePick(c.id)} aria-label={`Select ${c.code}`} /></td>
+              <td data-label="Code"><code className="coupon-badge">{c.code}</code></td>
+              <td data-label="Offer">{c.kind === "percent" ? `${c.value}% off${c.max_discount ? ` (up to ₹${c.max_discount})` : ""}` : `${rupees(c.value)} off`}</td>
+              <td data-label="Min order">{c.min_order ? rupees(c.min_order) : "Any"}</td>
+              <td data-label="Expiry">{c.expires_at || "No expiry"}</td>
+              <td data-label="Uses">{c.uses}</td>
+              <td data-label="Status">
+                <button className={`pill ${c.active ? "pill-on" : "pill-off"}`} onClick={() => toggle(c)}>
+                  {c.active ? "Active" : "Paused"}
+                </button>
+              </td>
+              <td data-label=""><button className="btn ghost small danger" onClick={() => remove(c.id)}>Delete</button></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
     </div>
   );
 }

@@ -64,15 +64,27 @@ final appTheme = ThemeData(
       color: ink,
     ),
   ),
-  navigationBarTheme: const NavigationBarThemeData(
+  navigationBarTheme: NavigationBarThemeData(
+    height: 68,
+    elevation: 0,
     backgroundColor: Colors.white,
-    indicatorColor: marigold,
-    labelTextStyle: WidgetStatePropertyAll(
-      TextStyle(
+    surfaceTintColor: Colors.transparent,
+    indicatorColor: indigo.withValues(alpha: 0.12),
+    indicatorShape: const StadiumBorder(),
+    iconTheme: WidgetStateProperty.resolveWith(
+      (s) => IconThemeData(
+        size: 24,
+        color: s.contains(WidgetState.selected) ? indigo : soft,
+      ),
+    ),
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (s) => TextStyle(
         fontFamily: 'Jakarta',
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: ink,
+        fontSize: 12,
+        fontWeight: s.contains(WidgetState.selected)
+            ? FontWeight.w800
+            : FontWeight.w600,
+        color: s.contains(WidgetState.selected) ? indigo : soft,
       ),
     ),
   ),
@@ -80,28 +92,53 @@ final appTheme = ThemeData(
     backgroundColor: Colors.white,
     indicatorColor: wash,
   ),
-  cardTheme: const CardThemeData(
+  cardTheme: CardThemeData(
     color: Colors.white,
     elevation: 0,
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      side: BorderSide(color: line),
-      borderRadius: BorderRadius.all(Radius.circular(20)),
+      side: BorderSide(color: line.withValues(alpha: 0.9)),
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
     ),
   ),
   inputDecorationTheme: const InputDecorationTheme(
     filled: true,
     fillColor: Colors.white,
+    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(14)),
       borderSide: BorderSide(color: line),
     ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(14)),
+      borderSide: BorderSide(color: indigo, width: 1.8),
+    ),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderRadius: BorderRadius.all(Radius.circular(14)),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      shape: const StadiumBorder(),
+      textStyle: const TextStyle(
+        fontFamily: 'Jakarta',
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      shape: const StadiumBorder(),
+      side: const BorderSide(color: indigo, width: 1.4),
+      textStyle: const TextStyle(
+        fontFamily: 'Jakarta',
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
   ),
 );

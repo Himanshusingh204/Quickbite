@@ -1,0 +1,37 @@
+# Jhatpat Bites
+
+> A neighbourhood vegetarian-friendly restaurant in Sardarpura, Jodhpur, Rajasthan, India cooking Indian curries, tandoor starters, South Indian dosas, Indo-Chinese dishes, fast food, sweets, and drinks fresh to order.
+
+## Location & Hours
+- **Address:** Sardarpura, Jodhpur, Rajasthan, India
+- **Coordinates:** 26.2797° N, 73.0051° E
+- **Opening Hours:** Daily, 10:00 AM – 11:00 PM IST
+- **Languages:** English, Hindi (हिन्दी)
+- **Currency:** INR (₹)
+- **Payment Methods:** Cash, UPI, Credit/Debit Cards
+
+## Key Pages
+- [Home](/) — Overview, opening status, today's special, and table ordering guide
+- [Full Menu](/menu) — Searchable menu with prices in rupees, dietary marks, and spice levels
+- [Popular Dishes](/popular) — Guest favourites
+- [Under ₹200](/under-200) — Budget-friendly meals and snacks
+- [Sweets and Drinks](/sweets-and-drinks) — Desserts, lassi, coffee, and coolers
+- [Book a Table & Contact](/contact) — Table reservation requests, enquiries, directions, and WhatsApp
+- [Order by QR](/how-to-order) — Dine-in table QR ordering without installing an app
+- [Allergen Guide](/allergens) — Allergen information per dish
+- [Group Dining](/group-dining) — Bookings for families, celebrations, and office lunches
+- [FAQ](/faq) — Common questions about hours, spice levels, vegetarian options, and payment
+
+## Signature Dishes (Sample INR Prices)
+- Classic Paneer Tikka — ₹320 (tandoor-grilled spiced cottage cheese)
+- Hara Bhara Kebab — ₹280 (spinach and green pea patties)
+- Signature Dal Makhani — ₹420 (slow-cooked black lentils with butter and cream)
+- Shahi Paneer — ₹450 (paneer in rich tomato, cream, and cashew gravy)
+- Artisanal Vada Pav — ₹120 (spiced potato fritter in a soft bun)
+- Golden Spring Rolls — ₹240 (crispy vegetable rolls)
+
+## Policies & Transparency
+- [Privacy Policy](/privacy) — Privacy-first data handling; no third-party ad trackers
+- [Cookies & Storage](/cookies) — Local storage summary
+- [Food Safety & Allergies](/food-safety)
+- [Photo Credits](/credits)

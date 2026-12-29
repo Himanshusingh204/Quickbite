@@ -28,17 +28,21 @@ export function ShareButton({ name }) {
   );
 }
 
-/** Shown only after a table's QR code has been scanned. */
+/** Shown on every available dish: adds to table QR order, or jumps to No-QR booking/pre-order. */
 export function AddToOrder({ item }) {
   const table = useStore(tableStore);
   const qty = useStore(cartStore)[item.id] || 0;
-  if (!table || item.available === false) return null;
-  if (!qty) return <button className="btn marigold small" onClick={() => changeQty(item.id, 1)}>{t("Add to order")}</button>;
+  if (item.available === false) return null;
+  if (!qty) return (
+    <button type="button" className="btn marigold small" onClick={() => changeQty(item.id, 1)}>
+      {table ? t("Add to order") : t("Add to pre-order")}
+    </button>
+  );
   return (
     <span className="stepper">
-      <button onClick={() => changeQty(item.id, -1)} aria-label={`One less ${item.name}`}><PiMinus size={16} /></button>
+      <button type="button" onClick={() => changeQty(item.id, -1)} aria-label={`One less ${item.name}`}><PiMinus size={16} /></button>
       <b aria-live="polite">{qty}</b>
-      <button onClick={() => changeQty(item.id, 1)} aria-label={`One more ${item.name}`}><PiPlus size={16} /></button>
+      <button type="button" onClick={() => changeQty(item.id, 1)} aria-label={`One more ${item.name}`}><PiPlus size={16} /></button>
     </span>
   );
 }

@@ -1,4 +1,4 @@
-/** The favourites: one large dish and four beside it, all visible at once. */
+/** The favourites: one large dish and four beside it — entire cards clickable with crisp hover zoom. */
 import { PiArrowRight } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { fallback } from "./MenuCard.jsx";
@@ -17,10 +17,12 @@ export function Showcase({ items }) {
         </div>
         <ul className="fav-grid">
           {list.map(d => (
-            <li key={d.id} className="reveal">
-              <img src={d.image || placeholderFor(d.category)} alt="" loading="lazy" onError={fallback} />
+            <li key={d.id} className="fav-card reveal in">
+              <Link to={`/dish/${d.id}`} className="fav-cover" aria-label={`${d.name}, ₹${d.price}`}>
+                <img src={d.image || placeholderFor(d.category)} alt="" loading="lazy" decoding="async" onError={fallback} />
+              </Link>
               <SaveButton id={d.id} name={d.name} />
-              <div>
+              <div className="fav-info">
                 <small>{labelFor(d.category)}</small>
                 <h3><Link to={`/dish/${d.id}`}>{d.name}</Link></h3>
                 <span><b>₹{d.price}</b><AddToOrder item={d} /></span>

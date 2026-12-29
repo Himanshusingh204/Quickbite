@@ -3,15 +3,36 @@
  * The dashboard is loaded on demand, so visitors never download it.
  */
 import { t, useLang } from "./lib/i18n.js";
-import { Fragment, lazy, Suspense, useEffect } from "react";
+import { Component, Fragment, lazy, Suspense, useEffect } from "react";
+
+class RouteErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false }); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="wrap pad" style={{ textAlign: "center", minHeight: "48vh", display: "grid", placeContent: "center", gap: 14 }}>
+        <h1>This page didn&apos;t finish loading</h1>
+        <p style={{ color: "var(--soft)", margin: "0 auto" }}>A connection hiccup or older browser cache may have interrupted it.</p>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+          <button type="button" className="btn" onClick={() => window.location.reload()}>Reload page</button>
+          <a className="btn ghost" href="/">Go home</a>
+        </div>
+      </section>
+    );
+  }
+}
 import { Navbar } from "./components/Navbar.jsx";
 import { Footer } from "./components/Footer.jsx";
-import { Link, usePath, navigate } from "./lib/router.jsx";
+import { usePath, navigate } from "./lib/router.jsx";
 import { useApp } from "./store/AppStore.jsx";
 import { useReveal } from "./lib/reveal.js";
 import { ToTop } from "./components/ToTop.jsx";
+import { CommandPalette } from "./components/CommandPalette.jsx";
 import Home from "./pages/Home.jsx";
 import MenuPage from "./pages/Menu.jsx";
+import NotFound from "./pages/NotFound.jsx";
 /** A page that is downloaded the first time someone opens it. */
 const page_ = (load, name = "default") => lazy(() => load().then(m => ({ default: m[name] })));
 const Dish = page_(() => import("./pages/Dish.jsx"));
@@ -21,6 +42,7 @@ const About = page_(() => import("./pages/About.jsx"));
 const Contact = page_(() => import("./pages/Contact.jsx"));
 const PrintMenu = page_(() => import("./pages/PrintMenu.jsx"));
 const Cuisine = page_(() => import("./pages/Cuisine.jsx"));
+const Download = page_(() => import("./pages/Download.jsx"));
 const policies = () => import("./pages/Policies.jsx"), info = () => import("./pages/Info.jsx"), more = () => import("./pages/More.jsx");
 const [Cookies, Cancellation, Accessibility, Allergens, Groups] = ["Cookies", "Cancellation", "Accessibility", "Allergens", "Groups"].map(n => page_(policies, n));
 const [Faq, Privacy, Terms, Credits] = ["Faq", "Privacy", "Terms", "Credits"].map(n => page_(info, n));
@@ -41,6 +63,8 @@ const PAGES = {
   "under-200": [Budget, "Dishes under ₹200 | Jhatpat Bites, Jodhpur", "Every dish priced at ₹200 or less."],
   "sweets-and-drinks": [Sweets, "Sweets and drinks | Jhatpat Bites, Jodhpur", "Desserts, lassi, coffee and coolers."],
   visit: [Visit, "Visit us | Jhatpat Bites, Jodhpur", "Opening hours, address, map and how to pay."],
+  download: [Download, "Download apps | Jhatpat Bites", "Install Jhatpat Bites HQ for macOS, Windows, Linux, iPhone, iPad and Android."],
+  install: [Download, "Install Jhatpat Bites | Every device", "Install Jhatpat Bites HQ for macOS, Windows, Linux, iPhone, iPad and Android."],
   cookies: [Cookies, "Cookies and storage | Jhatpat Bites", "What this site stores on your device."],
   "cancellation-policy": [Cancellation, "Bookings and cancellations | Jhatpat Bites", "How to change or cancel a table request."],
   accessibility: [Accessibility, "Accessibility | Jhatpat Bites", "How we try to make this site usable by everyone."],
@@ -78,6 +102,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [path]);
+
+  useEffect(() => {
     const [, title, description] = route || [null, admin ? "Dashboard | Jhatpat Bites" : "Page not found | Jhatpat Bites", ""];
     document.title = title.replace("Jhatpat Bites", name);
     const meta = (sel, value) => document.querySelector(sel)?.setAttribute("content", value);
@@ -91,9 +119,11 @@ export default function App() {
 
   if (admin) {
     return (
-      <Suspense fallback={<p className="wrap pad">Loading dashboard…</p>}>
-        <AdminPage />
-      </Suspense>
+      <RouteErrorBoundary resetKey={path}>
+        <Suspense fallback={<p className="wrap pad">Loading dashboard…</p>}>
+          <AdminPage />
+        </Suspense>
+      </RouteErrorBoundary>
     );
   }
 
@@ -103,16 +133,13 @@ export default function App() {
       <a className="skip-link" href="#main">{t("Skip to content")}</a>
       <div className={page === "order" ? "ordering" : undefined}><Navbar page={page} /></div>
       <main id="main" tabIndex={-1}>
-        {Page ? <Suspense fallback={<div className="page-wait wrap" aria-busy="true"><div className="skeleton" /><div className="skeleton skeleton-row" /><div className="skeleton skeleton-row" /></div>}><Page key={path + window.location.search} id={decodeURIComponent(param)} /></Suspense> : (
-          <div className="wrap pad center">
-            <h1>Page not found</h1>
-            <p>The page you are looking for does not exist.</p>
-            <Link className="btn" to="/">Go to the home page</Link>
-          </div>
-        )}
+        <RouteErrorBoundary resetKey={path}>
+          {Page ? <Suspense fallback={<div className="page-wait wrap" aria-busy="true"><div className="skeleton" /><div className="skeleton skeleton-row" /><div className="skeleton skeleton-row" /></div>}><Page key={path + window.location.search} id={decodeURIComponent(param)} /></Suspense> : <NotFound />}
+        </RouteErrorBoundary>
       </main>
       <Footer />
       <ToTop />
+      <CommandPalette />
     </Fragment>
   );
 }

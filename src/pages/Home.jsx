@@ -1,7 +1,7 @@
 /** Home: full-screen photo, shortcuts, favourites, the menu explorer and how table ordering works. */
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api.js";
-import { PiQrCode, PiForkKnife, PiReceipt, PiCalendarCheck, PiHeart, PiPrinter, PiWarningCircle, PiUsersThree, PiBookOpenText, PiArrowRight } from "react-icons/pi";
+import { PiQrCode, PiForkKnife, PiReceipt, PiCalendarCheck, PiHeart, PiPrinter, PiWarningCircle, PiUsersThree, PiBookOpenText, PiArrowRight, PiCaretLeft, PiCaretRight } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { fallback } from "../components/MenuCard.jsx";
@@ -30,23 +30,108 @@ const STEPS = [
   [PiReceipt, "Eat, then pay", "Follow your order on your phone and pay at the counter."],
 ];
 
+const HERO_SLIDES = [
+  {
+    src: "/photos/hero.jpg",
+    srcSet: "/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w",
+    alt: "Curries in copper bowls, rice, breads and paneer tikka laid out on a table",
+    title: "Cooked when you order, in the blue city.",
+    sub: "Curries, tandoor, dosas and sweets in Sardarpura, Jodhpur.",
+    cta: ["/menu", "See the menu"],
+  },
+  {
+    src: "/photos/shahi-paneer.jpg",
+    alt: "Creamy shahi paneer curry served hot in a bowl",
+    title: "Rich curries & smoky tandoor favourites.",
+    sub: "Slow-simmered dal makhani, shahi paneer and crisp kebabs made fresh.",
+    cta: ["/cuisine/main-course", "Explore main course"],
+  },
+  {
+    src: "/photos/dum-biryani.jpg",
+    alt: "Fragrant vegetable dum biryani garnished with herbs",
+    title: "Order at your table, or book with zero hassle.",
+    sub: "Scan your table QR or pick a table online before you arrive.",
+    cta: ["/order", "Book or order now"],
+  },
+  {
+    src: "/photos/butter-dosa.jpg",
+    alt: "Golden crispy butter masala dosa served with sambar and chutneys",
+    title: "Golden dosas & budget plates under ₹200.",
+    sub: "Hot South Indian tiffin, street chaat and chilled lassi all day.",
+    cta: ["/under-200", "See under ₹200"],
+  },
+];
+
 export default function Home() {
   const { menu, settings, loading, error, retry } = useApp();
   const special = menu.find(i => i.id === settings.special && i.available !== false);
   const favourites = useMemo(() => menu.filter(i => i.popular && i.available !== false), [menu]);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setSlide(s => (s + 1) % HERO_SLIDES.length), 5500);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const current = HERO_SLIDES[slide];
+  const step = dir => setSlide(s => (s + dir + HERO_SLIDES.length) % HERO_SLIDES.length);
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-media"><img src="/photos/hero.jpg" srcSet="/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w" sizes="100vw" alt="Curries in copper bowls, rice, breads and paneer tikka laid out on a table" fetchPriority="high" width="1344" height="756" /></div>
-        <div className="wrap hero-content">
+      <section
+        className="hero hero-carousel"
+        aria-roledescription="carousel"
+        aria-label="Featured dishes"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+      >
+        <div className="hero-media">
+          {HERO_SLIDES.map((s, i) => (
+            <img
+              key={s.src}
+              src={s.src}
+              srcSet={s.srcSet}
+              sizes="100vw"
+              alt={s.alt}
+              className={i === slide ? "hero-slide active" : "hero-slide"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              loading={i === 0 ? "eager" : "lazy"}
+              aria-hidden={i !== slide}
+              width="1344"
+              height="756"
+            />
+          ))}
+        </div>
+        <div className="wrap hero-content" key={slide}>
           <OpenBadge />
-          <h1>Cooked when you order, in the blue city.</h1>
-          <p>Curries, tandoor, dosas and sweets in {settings.address.split(",")[0]}, Jodhpur.</p>
+          <h1>{current.title}</h1>
+          <p>{slide === 0 ? `Curries, tandoor, dosas and sweets in ${settings.address.split(",")[0]}, Jodhpur.` : current.sub}</p>
           <div className="actions">
-            <Link to="/menu" className="btn marigold"><PiBookOpenText aria-hidden="true" /> See the menu</Link>
+            <Link to={current.cta[0]} className="btn marigold"><PiBookOpenText aria-hidden="true" /> {current.cta[1]}</Link>
             <Link to="/contact" className="btn light"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>
           </div>
+        </div>
+        <div className="hero-controls" aria-label="Carousel controls">
+          <button type="button" className="hero-arrow" onClick={() => step(-1)} aria-label="Previous slide"><PiCaretLeft aria-hidden="true" /></button>
+          <div className="hero-dots" role="tablist" aria-label="Choose slide">
+            {HERO_SLIDES.map((s, i) => (
+              <button
+                key={s.src}
+                type="button"
+                role="tab"
+                aria-selected={i === slide}
+                aria-label={`Show slide ${i + 1}: ${s.title}`}
+                className={i === slide ? "on" : ""}
+                onClick={() => setSlide(i)}
+              />
+            ))}
+          </div>
+          <button type="button" className="hero-arrow" onClick={() => step(1)} aria-label="Next slide"><PiCaretRight aria-hidden="true" /></button>
         </div>
         {special && (
           <Link to={`/dish/${special.id}`} className="hero-special glass">
@@ -147,8 +232,8 @@ function Explorer({ menu }) {
             ))}
           </ul>
           {shown && (
-            <Link to={`/dish/${shown.id}`} className="explorer-photo" tabIndex={-1} aria-hidden="true">
-              <img key={shown.id} src={shown.image || placeholderFor(shown.category)} alt="" onError={fallback} />
+            <Link to={`/dish/${shown.id}`} className="explorer-photo">
+              <img key={shown.id} src={shown.image || placeholderFor(shown.category)} alt={shown.name} onError={fallback} />
               <span className="glass"><b>{shown.name}</b> See the full dish</span>
             </Link>
           )}

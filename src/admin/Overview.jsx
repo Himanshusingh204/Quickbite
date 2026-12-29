@@ -1,20 +1,26 @@
-/** Today: what needs doing, one-tap actions, numbers and charts. Money figures appear only for roles with the finance permission. */
+/** Flagship Overview: executive KPI bento, live kitchen pipeline, compact attention feed, quick action cards & charts. */
 import { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
 import { Empty } from "./Empty.jsx";
 import { useApp } from "../store/AppStore.jsx";
-import { PiPlusCircle, PiForkKnife, PiQrCode, PiReceipt, PiCalendarCheck, PiChatCircleText, PiPackage, PiProhibit, PiUsers, PiCurrencyInr, PiTrendUp, PiCheckCircle, PiArrowRight } from "react-icons/pi";
+import { useToast } from "./toast.jsx";
+import {
+  PiPlusCircle, PiForkKnife, PiQrCode, PiReceipt, PiCalendarCheck, PiChatCircleText,
+  PiPackage, PiProhibit, PiUsers, PiCurrencyInr, PiTrendUp, PiCheckCircle,
+  PiArrowUpRight, PiCookingPot, PiFlame, PiBellRinging, PiChartBar,
+} from "react-icons/pi";
 import { labelFor } from "../constants.js";
 
 const rupees = n => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 const dayIST = offset => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - offset * 86400_000));
 
 export function Overview({ can, go }) {
-  const { menu } = useApp();
+  const { menu, settings } = useApp();
+  const toast = useToast();
   const [data, setData] = useState({ bookings: [], messages: [], sales: [], report: null, stock: [], orders: [], day: null, month: null });
   const [error, setError] = useState("");
   const [again, setAgain] = useState(0);
-  const act = (path, body) => api(path, { method: "PATCH", body }).then(() => setAgain(n => n + 1)).catch(e => setError(e.message));
+  const act = (path, body, okMsg) => api(path, { method: "PATCH", body }).then(() => { setAgain(n => n + 1); if (okMsg) toast.success(okMsg); }).catch(e => { setError(e.message); toast.error(e.message); });
 
   useEffect(() => {
     const from = dayIST(29);
@@ -38,31 +44,42 @@ export function Overview({ can, go }) {
   const unread = data.messages.filter(m => !m.handled);
   const low = data.stock.filter(i => i.low);
   const out = menu.filter(i => i.available === false);
-  // [label, value, icon, tab it opens]
-  const tiles = [
-    data.day && ["Order sales today", rupees(data.day.total), PiReceipt, "backoffice"],
-    data.day && ["Average bill today", rupees(data.day.orders ? Math.round(data.day.total / data.day.orders) : 0), PiCurrencyInr, "backoffice"],
-    can("bookings") && ["New table requests", fresh.length, PiCalendarCheck, "bookings"],
-    can("bookings") && ["Guests expected today", upcoming.filter(b => b.day === today).reduce((s, b) => s + b.guests, 0), PiUsers, "bookings"],
-    can("bookings") && ["Unanswered messages", unread.length, PiChatCircleText, "messages"],
-    can("stock") && ["Low stock items", low.length, PiPackage, "backoffice"],
-    ["Sold-out dishes", out.length, PiProhibit, "dishes"],
-    data.report && ["Sales, last 30 days", rupees(data.report.sales), PiCurrencyInr, "backoffice"],
-    data.report && ["Profit, last 30 days", rupees(data.report.profit), PiTrendUp, "backoffice"],
+
+  const kpis = [
+    data.day && { label: "Order sales today", value: rupees(data.day.total), sub: `${data.day.orders} paid bill${data.day.orders === 1 ? "" : "s"}`, icon: PiReceipt, tone: "blue", tab: "orders" },
+    data.day && { label: "Average bill", value: rupees(data.day.orders ? Math.round(data.day.total / data.day.orders) : 0), sub: "Today's ticket size", icon: PiCurrencyInr, tone: "amber", tab: "insights" },
+    can("bookings") && { label: "Guests expected", value: upcoming.filter(b => b.day === today).reduce((s, b) => s + b.guests, 0), sub: `${fresh.length} new request${fresh.length === 1 ? "" : "s"}`, icon: PiUsers, tone: "emerald", tab: "bookings" },
+    can("bookings") && { label: "Open messages", value: unread.length, sub: unread.length ? "Needs reply" : "Inbox clear", icon: PiChatCircleText, tone: unread.length ? "rose" : "slate", tab: "messages" },
+    can("stock") && { label: "Low stock items", value: low.length, sub: low.length ? "Reorder soon" : "Stock healthy", icon: PiPackage, tone: low.length ? "rose" : "emerald", tab: "backoffice" },
+    { label: "Sold-out dishes", value: out.length, sub: `${menu.length - out.length} of ${menu.length} live`, icon: PiProhibit, tone: out.length ? "amber" : "blue", tab: "dishes" },
+    data.report && { label: "Sales (30 days)", value: rupees(data.report.sales), sub: `${data.report.days} recorded day${data.report.days === 1 ? "" : "s"}`, icon: PiChartBar, tone: "blue", tab: "backoffice" },
+    data.report && { label: "Profit (30 days)", value: rupees(data.report.profit), sub: "Sales minus expenses", icon: PiTrendUp, tone: data.report.profit < 0 ? "rose" : "emerald", tab: "backoffice" },
   ].filter(Boolean);
+
   const actions = [
-    can("orders") && ["Take an order", PiPlusCircle, "orders"],
-    ["Mark a dish sold out", PiForkKnife, "dishes"],
-    can("orders") && ["Print table QR codes", PiQrCode, "tables"],
-    can("finance") && ["Add a sale or expense", PiReceipt, "backoffice"],
+    can("orders") && { label: "Take an order", hint: "POS / Counter / Table", icon: PiPlusCircle, tab: "orders", primary: true },
+    { label: "Manage menu", hint: "Add dishes & photos", icon: PiForkKnife, tab: "dishes" },
+    can("orders") && { label: "Table QR codes", hint: "Print & rotate codes", icon: PiQrCode, tab: "tables" },
+    can("finance") && { label: "Accounts & GST", hint: "Sales, shifts & bills", icon: PiReceipt, tab: "backoffice" },
   ].filter(Boolean);
-  const kitchen = [["new", "New"], ["preparing", "Cooking"], ["ready", "Ready"], ["served", "To be paid"]];
+
+  const kitchen = [
+    ["new", "New", "rose", PiBellRinging],
+    ["preparing", "Cooking", "amber", PiFlame],
+    ["ready", "Ready", "emerald", PiCookingPot],
+    ["served", "To be paid", "blue", PiReceipt],
+  ];
+
   const todo = [
-    ...fresh.slice(0, 4).map(b => ({ key: `b${b.id}`, Icon: PiCalendarCheck, text: `${b.name}, ${b.guests} guests, ${b.day} at ${b.time}`, call: b.phone, label: "Confirm", run: () => act(`/admin/bookings/${b.id}`, { status: "confirmed" }) })),
-    ...unread.slice(0, 4).map(m => ({ key: `m${m.id}`, Icon: PiChatCircleText, text: `${m.name}: ${m.message}`, call: m.phone, label: "Mark answered", run: () => act(`/admin/messages/${m.id}`, { handled: true }) })),
+    ...fresh.slice(0, 4).map(b => ({ key: `b${b.id}`, Icon: PiCalendarCheck, text: `${b.name} · ${b.guests} guests · ${b.day} at ${b.time}`, call: b.phone, label: "Confirm", run: () => act(`/admin/bookings/${b.id}`, { status: "confirmed" }, `Confirmed booking for ${b.name}.`) })),
+    ...unread.slice(0, 4).map(m => ({ key: `m${m.id}`, Icon: PiChatCircleText, text: `${m.name}: ${m.message}`, call: m.phone, label: "Mark answered", run: () => act(`/admin/messages/${m.id}`, { handled: true }, `Marked ${m.name}'s message answered.`) })),
     ...(low.length ? [{ key: "low", Icon: PiPackage, text: `Running low: ${low.map(i => i.name).join(", ")}`, label: "Open stock", run: () => go("backoffice") }] : []),
     ...(out.length ? [{ key: "out", Icon: PiProhibit, text: `Sold out: ${out.map(i => i.name).join(", ")}`, label: "Open dishes", run: () => go("dishes") }] : []),
   ];
+
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const todayPretty = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
   const sales = Array.from({ length: 30 }, (_, i) => {
     const day = dayIST(29 - i);
@@ -71,47 +88,108 @@ export function Overview({ can, go }) {
   });
 
   return (
-    <>
-      {error && <p className="notice bad" role="alert">{error}</p>}
-      <div className="quick">
-        {actions.map(([label, Icon, tab]) => <button key={label} onClick={() => go(tab)}><Icon aria-hidden="true" />{label}</button>)}
-      </div>
-      {can("orders") && (
-        <div className="pipeline" aria-label="Kitchen now">
-          {kitchen.map(([status, label]) => {
-            const n = data.orders.filter(o => o.status === status).length;
-            return <button key={status} className={`stage stage-${status}${n ? " busy" : ""}`} onClick={() => go("orders")}><b>{n}</b><span>{label}</span></button>;
-          })}
+    <div className="ov-wrap">
+      <section className="ov-banner">
+        <div className="ov-banner-copy">
+          <span className="ov-date-pill">{todayPretty}</span>
+          <h2>{greeting}, {settings.name}</h2>
+          <p>{todo.length ? `${todo.length} task${todo.length === 1 ? "" : "s"} waiting for your review.` : "Kitchen, tables, and inbox are all running smoothly."}</p>
         </div>
-      )}
-      <div className="todo">
-        <h2>Needs attention</h2>
-        {todo.length === 0 ? <Empty icon={PiCheckCircle} title="All caught up" text="New requests and messages will appear here." /> : (
-          <ul>
-            {todo.map(({ key, Icon, text, call, label, run }) => (
-              <li key={key}>
-                <Icon aria-hidden="true" /><span>{text}</span>
-                {call && <a className="btn ghost small" href={`tel:${call}`}>Call</a>}
-                <button className="btn small" onClick={run}>{label}</button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="tiles">
-        {tiles.map(([label, value, Icon, tab]) => (
-          <button className="tile" key={label} onClick={() => go(tab)}>
-            <Icon aria-hidden="true" /><span>{label}</span><b>{value}</b><PiArrowRight aria-hidden="true" className="tile-go" />
+        <div className="ov-banner-stats">
+          {data.day && (
+            <div className="ov-hero-stat">
+              <span>Today&apos;s revenue</span>
+              <strong>{rupees(data.day.total)}</strong>
+            </div>
+          )}
+          <div className="ov-hero-stat">
+            <span>Live dishes</span>
+            <strong>{menu.length - out.length}<em>/{menu.length}</em></strong>
+          </div>
+        </div>
+      </section>
+
+      {error && <p className="notice bad" role="alert">{error}</p>}
+
+      <div className="ov-actions">
+        {actions.map(({ label, hint, icon: Icon, tab, primary }) => (
+          <button key={label} type="button" className={`ov-action${primary ? " is-primary" : ""}`} onClick={() => go(tab)}>
+            <span className="ov-action-ic"><Icon aria-hidden="true" /></span>
+            <span className="ov-action-txt"><strong>{label}</strong><small>{hint}</small></span>
+            <PiArrowUpRight className="ov-action-go" aria-hidden="true" />
           </button>
         ))}
       </div>
+
+      <div className="ov-kpi-grid">
+        {kpis.map(({ label, value, sub, icon: Icon, tone, tab }) => (
+          <button type="button" className={`ov-kpi tone-${tone}`} key={label} onClick={() => go(tab)}>
+            <div className="ov-kpi-top">
+              <span className="ov-kpi-ic"><Icon aria-hidden="true" /></span>
+              <PiArrowUpRight className="ov-kpi-arrow" aria-hidden="true" />
+            </div>
+            <span className="ov-kpi-label">{label}</span>
+            <b className="ov-kpi-val">{value}</b>
+            <small className="ov-kpi-sub">{sub}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="ov-mid-grid">
+        {can("orders") && (
+          <section className="ov-panel" aria-label="Kitchen pipeline">
+            <div className="ov-panel-head">
+              <h3><PiCookingPot aria-hidden="true" /> Live kitchen</h3>
+              <button type="button" className="btn ghost small" onClick={() => go("orders")}>Open board</button>
+            </div>
+            <div className="ov-kitchen-list">
+              {kitchen.map(([status, label, tone, Icon]) => {
+                const n = data.orders.filter(o => o.status === status).length;
+                return (
+                  <button key={status} type="button" className={`ov-k-row tone-${tone}${n ? " is-busy" : ""}`} onClick={() => go("orders")}>
+                    <span className="ov-k-ic"><Icon aria-hidden="true" /></span>
+                    <span className="ov-k-label">{label}</span>
+                    <b>{n}</b>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="ov-panel" aria-label="Needs attention">
+          <div className="ov-panel-head">
+            <h3><PiBellRinging aria-hidden="true" /> Needs attention</h3>
+            <span className={`status-chip ${todo.length ? "amber" : "emerald"}`}>{todo.length ? `${todo.length} pending` : "All clear"}</span>
+          </div>
+          {todo.length === 0 ? (
+            <div className="ov-allclear">
+              <Empty icon={PiCheckCircle} title="All caught up" text="New bookings, messages, or low-stock alerts appear here." />
+            </div>
+          ) : (
+            <ul className="ov-todo-list">
+              {todo.map(({ key, Icon, text, call, label, run }) => (
+                <li key={key}>
+                  <span className="ov-todo-ic"><Icon aria-hidden="true" /></span>
+                  <span className="ov-todo-txt">{text}</span>
+                  <div className="row-actions">
+                    {call && <a className="btn ghost small" href={`tel:${call}`}>Call</a>}
+                    <button className="btn small" onClick={run}>{label}</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
       <div className="charts">
         {can("finance") && <Columns title="Daily sales, last 30 days" rows={sales} />}
-        {data.month && <Bars title="Best sellers, last 30 days" rows={data.month.top.map(d => [d.name, d.qty])} format={String} />}
-        {data.report && <Bars title="Expenses by category, last 30 days" rows={data.report.byCategory.map(c => [c.category, c.total])} format={rupees} />}
-        <Bars title="Dishes by cuisine" rows={Object.entries(menu.reduce((a, i) => ({ ...a, [i.category]: (a[i.category] || 0) + 1 }), {})).map(([c, n]) => [labelFor(c), n])} format={String} />
+        {data.month && <Bars title="Best sellers (30 days)" rows={data.month.top.map(d => [d.name, d.qty])} format={String} />}
+        {data.report && <Bars title="Expenses by category" rows={data.report.byCategory.map(c => [labelFor(c.category), c.total])} format={rupees} />}
+        <Bars title="Menu by cuisine" rows={Object.entries(menu.reduce((a, i) => ({ ...a, [i.category]: (a[i.category] || 0) + 1 }), {})).map(([c, n]) => [labelFor(c), n])} format={String} />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -121,14 +199,18 @@ function Columns({ title, rows }) {
   const shown = active || rows[rows.length - 1];
   return (
     <figure className="chart wide">
-      <figcaption>{title}</figcaption>
-      {rows.every(r => r.value === 0) ? <p className="empty">No sales recorded yet. Add them under Back office, Daily sales.</p> : (
-        <>
+      <div className="chart-head">
+        <figcaption>{title}</figcaption>
+        {!rows.every(r => r.value === 0) && (
           <p className="readout" aria-live="polite">{shown.key}: <strong>{rupees(shown.value)}</strong> <span>(peak {rupees(max)})</span></p>
+        )}
+      </div>
+      {rows.every(r => r.value === 0) ? <p className="empty">No sales recorded yet. Log them under Back office → Daily sales.</p> : (
+        <>
           <div className="columns">
             {rows.map(r => (
               <button key={r.key} aria-label={`${r.key}: ${rupees(r.value)}`} onMouseEnter={() => setActive(r)} onFocus={() => setActive(r)}>
-                <i style={{ height: `${(r.value / max) * 100}%` }} />
+                <i style={{ height: `${Math.max((r.value / max) * 100, r.value ? 6 : 0)}%` }} />
               </button>
             ))}
           </div>
@@ -147,7 +229,7 @@ function Bars({ title, rows, format }) {
       {rows.length === 0 ? <p className="empty">Nothing recorded yet.</p> : (
         <ul>
           {[...rows].sort((a, b) => b[1] - a[1]).map(([label, value]) => (
-            <li key={label}><span>{label}</span><span className="bar"><i style={{ width: `${(value / max) * 100}%` }} /></span><b>{format(value)}</b></li>
+            <li key={label}><span className="bar-label">{label}</span><span className="bar"><i style={{ width: `${(value / max) * 100}%` }} /></span><b>{format(value)}</b></li>
           ))}
         </ul>
       )}

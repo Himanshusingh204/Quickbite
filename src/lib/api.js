@@ -6,18 +6,20 @@
 // Backend base URL. Set VITE_API_URL for production; defaults to the local backend.
 export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3001/api" : "/api");
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, signal } = {}) {
   let res;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
       credentials: "include",
+      signal,
       // Revalidate with the server, so the dashboard never shows a stale list after a change (the server answers 304 when nothing changed)
       cache: "no-cache",
       headers: { "Content-Type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
     throw new Error("Network error. Check your connection and try again.");
   }
   const data = await res.json().catch(() => null);

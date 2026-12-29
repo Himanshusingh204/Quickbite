@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { api } from "../lib/api.js";
 import { useList } from "./Inbox.jsx";
+import { useToast } from "./toast.jsx";
 
 const ROLE_HELP = { owner: "Everything", manager: "Menu, bookings, stock, money, site settings", staff: "Sold-out switch, bookings, messages, stock" };
 const EMPTY = { name: "", username: "", password: "", role: "staff" };
 
 export function Team({ me }) {
   const { rows, error, load, act } = useList("/admin/users");
+  const toast = useToast();
   const [form, setForm] = useState(EMPTY);
   const [notice, setNotice] = useState({ type: "", text: "" });
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
@@ -16,28 +18,30 @@ export function Team({ me }) {
     e.preventDefault();
     try {
       await api("/admin/users", { method: "POST", body: form });
-      setNotice({ type: "good", text: `${form.name} can now sign in as "${form.username}".` });
+      const msg = `${form.name} can now sign in as "${form.username}".`;
+      setNotice({ type: "good", text: msg });
+      toast.success(msg, "Team member added");
       setForm(EMPTY);
       load();
-    } catch (err) { setNotice({ type: "bad", text: err.message }); }
+    } catch (err) { setNotice({ type: "bad", text: err.message }); toast.error(err.message); }
   }
 
   const reset = u => {
     const password = window.prompt(`New password for ${u.name} (at least 12 characters)`);
-    if (password) act(`/admin/users/${u.id}`, "PATCH", { password });
+    if (password) act(`/admin/users/${u.id}`, "PATCH", { password }).then(() => toast.success(`Password updated for ${u.name}.`));
   };
 
   return (
     <section>
       <form className="card" onSubmit={add}>
-        <h2>Add a person</h2>
-        <div className="row">
-          <label className="field"><span>Name</span><input value={form.name} onChange={set("name")} required maxLength={60} /></label>
-          <label className="field"><span>Username</span><input value={form.username} onChange={set("username")} required autoCapitalize="none" maxLength={30} /></label>
-          <label className="field"><span>Password (12+)</span><input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={12} /></label>
-          <label className="field"><span>Role</span><select value={form.role} onChange={set("role")}>{Object.keys(ROLE_HELP).map(r => <option key={r}>{r}</option>)}</select></label>
+        <h2 className="form-title">Add a person</h2>
+        <div className="field-row">
+          <label className="field"><span>Name</span><input className="input" value={form.name} onChange={set("name")} required maxLength={60} /></label>
+          <label className="field"><span>Username</span><input className="input" value={form.username} onChange={set("username")} required autoCapitalize="none" maxLength={30} /></label>
+          <label className="field"><span>Password (12+)</span><input className="input" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={12} /></label>
+          <label className="field"><span>Role</span><select className="input" value={form.role} onChange={set("role")}>{Object.keys(ROLE_HELP).map(r => <option key={r}>{r}</option>)}</select></label>
         </div>
-        <p>{ROLE_HELP[form.role]}.</p>
+        <p className="hint" style={{ marginBottom: 12 }}>{ROLE_HELP[form.role]}.</p>
         {notice.text && <p className={`notice ${notice.type}`} role="status">{notice.text}</p>}
         <button className="btn">Add person</button>
       </form>

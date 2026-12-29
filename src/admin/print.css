@@ -22,6 +22,11 @@
 .receipt small { font-size: .85em; overflow-wrap: anywhere; }
 .receipt-upi, .receipt footer { text-align: center; }
 .receipt-upi img { width: 150px; margin-inline: auto; }
+.receipt-logo { display: block; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 8px; }
+.receipt-words { font-style: italic; border-bottom: 1px dashed currentColor; padding-bottom: 5px; }
+.receipt-cn { border-block: 1px dashed currentColor; padding: 4px 0; margin: 6px 0; }
+.receipt-cn p { display: flex; justify-content: space-between; margin: 2px 0; }
+.receipt-sign { text-align: right; margin-top: 16px !important; padding-top: 14px; border-top: 1px solid currentColor; }
 .receipt.kot table { font-size: 1.15em; font-weight: 700; }
 /* The torn edge is for the screen only */
 .receipt:not(.printing) { -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
