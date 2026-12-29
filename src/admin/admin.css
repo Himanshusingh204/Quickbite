@@ -1756,3 +1756,68 @@ button.ov-kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(1
 :root[data-theme="dark"] .auto-rule-tile:hover { border-color: #dda032; }
 :root[data-theme="dark"] .auto-rule-tile input[type="checkbox"] { accent-color: #dda032; }
 :root[data-theme="dark"] .auto-rule-tile small { color: #94a3b8; }
+
+/* Custom styled selects, status pill dropdowns & filter pill bars */
+.admin select.input,
+.admin select.status-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .admin select.input,
+:root[data-theme="dark"] .admin select.status-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.status-select {
+  padding: 5px 30px 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #d5dae5;
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  background-color: #f1f5f9;
+  color: #1e293b;
+}
+.status-select.st-new { background-color: #fff4df; border-color: #f3cc82; color: #8c5600; }
+.status-select.st-confirmed { background-color: #e6f6ee; border-color: #96ddb9; color: #0e6036; }
+.status-select.st-seated { background-color: #eaf0fd; border-color: #adc4f7; color: #1f4488; }
+.status-select.st-cancelled { background-color: #fdecec; border-color: #f2b4b4; color: #a12626; }
+.status-select.role-owner { background-color: #fff4df; border-color: #f3cc82; color: #8c5600; }
+.status-select.role-manager { background-color: #eaf0fd; border-color: #adc4f7; color: #1f4488; }
+.status-select.role-staff { background-color: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+:root[data-theme="dark"] .status-select.st-new,
+:root[data-theme="dark"] .status-select.role-owner { background-color: rgb(245 158 11 / .18); border-color: rgb(245 158 11 / .4); color: #fcd34d; }
+:root[data-theme="dark"] .status-select.st-confirmed { background-color: rgb(16 185 129 / .18); border-color: rgb(16 185 129 / .4); color: #6ee7b7; }
+:root[data-theme="dark"] .status-select.st-seated,
+:root[data-theme="dark"] .status-select.role-manager { background-color: rgb(59 130 246 / .18); border-color: rgb(59 130 246 / .4); color: #93c5fd; }
+:root[data-theme="dark"] .status-select.st-cancelled { background-color: rgb(244 63 94 / .18); border-color: rgb(244 63 94 / .4); color: #fda4af; }
+:root[data-theme="dark"] .status-select.role-staff { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
+
+.filter-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.filter-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 999px;
+  border: 1px solid #d5dae5;
+  background: rgb(255 255 255 / .76);
+  color: #334155;
+  font-size: .84rem; font-weight: 700;
+  cursor: pointer;
+  transition: transform .14s, background-color .14s, border-color .14s;
+}
+.filter-pill span {
+  min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: #eef1f7; color: #475569;
+  font-size: .72rem; display: grid; place-items: center;
+}
+.filter-pill:hover { transform: translateY(-1px); border-color: #2c4c85; }
+.filter-pill.is-on { background: #1d2d56; border-color: #1d2d56; color: #fff; }
+.filter-pill.is-on span { background: rgb(255 255 255 / .22); color: #fff; }
+:root[data-theme="dark"] .filter-pill { background: #141c2c; border-color: #243047; color: #cbd5e1; }
+:root[data-theme="dark"] .filter-pill span { background: #1e293b; color: #94a3b8; }
+:root[data-theme="dark"] .filter-pill.is-on { background: #dda032; border-color: #dda032; color: #111827; }
+:root[data-theme="dark"] .filter-pill.is-on span { background: rgb(17 24 39 / .16); color: #111827; }

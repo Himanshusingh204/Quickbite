@@ -225,18 +225,18 @@ export function SettingsForm() {
             <div><h3>QR ordering &amp; closed days</h3><p>Control when table QR codes accept live orders.</p></div>
           </div>
           <div className="field">
-            <label htmlFor="set-ordering">Orders from table QR codes</label>
-            <select id="set-ordering" className="input" value={form.ordering} onChange={set("ordering")}>
-              <option value="1">Accept orders</option>
-              <option value="0">Paused (staff take orders)</option>
-            </select>
+            <label>Orders from table QR codes</label>
+            <div className="seg-row" role="group" aria-label="QR ordering status">
+              <button type="button" className={form.ordering === "1" ? "on veg" : undefined} onClick={() => setForm(f => ({ ...f, ordering: "1" }))}>Accept live orders</button>
+              <button type="button" className={form.ordering === "0" ? "on nonveg" : undefined} onClick={() => setForm(f => ({ ...f, ordering: "0" }))}>Paused (staff only)</button>
+            </div>
           </div>
           <div className="field">
-            <label htmlFor="set-lock">Outside opening hours</label>
-            <select id="set-lock" className="input" value={form.hours_lock} onChange={set("hours_lock")}>
-              <option value="0">Still accept QR orders</option>
-              <option value="1">Refuse QR orders</option>
-            </select>
+            <label>Outside opening hours</label>
+            <div className="seg-row" role="group" aria-label="Outside opening hours">
+              <button type="button" className={form.hours_lock === "0" ? "on accent" : undefined} onClick={() => setForm(f => ({ ...f, hours_lock: "0" }))}>Still accept QR</button>
+              <button type="button" className={form.hours_lock === "1" ? "on spice" : undefined} onClick={() => setForm(f => ({ ...f, hours_lock: "1" }))}>Refuse QR orders</button>
+            </div>
           </div>
           <div className="field">
             <label htmlFor="set-off">Weekly day off</label>
@@ -314,11 +314,11 @@ export function SettingsForm() {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="set-incl">Menu prices</label>
-              <select id="set-incl" className="input" value={form.gst_inclusive} onChange={set("gst_inclusive")}>
-                <option value="1">Already include GST</option>
-                <option value="0">GST added on top</option>
-              </select>
+              <label>Menu prices</label>
+              <div className="seg-row" role="group" aria-label="GST pricing mode">
+                <button type="button" className={form.gst_inclusive === "1" ? "on accent" : undefined} onClick={() => setForm(f => ({ ...f, gst_inclusive: "1" }))}>Include GST</button>
+                <button type="button" className={form.gst_inclusive === "0" ? "on accent" : undefined} onClick={() => setForm(f => ({ ...f, gst_inclusive: "0" }))}>Add GST on top</button>
+              </div>
             </div>
           </div>
           <div className="field-row">

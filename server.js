@@ -97,12 +97,22 @@ app.use((req, res, next) => (['/api/admin/import', '/api/payments/webhook', '/ap
 
 // Staff screens listen here and reload as soon as an order, call or payment changes
 const listeners = new Set();
+const publicListeners = new Set();
 const announce = () => { for (const res of listeners) { res.write('data: changed\n\n'); res.flush?.(); } };
+const broadcastPublic = (topic = 'all') => {
+  for (const res of publicListeners) { res.write(`data: ${topic}\n\n`); res.flush?.(); }
+};
 app.use('/api', (req, res, next) => {
   if (req.method !== 'GET' && /^\/(admin\/)?(orders|calls|tables|payments)\b/.test(req.path)) res.on('finish', () => res.statusCode < 400 && announce());
+  if (req.method !== 'GET' && /^\/menu\b/.test(req.path)) res.on('finish', () => res.statusCode < 400 && broadcastPublic('menu'));
+  if (req.method !== 'GET' && /^\/settings\b/.test(req.path)) res.on('finish', () => res.statusCode < 400 && broadcastPublic('settings'));
+  if (req.method !== 'GET' && /^\/admin\/orders\/\d+\/review\b/.test(req.path)) res.on('finish', () => res.statusCode < 400 && broadcastPublic('reviews'));
   next();
 });
-setInterval(() => { for (const res of listeners) { res.write(': still here\n\n'); res.flush?.(); } }, 25_000).unref();
+setInterval(() => {
+  for (const res of listeners) { res.write(': still here\n\n'); res.flush?.(); }
+  for (const res of publicListeners) { res.write(': keepalive\n\n'); res.flush?.(); }
+}, 25_000).unref();
 app.use('/photos', express.static(path.resolve('public/photos'), { maxAge: '7d', dotfiles: 'deny' }));
 app.use('/placeholders', express.static(path.resolve('public/placeholders'), { maxAge: '7d', dotfiles: 'deny' }));
 
@@ -505,7 +515,7 @@ app.get('/api/menu', (req, res) => {
     return res.status(400).json({ error: 'Search text is too long (max 80 characters).' });
   }
   resetSoldOutAtOpening();
-  res.set('Cache-Control', 'public, max-age=60');
+  res.set('Cache-Control', 'no-cache');
   res.json(menuDB.list({
     category: category || undefined,
     q: typeof q === 'string' && q.trim() ? q.trim() : undefined,
@@ -586,7 +596,10 @@ function runAutomations(reason = 'schedule') {
   if (s.auto_sync_sales !== '0') result.salesSynced = syncDailySales(today);
   result.lowStockCount = erpDB.inventoryList().filter(i => i.low).length;
   menuDB.setSetting('last_automation_run', JSON.stringify(result));
-  if (result.soldOutDishes > 0 || result.resetDishes > 0) announce();
+  if (result.soldOutDishes > 0 || result.resetDishes > 0) {
+    announce();
+    broadcastPublic('menu');
+  }
   return result;
 }
 
@@ -1048,7 +1061,7 @@ app.delete('/api/admin/tables/:id', requirePermission('settings'), (req, res) =>
 // ── Site settings (hours, address, tagline) ────────────
 // GET is public; PUT is admin only. Phone number stays in env, not here.
 app.get('/api/settings', (req, res) => {
-  res.set('Cache-Control', 'public, max-age=60');
+  res.set('Cache-Control', 'no-cache');
   res.json(menuDB.settings());
 });
 
@@ -1532,6 +1545,15 @@ app.post('/api/auth/sessions/revoke-others', requirePermission(), (req, res) => 
   authDB.endUserSessions(req.user.id, tokenOf(req));
   authDB.log(req.user.username, 'sessions_revoked', 'signed out other devices');
   res.json({ ok: true });
+});
+
+// Public live updates stream (zero private data — only signals menu/settings/reviews changed)
+app.get('/api/live', (req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+  res.write('retry: 5000\n\n');
+  res.flush?.();
+  publicListeners.add(res);
+  req.on('close', () => publicListeners.delete(res));
 });
 
 app.get('/api/health', (req, res) => {

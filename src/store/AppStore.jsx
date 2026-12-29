@@ -3,7 +3,7 @@
  * Public reads only. Admin writes happen in src/admin, through src/lib/api.js.
  */
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "../lib/api.js";
+import { api, API_URL } from "../lib/api.js";
 
 const DEFAULT_SETTINGS = {
   hours: "Daily · 10:00 AM – 11:00 PM",
@@ -47,7 +47,20 @@ export function AppProvider({ children }) {
     }
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+    let es;
+    try {
+      es = new EventSource(`${API_URL}/live`);
+      es.onmessage = () => reload();
+    } catch { /* EventSource unsupported or blocked; focus fallback still runs */ }
+    const onVisible = () => { if (document.visibilityState === "visible") reload(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      es?.close();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
 
   return (
     <AppContext.Provider value={{ menu, settings, loading, error, retry: reload, reload }}>
