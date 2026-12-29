@@ -27,6 +27,7 @@ import { newSecret, checkCode } from './lib/totp.mjs';
 import { paymentsOn, paymentKey, createPaymentOrder, checkoutSignatureOk, webhookSignatureOk } from './lib/payments.mjs';
 import QRCode from 'qrcode';
 import compression from 'compression';
+import { localize } from './src/lib/place.js';
 
 const IS_PROD        = process.env.NODE_ENV === 'production';
 const PORT           = Number(process.env.PORT) || 3001;
@@ -338,7 +339,7 @@ async function deliverToOwner(kind, fields) {
   await mailer().sendMail({
     from: process.env.MAIL_FROM || OWNER_EMAIL,
     to: OWNER_EMAIL,
-    subject: `[Jhatpat Bites] New ${kind}`,
+    subject: `[${menuDB.settings().name}] New ${kind}`,
     text: `${lines}\n\nReceived: ${record.at}`,
   });
   return { emailed: true };
@@ -732,6 +733,18 @@ const tableFor = token => (typeof token === 'string' && TOKEN_RE.test(token) ? o
 
 // Public table names ONLY (never leaks secret QR tokens) so website guests without QR can request a table
 // Safe public QR code generator for menu & dish sharing (relative paths only, never arbitrary external URLs)
+// Installer files the owner has put in downloads/, offered on the Download page
+const DOWNLOADS = path.resolve('downloads');
+const INSTALLER = /^[\w .()+-]+\.(exe|msi|dmg|appimage|deb|apk)$/i;
+app.get('/api/downloads', (req, res) => {
+  const names = fs.existsSync(DOWNLOADS) ? fs.readdirSync(DOWNLOADS).filter(n => INSTALLER.test(n)) : [];
+  res.json(names.map(name => ({ name, mb: Math.max(1, Math.round(fs.statSync(path.join(DOWNLOADS, name)).size / 1048576)) })));
+});
+app.get('/downloads/:name', (req, res) => {
+  if (!INSTALLER.test(req.params.name)) return res.status(404).json({ error: 'File not found.' });
+  res.download(path.join(DOWNLOADS, req.params.name), err => { if (err && !res.headersSent) res.status(404).json({ error: 'File not found.' }); });
+});
+
 app.get('/api/qr', async (req, res) => {
   const rel = typeof req.query.path === 'string' && /^\/[a-zA-Z0-9/_-]{0,120}$/.test(req.query.path) ? req.query.path : '/menu';
   const base = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
@@ -1068,7 +1081,7 @@ app.get('/api/settings', (req, res) => {
 app.put('/api/settings', requirePermission('settings'), (req, res) => {
   const b = req.body || {};
   const limits = {
-    name: 40, hours: 100, address: 150, tagline: 120, open_time: 5, close_time: 5, special: 80,
+    name: 40, shop_line: 40, hours: 100, address: 150, tagline: 120, open_time: 5, close_time: 5, special: 80,
     whatsapp: 15, email: 120, instagram_url: 300, facebook_url: 300, review_url: 300,
     gstin: 15, fssai: 14, gst_rate: 2, gst_inclusive: 1, currency: 3, place_of_supply: 60, upi_id: 60,
     zomato_url: 300, swiggy_url: 300, ordering: 1, hours_lock: 1, weekly_off: 1, closed_dates: 400,
@@ -1388,8 +1401,24 @@ app.get('/api/admin/events', requirePermission('orders'), (req, res) => {
 
 app.get('/api/admin/insights', requirePermission('finance'), (req, res) => {
   const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
-  const to = todayIST();
-  res.json(orderDB.insights(new Date(Date.parse(to) - (days - 1) * 86400_000).toISOString().slice(0, 10), to));
+  let to = todayIST();
+  let from = new Date(Date.parse(to) - (days - 1) * 86400_000).toISOString().slice(0, 10);
+  const custom = rangeOf(req.query);
+  if (custom.from && custom.to) {
+    const span = (Date.parse(custom.to) - Date.parse(custom.from)) / 86400_000;
+    if (!(span >= 0 && span < 366)) return res.status(400).json({ error: 'Choose up to one year, with the start before the end.' });
+    ({ from, to } = custom);
+  }
+  res.json({ ...orderDB.insights(from, to), costs: erpDB.dishCosts() });
+});
+// Tomorrow's prep: average plates on the same weekday over the last four weeks, with recipes and stock
+app.get('/api/admin/prep', requirePermission('stock'), (req, res) => {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(req.query.day) && !Number.isNaN(Date.parse(req.query.day)) ? req.query.day : new Date(Date.parse(todayIST()) + 86400_000).toISOString().slice(0, 10);
+  res.json({
+    ...orderDB.forecast(day),
+    weekday: new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day)),
+    ...erpDB.prepData(),
+  });
 });
 app.get('/api/admin/reviews', requirePermission('settings'), (req, res) => res.json(orderDB.ratings()));
 
@@ -1582,6 +1611,15 @@ if (HAS_SITE) {
     res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()' + (RZP ? '' : ', payment=()'));
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   };
+  const INDEX = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const MANIFEST = fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8');
+  // Characters that could break out of HTML or JSON are removed from the owner's values
+  const own = text => {
+    const { name, address } = menuDB.settings();
+    const safe = v => String(v || '').replace(/[<>"\\&]/g, '');
+    return localize(text, { name: safe(name), address: safe(address) });
+  };
+  app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(own(MANIFEST)));
   app.use(express.static(DIST, {
     index: false,
     dotfiles: 'deny',
@@ -1599,7 +1637,7 @@ if (HAS_SITE) {
     siteHeaders(res);
     res.set('Cache-Control', 'no-cache');
     if (req.path === '/') res.set('Link', '</photos/hero-768.jpg>; rel=preload; as=image; imagesrcset="/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w"; imagesizes="100vw"');
-    res.sendFile(path.join(DIST, 'index.html'));
+    res.type('html').send(own(INDEX));
   });
 }
 

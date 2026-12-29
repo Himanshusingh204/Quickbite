@@ -103,7 +103,7 @@ export function Bookings() {
                       <PiWhatsappLogo aria-hidden="true" />
                     </a>
                   )}
-                  <button className="btn danger small" onClick={() => setConfirmState({ title: `Delete request from ${r.name}?`, message: `${r.day} at ${r.time} · ${r.guests} guest(s).`, confirmLabel: "Delete", onConfirm: () => { setConfirmState(null); act(`/admin/bookings/${r.id}`, "DELETE"); } })}><PiTrash aria-hidden="true" /></button>
+                  <button className="btn danger small" aria-label={`Delete request from ${r.name}`} title="Delete request" onClick={() => setConfirmState({ title: `Delete request from ${r.name}?`, message: `${r.day} at ${r.time} · ${r.guests} guest(s).`, confirmLabel: "Delete", onConfirm: () => { setConfirmState(null); act(`/admin/bookings/${r.id}`, "DELETE"); } })}><PiTrash aria-hidden="true" /></button>
                 </div>
               </td>
             </tr>

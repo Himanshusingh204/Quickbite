@@ -8,7 +8,7 @@ import {
   PiPackage, PiGearSix, PiUsersThree, PiClockCounterClockwise, PiUserCircle, PiQuestion,
   PiList, PiX, PiArrowSquareOut, PiAddressBook, PiDatabase, PiChartLineUp, PiStar,
   PiUser, PiLock, PiEye, PiEyeSlash, PiSignIn, PiArrowLeft, PiShieldCheck, PiReceipt,
-  PiBell, PiSun, PiMoon, PiSignOut, PiWarningCircle,
+  PiBell, PiSun, PiMoon, PiSignOut, PiWarningCircle, PiTag, PiPrinter, PiListChecks,
 } from "react-icons/pi";
 import { api } from "../lib/api.js";
 import { Link } from "../lib/router.jsx";
@@ -21,11 +21,14 @@ import { Team, Activity } from "./Team.jsx";
 import { DishManager } from "./DishManager.jsx";
 import { SettingsForm, PasswordForm, BackupBox, ActiveDevices } from "./SettingsForm.jsx";
 import { Orders, Tables } from "./Orders.jsx";
-import BackOffice from "./BackOffice.jsx";
+import BackOffice, { Coupons } from "./BackOffice.jsx";
+import { PrintHub } from "./PrintHub.jsx";
+import { Prep } from "./Prep.jsx";
 import { Customers, System } from "./System.jsx";
 import { UserContext } from "./user.js";
 import { Insights, Reviews } from "./Insights.jsx";
 import { TwoFactor } from "./TwoFactor.jsx";
+import { GlobalSearch } from "./GlobalSearch.jsx";
 import { ToastProvider, useToast } from "./toast.jsx";
 import "./admin.css";
 import "./print.css";
@@ -39,6 +42,9 @@ const TABS = [
   ["bookings",   "Table requests",  "bookings",          "Guests",      "Confirm, seat, filter and bulk-manage guest bookings."],
   ["messages",   "Messages",        "bookings",          "Guests",      "Customer enquiries from your website contact form."],
   ["customers",  "Customers",       "bookings",          "Guests",      "Guest directory built from requests and messages."],
+  ["prep",       "Prep planner",    "stock",             "Catalog",     "What to cook and what to buy for tomorrow."],
+  ["coupons",    "Coupons",         "finance",           "Guests",      "Discount codes for offers and happy hours."],
+  ["print",      "QR and printing", "orders",            "Catalog",     "Printed menu, table QR cards and counter posters."],
   ["reviews",    "Reviews",         "settings",          "Guests",      "Star ratings and feedback left after paid meals."],
   ["dishes",     "Dishes",          "menu:availability", "Catalog",     "Add, upload photos, price and manage your live menu."],
   ["backoffice", "Back office",     "stock",             "Catalog",     "Stock, recipes, suppliers, purchases, GST, shifts and pay."],
@@ -56,7 +62,7 @@ const ICONS = {
   overview: PiHouse, orders: PiCookingPot, tables: PiQrCode, bookings: PiCalendarCheck,
   messages: PiChatCircleText, dishes: PiForkKnife, backoffice: PiPackage, settings: PiGearSix,
   team: PiUsersThree, activity: PiClockCounterClockwise, account: PiUserCircle, guide: PiQuestion,
-  customers: PiAddressBook, system: PiDatabase, insights: PiChartLineUp, reviews: PiStar,
+  customers: PiAddressBook, coupons: PiTag, print: PiPrinter, prep: PiListChecks, system: PiDatabase, insights: PiChartLineUp, reviews: PiStar,
 };
 
 /** Counts of items waiting for action, polled every 45 s. */
@@ -97,6 +103,7 @@ function AdminShell() {
   const toast = useToast();
   const [user, setUser] = useState(undefined);
   const [tab, setTab] = useState("overview");
+  const [find, setFind] = useState(""); // what the top-bar search asked the screen to show
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef(null);
@@ -104,7 +111,7 @@ function AdminShell() {
     try { return localStorage.getItem("theme") === "dark"; } catch { return false; }
   });
   const counts = useWaiting(user, tab);
-  const go = id => { setTab(id); setMenuOpen(false); setBellOpen(false); window.scrollTo(0, 0); };
+  const go = (id, query = "") => { setTab(id); setFind(query); setMenuOpen(false); setBellOpen(false); window.scrollTo(0, 0); };
 
   const toggleTheme = () => {
     const next = !dark;
@@ -231,6 +238,7 @@ function AdminShell() {
               <p>{currentTab[4]}</p>
             </div>
             <div className="topbar-actions">
+              <GlobalSearch can={can} onPick={go} />
               <div className="bell-wrap" ref={bellRef}>
                 <button
                   type="button"
@@ -297,18 +305,21 @@ function AdminShell() {
             </div>
           </header>
 
-          <div className="admin-stage" key={tab}>
+          <div className="admin-stage" key={`${tab}:${find}`}>
             {tab === "overview" && <Overview can={can} go={go} />}
-            {tab === "orders" && <Orders />}
+            {tab === "orders" && <Orders find={find} />}
             {tab === "tables" && <Tables canEdit={can("settings")} />}
             {tab === "bookings" && <Bookings />}
             {tab === "messages" && <Messages />}
-            {tab === "dishes" && <DishManager canWrite={can("menu:write")} />}
+            {tab === "dishes" && <DishManager canWrite={can("menu:write")} find={find} />}
             {tab === "backoffice" && <BackOffice can={can} />}
             {tab === "settings" && <SettingsForm />}
             {tab === "team" && <Team me={user} />}
             {tab === "activity" && <Activity />}
-            {tab === "customers" && <Customers />}
+            {tab === "customers" && <Customers find={find} />}
+            {tab === "coupons" && <div className="admin-panel"><Coupons /></div>}
+            {tab === "print" && <PrintHub go={go} />}
+            {tab === "prep" && <Prep />}
             {tab === "insights" && <Insights />}
             {tab === "reviews" && <Reviews />}
             {tab === "system" && <System />}
@@ -362,7 +373,7 @@ function LoginGate({ onLogin }) {
             <img src="/brand/mark.png" alt="" width="48" height="48" />
             <div>
               <b>{settings.name}</b>
-              <small>JODHPUR · HQ</small>
+              <small>{settings.shop_line}</small>
             </div>
           </div>
           <div className="login-art-copy">

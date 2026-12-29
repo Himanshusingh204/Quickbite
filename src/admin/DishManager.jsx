@@ -41,10 +41,10 @@ const isValidPhotoUrl = url =>
   /^https:\/\//i.test(url) ||
   /^\/(photos|uploads|placeholders)\//.test(url);
 
-export function DishManager({ canWrite }) {
+export function DishManager({ canWrite, find = "" }) {
   const { menu, reload } = useApp();
   const toast = useToast();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(find);
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState("name");
   const [state, setState] = useState("any");
@@ -155,6 +155,7 @@ export function DishManager({ canWrite }) {
       </div>
 
       <div className="admin-toolbar dish-toolbar">
+        <a className="btn ghost" href="/print-menu" target="_blank" rel="noreferrer">Print menu</a>
         <div className="search-field">
           <PiMagnifyingGlass aria-hidden="true" />
           <label htmlFor="dish-search" className="sr-only">Search dishes</label>

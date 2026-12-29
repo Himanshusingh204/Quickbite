@@ -6,8 +6,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  PiStorefront, PiQrCode, PiReceipt, PiShareNetwork, PiFloppyDisk, PiLock,
-  PiDownloadSimple, PiPrinter, PiUploadSimple, PiDevices, PiSignOut, PiImage, PiLightning,
+  PiFloppyDisk, PiLock,
+  PiDownloadSimple, PiUploadSimple, PiDevices, PiSignOut,
 } from "react-icons/pi";
 import { api, downloadFile } from "../lib/api.js";
 import { useApp } from "../store/AppStore.jsx";
@@ -100,12 +100,16 @@ function ImageUploadRow({ label, hint, value, fallback, onChange, toast }) {
   );
 }
 
+const SECTIONS = [["shop", "Shop profile"], ["brand", "Logo and photos"], ["hours", "Hours and holidays"], ["ordering", "QR ordering"], ["billing", "Billing and GST"], ["kitchen", "Kitchen"], ["links", "Delivery and social"], ["auto", "Automation"]];
+
 export function SettingsForm() {
+  const [section, setSection] = useState("shop");
   const { settings, menu, reload } = useApp();
   const toast = useToast();
   const [form, setForm] = useState({
     name: settings.name,
     tagline: settings.tagline,
+    shop_line: settings.shop_line ?? "",
     hours: settings.hours,
     address: settings.address,
     open_time: settings.open_time,
@@ -125,12 +129,7 @@ export function SettingsForm() {
     hero_url: settings.hero_url || "",
     invoice_prefix: settings.invoice_prefix || "",
     receipt_footer: settings.receipt_footer || "",
-    service_charge_pct: settings.service_charge_pct || "0",
-    packaging_fee: settings.packaging_fee || "0",
     default_prep_mins: settings.default_prep_mins || "15",
-    table_count: settings.table_count || "12",
-    printer_host: settings.printer_host || "",
-    printer_port: settings.printer_port || "9100",
     auto_sync_sales: settings.auto_sync_sales || "1",
     auto_soldout_zero_stock: settings.auto_soldout_zero_stock || "0",
     auto_expire_coupons: settings.auto_expire_coupons || "1",
@@ -160,14 +159,51 @@ export function SettingsForm() {
   }
 
   return (
-    <section aria-label="Site settings" className="admin-panel">
-      <Notice status={status} />
-      <form onSubmit={save} className="settings-grid">
-        <div className="card settings-card">
-          <div className="settings-card-head">
-            <span className="ov-kpi-ic tone-blue"><PiStorefront aria-hidden="true" /></span>
-            <div><h3>Brand &amp; hours</h3><p>Shown in your website header, bills, QR cards and footer.</p></div>
+    <section aria-label="Site settings" className="set">
+      <nav aria-label="Settings sections">
+        {SECTIONS.map(([id, label]) => <button type="button" key={id} aria-current={section === id ? "true" : undefined} onClick={() => setSection(id)}>{label}</button>)}
+      </nav>
+      {/* Every pane stays in the form, so one Save keeps them all; an invalid hidden field opens its pane */}
+      <form onSubmit={save} onInvalidCapture={e => { const pane = e.target.closest("[data-section]"); if (pane) setSection(pane.dataset.section); }}>
+        <Notice status={status} />
+          <div className="set-pane" data-section="shop" hidden={section !== "shop"}>
+          <header><h2>Shop profile</h2><p>Your shop name and details, shown on the website, bills, menus and QR cards.</p></header>
+          <div className="field">
+            <label htmlFor="set-name">Restaurant name</label>
+            <input id="set-name" className="input" maxLength={40} value={form.name} onChange={set("name")} required />
           </div>
+          <div className="field">
+            <label htmlFor="set-tagline">Tagline</label>
+            <input id="set-tagline" className="input" maxLength={120} value={form.tagline} onChange={set("tagline")} />
+          </div>
+          <div className="field">
+            <label htmlFor="set-line">Short line under the logo</label>
+            <input id="set-line" className="input" maxLength={40} placeholder="e.g. Jodhpur fast food" value={form.shop_line} onChange={set("shop_line")} />
+          </div>
+          <div className="field">
+            <label htmlFor="set-address">Address</label>
+            <input id="set-address" className="input" maxLength={150} value={form.address} onChange={set("address")} required />
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="set-whatsapp">WhatsApp (digits only)</label>
+              <input id="set-whatsapp" className="input" inputMode="numeric" maxLength={15} placeholder="919876543210" value={form.whatsapp} onChange={set("whatsapp")} />
+            </div>
+            <div className="field">
+              <label htmlFor="set-review">Google review link</label>
+              <input id="set-review" className="input" type="url" maxLength={300} placeholder="https://g.page/..." value={form.review_url} onChange={set("review_url")} />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="set-special">Today&apos;s special</label>
+            <select id="set-special" className="input" value={form.special} onChange={set("special")}>
+              <option value="">No special today</option>
+              {menu.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          </div>
+          <div className="set-pane" data-section="brand" hidden={section !== "brand"}>
+          <header><h2>Logo and photos</h2><p>Your own logo replaces ours everywhere.</p></header>
           <ImageUploadRow
             label="Brand logo"
             hint="Square PNG, JPG or WebP (max 4 MB)."
@@ -184,14 +220,9 @@ export function SettingsForm() {
             onChange={url => setForm(f => ({ ...f, hero_url: url }))}
             toast={toast}
           />
-          <div className="field">
-            <label htmlFor="set-name">Restaurant name</label>
-            <input id="set-name" className="input" maxLength={40} value={form.name} onChange={set("name")} required />
           </div>
-          <div className="field">
-            <label htmlFor="set-tagline">Tagline</label>
-            <input id="set-tagline" className="input" maxLength={120} value={form.tagline} onChange={set("tagline")} />
-          </div>
+          <div className="set-pane" data-section="hours" hidden={section !== "hours"}>
+          <header><h2>Hours and holidays</h2><p>Used for the "Open now" badge and for ordering.</p></header>
           <div className="field">
             <label htmlFor="set-hours">Opening hours label</label>
             <input id="set-hours" className="input" maxLength={100} value={form.hours} onChange={set("hours")} required />
@@ -207,23 +238,19 @@ export function SettingsForm() {
             </div>
           </div>
           <div className="field">
-            <label htmlFor="set-address">Address</label>
-            <input id="set-address" className="input" maxLength={150} value={form.address} onChange={set("address")} required />
-          </div>
-          <div className="field">
-            <label htmlFor="set-special">Today&apos;s special</label>
-            <select id="set-special" className="input" value={form.special} onChange={set("special")}>
-              <option value="">No special today</option>
-              {menu.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <label htmlFor="set-off">Weekly day off</label>
+            <select id="set-off" className="input" value={form.weekly_off} onChange={set("weekly_off")}>
+              <option value="">Open every day</option>
+              {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
             </select>
           </div>
-        </div>
-
-        <div className="card settings-card">
-          <div className="settings-card-head">
-            <span className="ov-kpi-ic tone-amber"><PiQrCode aria-hidden="true" /></span>
-            <div><h3>QR ordering &amp; closed days</h3><p>Control when table QR codes accept live orders.</p></div>
+          <div className="field">
+            <label htmlFor="set-holidays">Holidays (YYYY-MM-DD, comma separated)</label>
+            <input id="set-holidays" className="input" maxLength={400} placeholder="2027-01-26, 2027-03-22" value={form.closed_dates} onChange={set("closed_dates")} />
           </div>
+          </div>
+          <div className="set-pane" data-section="ordering" hidden={section !== "ordering"}>
+          <header><h2>QR ordering</h2><p>Control when table QR codes accept orders.</p></header>
           <div className="field">
             <label>Orders from table QR codes</label>
             <div className="seg-row" role="group" aria-label="QR ordering status">
@@ -238,60 +265,9 @@ export function SettingsForm() {
               <button type="button" className={form.hours_lock === "1" ? "on spice" : undefined} onClick={() => setForm(f => ({ ...f, hours_lock: "1" }))}>Refuse QR orders</button>
             </div>
           </div>
-          <div className="field">
-            <label htmlFor="set-off">Weekly day off</label>
-            <select id="set-off" className="input" value={form.weekly_off} onChange={set("weekly_off")}>
-              <option value="">Open every day</option>
-              {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
-            </select>
           </div>
-          <div className="field">
-            <label htmlFor="set-holidays">Holidays (YYYY-MM-DD, comma separated)</label>
-            <input id="set-holidays" className="input" maxLength={400} placeholder="2027-01-26, 2027-03-22" value={form.closed_dates} onChange={set("closed_dates")} />
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="set-whatsapp">WhatsApp (digits only)</label>
-              <input id="set-whatsapp" className="input" inputMode="numeric" maxLength={15} placeholder="919876543210" value={form.whatsapp} onChange={set("whatsapp")} />
-            </div>
-            <div className="field">
-              <label htmlFor="set-review">Google review link</label>
-              <input id="set-review" className="input" type="url" maxLength={300} placeholder="https://g.page/..." value={form.review_url} onChange={set("review_url")} />
-            </div>
-          </div>
-
-          <div className="settings-card-head" style={{ marginTop: 22 }}>
-            <span className="ov-kpi-ic tone-slate"><PiPrinter aria-hidden="true" /></span>
-            <div><h3>Kitchen &amp; thermal printer</h3><p>Prep defaults and local LAN ESC/POS printer.</p></div>
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="set-prep">Default prep time (mins)</label>
-              <input id="set-prep" className="input" type="number" min="1" max="180" value={form.default_prep_mins} onChange={set("default_prep_mins")} />
-            </div>
-            <div className="field">
-              <label htmlFor="set-tables">Seating capacity (tables)</label>
-              <input id="set-tables" className="input" type="number" min="1" max="500" value={form.table_count} onChange={set("table_count")} />
-            </div>
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="set-printer-ip">Printer LAN IP (optional)</label>
-              <input id="set-printer-ip" className="input" placeholder="192.168.1.50" value={form.printer_host} onChange={set("printer_host")} />
-            </div>
-            <div className="field">
-              <label htmlFor="set-printer-port">Printer port</label>
-              <input id="set-printer-port" className="input" type="number" min="1" max="65535" value={form.printer_port} onChange={set("printer_port")} />
-            </div>
-          </div>
-          <small className="hint">Security: only private LAN addresses (192.168.x.x, 10.x.x.x, 172.16–31.x.x) are allowed for ESC/POS printing.</small>
-        </div>
-
-        <div className="card settings-card">
-          <div className="settings-card-head">
-            <span className="ov-kpi-ic tone-emerald"><PiReceipt aria-hidden="true" /></span>
-            <div><h3>Billing, GST, currency &amp; receipts</h3><p>Printed automatically on Rule-46 tax invoices.</p></div>
-          </div>
+          <div className="set-pane" data-section="billing" hidden={section !== "billing"}>
+          <header><h2>Billing and GST</h2><p>Printed on bills. Confirm the rate and format with your accountant.</p></header>
           <div className="field-row">
             <div className="field">
               <label htmlFor="set-currency">Store currency</label>
@@ -321,16 +297,6 @@ export function SettingsForm() {
               </div>
             </div>
           </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="set-svc">Service charge (%)</label>
-              <input id="set-svc" className="input" type="number" min="0" max="15" step="0.5" value={form.service_charge_pct} onChange={set("service_charge_pct")} />
-            </div>
-            <div className="field">
-              <label htmlFor="set-pack">Packaging fee (takeaway)</label>
-              <input id="set-pack" className="input" type="number" min="0" max="1000" step="1" value={form.packaging_fee} onChange={set("packaging_fee")} />
-            </div>
-          </div>
           {TAX_FIELDS.map(([key, label, hint]) => (
             <div className="field" key={key}>
               <label htmlFor={`set-${key}`}>{label}</label>
@@ -341,31 +307,28 @@ export function SettingsForm() {
             <label htmlFor="set-footer">Receipt footer note</label>
             <textarea id="set-footer" className="input" rows={2} maxLength={200} placeholder="Thank you for dining with us! Follow @jhatpatbites" value={form.receipt_footer} onChange={set("receipt_footer")} />
           </div>
-          <small className="hint">Confirm your GST rate and invoice format with your accountant.</small>
-        </div>
 
-        <div className="card settings-card">
-          <div className="settings-card-head">
-            <span className="ov-kpi-ic tone-rose"><PiShareNetwork aria-hidden="true" /></span>
-            <div><h3>Delivery &amp; social links</h3><p>Optional links shown in your footer and contact page.</p></div>
           </div>
+          <div className="set-pane" data-section="kitchen" hidden={section !== "kitchen"}>
+          <header><h2>Kitchen</h2><p>Filled in for you when you add a new dish.</p></header>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="set-prep">Default prep time (mins)</label>
+              <input id="set-prep" className="input" type="number" min="1" max="180" value={form.default_prep_mins} onChange={set("default_prep_mins")} />
+            </div>
+          </div>
+          </div>
+          <div className="set-pane" data-section="links" hidden={section !== "links"}>
+          <header><h2>Delivery and social</h2><p>Shown in your footer and contact page. Leave empty to hide.</p></header>
           {SOCIAL_FIELDS.map(([key, label, hint]) => (
             <div className="field" key={key}>
               <label htmlFor={`set-${key}`}>{label}</label>
               <input id={`set-${key}`} className="input" placeholder={hint} value={form[key]} onChange={set(key)} />
             </div>
           ))}
-          <div className="settings-preview-strip">
-            <PiImage aria-hidden="true" />
-            <span>Tip: custom logo &amp; hero images are stored safely in <code>/uploads</code> with magic-byte verification.</span>
           </div>
-        </div>
-
-        <div className="card settings-card" style={{ gridColumn: "1 / -1" }}>
-          <div className="settings-card-head">
-            <span className="ov-kpi-ic tone-amber"><PiLightning aria-hidden="true" /></span>
-            <div><h3>Smart automation</h3><p>Let the system handle routine daily work automatically in the background.</p></div>
-          </div>
+          <div className="set-pane" data-section="auto" hidden={section !== "auto"}>
+          <header><h2>Automation</h2><p>Routine daily work done for you.</p></header>
           <div className="auto-rules-grid">
             {[
               ["auto_sync_sales", "Auto-sync Daily Sales ledger", "Updates cash, UPI/card & covers automatically whenever an order is paid."],
@@ -386,11 +349,11 @@ export function SettingsForm() {
               </label>
             ))}
           </div>
-        </div>
-
-        <div className="studio-sticky-bar">
+          </div>
+        <div className="set-save">
+          <span>Changes show on your website as soon as you save.</span>
           <button className="btn" type="submit" disabled={busy}>
-            <PiFloppyDisk aria-hidden="true" /> {busy ? "Saving settings…" : "Save settings"}
+            <PiFloppyDisk aria-hidden="true" /> {busy ? "Saving…" : "Save settings"}
           </button>
         </div>
       </form>

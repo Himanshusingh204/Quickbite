@@ -6,6 +6,7 @@ import { useApp } from "../store/AppStore.jsx";
 import { useUser } from "./user.js";
 import { printOnly, printReceipt } from "./print.js";
 import { PiPlus, PiPrinter, PiSpeakerHigh, PiQrCode, PiDownloadSimple, PiArrowsClockwise, PiTrash, PiArrowSquareOut, PiBellRinging, PiFlame, PiCookingPot, PiReceipt, PiMagnifyingGlass, PiClock } from "react-icons/pi";
+import { useTable } from "./useTable.jsx";
 import { NewOrder, chime } from "./NewOrder.jsx";
 import { useToast } from "./toast.jsx";
 import { ConfirmModal, FormModal } from "./ConfirmModal.jsx";
@@ -25,7 +26,8 @@ const COLUMNS = [
   ["served", "To be paid", "", "", PiReceipt],
 ];
 
-export function Orders() {
+export function Orders({ find = "" }) {
+  const { settings: shop } = useApp();
   const { rows, error, load, act } = useList("/admin/orders");
   const toast = useToast();
   const [ticket, setTicket] = useState(null); // { order, bill }
@@ -34,9 +36,9 @@ export function Orders() {
   const heard = useRef(null);
   const [autoPrint, setAutoPrint] = useState(() => localStorage.getItem("autoKot") === "on");
   const [paper, setPaper] = useState(() => localStorage.getItem("paperWidth") || "80");
-  const [doneQuery, setDoneQuery] = useState("");
+  const [doneQuery, setDoneQuery] = useState(find);
   const [doneStatus, setDoneStatus] = useState("all");
-  const [activeQuery, setActiveQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState(find);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [modal, setModal] = useState(null); // { type: 'cancel'|'discount', order }
   const { user } = useUser();
@@ -68,7 +70,7 @@ export function Orders() {
   }, [load, loadCalls]);
 
   const waiting = rows?.filter(o => o.status === "new").length || 0;
-  useEffect(() => { document.title = waiting ? `(${waiting}) New orders | Jhatpat Bites` : "Dashboard | Jhatpat Bites"; }, [waiting]);
+  useEffect(() => { document.title = waiting ? `(${waiting}) New orders | ${shop.name}` : `Dashboard | ${shop.name}`; }, [waiting, shop.name]);
 
   useEffect(() => {
     if (!rows) return;
@@ -88,6 +90,7 @@ export function Orders() {
     if (!dq) return true;
     return [String(o.id), o.invoice_no, o.table_name, o.method, o.phone].some(v => (v || "").toLowerCase().includes(dq));
   });
+  const { view: donePage, th, pager } = useTable(done);
   const totalDone = rows?.filter(o => o.status === "paid" || o.status === "cancelled").length || 0;
   return (
     <section>
@@ -107,7 +110,7 @@ export function Orders() {
         <ul className="calls" aria-live="assertive">
           {calls.rows.map(c => (
             <li key={c.id}>
-              <b>Table {c.table_name}</b> {{ waiter: "is calling a waiter", water: "asks for water", bill: "wants the bill" }[c.kind]}
+              <b>{formatTable(c.table_name)}</b> {{ waiter: "is calling a waiter", water: "asks for water", bill: "wants the bill" }[c.kind]}
               <button className="btn small" onClick={() => calls.act(`/admin/calls/${c.id}`, "PATCH")}>Done</button>
             </li>
           ))}
@@ -129,7 +132,7 @@ export function Orders() {
                 return (
                 <article className="ticket-card" key={o.id}>
                   <div className="ticket-top">
-                    <h3>Table {o.table_name} <span>#{o.id}</span></h3>
+                    <h3>{formatTable(o.table_name)} <span>#{o.id}</span></h3>
                     <span className={`aging-badge ${age.tone}`} title={`Ordered at ${new Date(o.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`}>
                       <PiClock aria-hidden="true" /> {age.label}
                     </span>
@@ -176,10 +179,18 @@ export function Orders() {
       </div>
       {done.length === 0 ? <p className="empty">{totalDone === 0 ? "No finished orders yet." : "No finished orders match your filter."}</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Finished orders"><table className="admin-table">
-          <thead><tr><th>Order</th><th>Table</th><th>Total</th><th>Status</th><th><span className="sr-only">Bill</span></th></tr></thead>
-          <tbody>{done.map(o => (
+          <thead><tr>{th("id", "Order")}{th("table_name", "Table")}{th("total", "Total")}{th("status", "Status")}<th><span className="sr-only">Bill</span></th></tr></thead>
+          <tbody>{donePage.map(o => (
             <tr key={o.id}>
-              <td data-label="Order"><strong>#{o.id}</strong>{o.invoice_no && <span className="cell-sub">{o.invoice_no}</span>}</td>
+              <td data-label="Order">
+                <details className="order-more" open={find === String(o.id) || undefined}>
+                  <summary><strong>#{o.id}</strong>{o.invoice_no && <span className="cell-sub">{o.invoice_no}</span>}</summary>
+                  <ul>{o.items.map(i => <li key={i.id}>{i.qty} × {i.name} <span>{rupees(i.qty * i.price)}</span></li>)}</ul>
+                  <p>{new Date(o.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}{o.phone && ` · ${o.phone}`}</p>
+                  {o.note && <p>Note: {o.note}</p>}
+                  {o.cancel_reason && <p>Reason: {o.cancel_reason}</p>}
+                </details>
+              </td>
               <td data-label="Table">{o.table_name}</td>
               <td data-label="Total"><strong>{rupees(o.total)}</strong></td>
               <td data-label="Status">
@@ -196,6 +207,7 @@ export function Orders() {
           ))}</tbody>
         </table></div>
       )}
+      {pager}
 
       <FormModal
         open={modal?.type === "cancel"}
@@ -269,8 +281,9 @@ function Receipt({ order: initialOrder, bill, paper, auto, onClose }) {
     <div className="modal">
       <div className={bill ? "receipt" : "receipt kot"} role="dialog" aria-label={bill ? "Bill" : "Kitchen ticket"} id="receipt">
         <header>
-          {bill && <img className="receipt-logo" src="/brand/mark.png" alt="" width="40" height="40" />}
+          {bill && <img className="receipt-logo" src={settings.logo_url || "/brand/mark.png"} alt="" width="40" height="40" />}
           <h2>{bill ? settings.name : "Kitchen ticket"}</h2>
+          {!bill && <p className="kot-table">{order.source ? order.table_name : formatTable(order.table_name)} · #{order.id}</p>}
           {bill && <p>{settings.address}{settings.gstin && <><br />GSTIN {settings.gstin}</>}{settings.fssai && <><br />FSSAI {settings.fssai}</>}</p>}
           {bill && <p className="receipt-kind">{taxed ? "Tax invoice" : "Cash receipt"}</p>}
         </header>
@@ -428,7 +441,7 @@ export function Tables({ canEdit }) {
         {rows?.map(t => (
           <figure key={t.id} className="qr-card">
             <div className="qr-card-head">
-              <img src="/brand/mark.png" alt="" width="28" height="28" />
+              <img src={settings.logo_url || "/brand/mark.png"} alt="" width="28" height="28" />
               <h2>{settings.name}</h2>
             </div>
             <div className="qr-frame">

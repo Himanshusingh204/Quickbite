@@ -3,19 +3,21 @@ import { useEffect, useState } from "react";
 import { api, downloadFile } from "../lib/api.js";
 import { useList } from "./Inbox.jsx";
 import { ExportBar } from "./ExportBar.jsx";
+import { useTable } from "./useTable.jsx";
 import { parseCSV } from "./csv.js";
 import { useToast } from "./toast.jsx";
 import { FormModal } from "./ConfirmModal.jsx";
 import { PiStarFill, PiNotePencil } from "react-icons/pi";
 
-export function Customers() {
+export function Customers({ find = "" }) {
   const toast = useToast();
   const { rows, error, load } = useList("/admin/customers");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(find);
   const [onlyVip, setOnlyVip] = useState(false);
   const [editing, setEditing] = useState(null);
   const q = search.trim().toLowerCase();
   const shown = rows?.filter(c => (!onlyVip || c.vip) && `${c.name} ${c.phone} ${c.note || ""}`.toLowerCase().includes(q)) || [];
+  const { view, th, pager } = useTable(shown);
   const totalGuests = rows?.length || 0;
   const vipCount = rows?.filter(c => c.vip).length || 0;
   const withNotes = rows?.filter(c => c.note).length || 0;
@@ -37,8 +39,8 @@ export function Customers() {
       {shown.length > 0 && <>
         <ExportBar name="customers" rows={shown} />
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Customers"><table className="admin-table">
-          <thead><tr><th>Guest</th><th>Phone</th><th>Requests</th><th>Messages</th><th>Notes</th><th>Last contact</th><th><span className="sr-only">Note</span></th></tr></thead>
-          <tbody>{shown.map(c => (
+          <thead><tr>{th("name", "Guest")}{th("phone", "Phone")}{th("requests", "Requests")}{th("messages", "Messages")}<th>Notes</th>{th("last", "Last contact")}<th><span className="sr-only">Note</span></th></tr></thead>
+          <tbody>{view.map(c => (
             <tr key={c.phone}>
               <td data-label="Guest"><strong>{c.name}</strong> {c.vip && <span className="vip-badge"><PiStarFill aria-hidden="true" /> VIP</span>}</td>
               <td data-label="Phone"><a href={`tel:${c.phone}`}>{c.phone}</a></td>
@@ -50,6 +52,7 @@ export function Customers() {
             </tr>
           ))}</tbody>
         </table></div>
+        {pager}
       </>}
       <FormModal
         open={Boolean(editing)}

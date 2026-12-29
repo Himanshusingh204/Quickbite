@@ -6,12 +6,14 @@ import { useEffect, useState, useCallback } from "react";
 import {
   PiPackage, PiCookingPot, PiTruck, PiShoppingBag, PiWallet,
   PiChartBar, PiCoins, PiChartLineUp, PiReceipt, PiSun, PiUsers,
-  PiTag, PiWarning,
+  PiWarning,
 } from "react-icons/pi";
 import { api } from "../lib/api.js";
+import { useApp } from "../store/AppStore.jsx";
 import { ExportBar } from "./ExportBar.jsx";
 import { printReceipt } from "./print.js";
 import { useToast } from "./toast.jsx";
+import { useTable } from "./useTable.jsx";
 import StaffPay from "./StaffPay.jsx";
 
 const SECTIONS = [
@@ -20,7 +22,6 @@ const SECTIONS = [
   ["recipes",   "Recipes",       PiCookingPot],
   ["suppliers", "Suppliers",     PiTruck],
   ["purchases", "Purchases",     PiShoppingBag],
-  ["coupons",   "Coupons",       PiTag],
   ["expenses",  "Expenses",      PiWallet],
   ["sales",     "Daily sales",   PiChartBar],
   ["shifts",    "Cash shifts",   PiCoins],
@@ -90,7 +91,6 @@ export default function BackOffice({ can }) {
         {section === "shifts" && <Shifts />}
         {section === "pay" && <StaffPay />}
         {section === "purchases" && <Purchases draft={reorderDraft} />}
-        {section === "coupons" && <Coupons />}
         {section === "expenses" && <Expenses />}
         {section === "dayend" && <DayEnd />}
         {section === "sales" && <Sales />}
@@ -237,8 +237,10 @@ function Expenses() {
   const thisMonth = rows.filter(r => r.day.startsWith(monthKey)).reduce((s, r) => s + r.amount, 0);
   const shown = rows.filter(r => (catFilter === "all" || r.category === catFilter) && (!query.trim() || `${r.day} ${r.category} ${r.note}`.toLowerCase().includes(query.trim().toLowerCase())));
   const togglePick = id => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const allOn = shown.length > 0 && shown.every(r => picked.has(r.id));
-  const toggleAll = () => setPicked(allOn ? new Set() : new Set(shown.map(r => r.id)));
+  const { view, th, pager } = useTable(shown);
+  // "Select all" means the rows on this page, so nothing out of sight gets deleted
+  const allOn = view.length > 0 && view.every(r => picked.has(r.id));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(view.map(r => r.id)));
   async function bulkRemove() {
     if (!window.confirm(`Delete ${picked.size} selected expense${picked.size === 1 ? "" : "s"}?`)) return;
     await Promise.all([...picked].map(id => api(`/admin/expenses/${id}`, { method: "DELETE", body: {} }).catch(() => {})));
@@ -299,9 +301,9 @@ function Expenses() {
       {loading ? <p>Loading expenses…</p> : shown.length === 0 ? <p className="empty-cell">{rows.length === 0 ? "No expenses recorded yet." : "No expenses match your filter."}</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Table">
           <table className="admin-table">
-            <thead><tr><th scope="col"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all expenses shown" /></th><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
+            <thead><tr><th scope="col"><input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all expenses shown" /></th>{th("day", "Date")}{th("category", "Category")}{th("amount", "Amount")}<th scope="col">Note</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
             <tbody>
-              {shown.map(r => (
+              {view.map(r => (
                 <tr key={r.id}>
                   <td><input type="checkbox" checked={picked.has(r.id)} onChange={() => togglePick(r.id)} aria-label={`Select expense ${r.id}`} /></td>
                   <td>{r.day}</td><td>{r.category}</td><td>{rupees(r.amount)}</td><td>{r.note}</td>
@@ -312,6 +314,7 @@ function Expenses() {
           </table>
         </div>
       )}
+      {pager}
     </div>
   );
 }
@@ -507,23 +510,26 @@ function Gst() {
     Taxable: r.taxable, "GST %": r.tax_rate, CGST: r.cgst, SGST: r.sgst, "Round off": r.roundOff, Total: r.total,
   }));
 
+  const { view, th, pager } = useTable(rows);
+
   return (
     <div>
       <div className="inline-form">
         <div className="field"><label htmlFor="gst-from">From</label><input id="gst-from" className="input" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
         <div className="field"><label htmlFor="gst-to">To</label><input id="gst-to" className="input" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
       </div>
-      <ExportBar name={`gst-${from}-to-${to}`} rows={sheet} />
+      <ExportBar name={`gst-${from}-to-${to}`} rows={sheet} period={`${from} to ${to}`} />
       {error && <div className="notice bad" role="alert">{error}</div>}
       <div className="stat-row">{totals.map(([label, value]) => <div className="stat-card" key={label}><span>{label}</span><b>{value}</b></div>)}</div>
       {loading ? <p>Loading bills…</p> : rows.length === 0 ? <p className="empty-cell">No bills in these dates.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Bills">
           <table className="admin-table">
-            <thead><tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Taxable</th><th scope="col">CGST + SGST</th><th scope="col">Total</th></tr></thead>
-            <tbody>{rows.map(r => <tr key={r.id}><td>{r.invoice_no}</td><td>{r.invoice_day}</td><td>{r.status}{r.source && `, ${r.source}`}</td><td>{r.taxable}</td><td>{r.tax}</td><td>{rupees(r.total)}</td></tr>)}</tbody>
+            <thead><tr>{th("invoice_no", "Invoice")}{th("invoice_day", "Date")}{th("status", "Status")}{th("taxable", "Taxable")}{th("tax", "CGST + SGST")}{th("total", "Total")}</tr></thead>
+            <tbody>{view.map(r => <tr key={r.id}><td>{r.invoice_no}</td><td>{r.invoice_day}</td><td>{r.status}{r.source && `, ${r.source}`}</td><td>{r.taxable}</td><td>{r.tax}</td><td>{rupees(r.total)}</td></tr>)}</tbody>
           </table>
         </div>
       )}
+      {pager}
     </div>
   );
 }
@@ -552,6 +558,8 @@ function Purchases({ draft }) {
   const remove = p => window.confirm(`Delete the purchase of ${p.item} from ${p.supplier}? Stock and expense are reversed.`)
     && api(`/admin/purchases/${p.id}`, { method: "DELETE", body: {} }).then(() => done("Purchase deleted.")).catch(fail);
 
+  const { view, th, pager } = useTable(rows);
+
   return (
     <div>
       <Notice notice={notice} />
@@ -573,14 +581,15 @@ function Purchases({ draft }) {
       {loading ? <p>Loading purchases…</p> : rows.length === 0 ? <p className="empty-cell">No purchases recorded yet.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Purchases">
           <table className="admin-table">
-            <thead><tr><th scope="col">Date</th><th scope="col">Supplier</th><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Paid</th><th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
-            <tbody>{rows.map(p => (
+            <thead><tr>{th("day", "Date")}{th("supplier", "Supplier")}{th("item", "Item")}{th("quantity", "Quantity")}{th("amount", "Paid")}<th scope="col"><span className="sr-only">Delete</span></th></tr></thead>
+            <tbody>{view.map(p => (
               <tr key={p.id}><td>{p.day}</td><td>{p.supplier}</td><td>{p.item}</td><td>{p.quantity} {p.unit}</td><td>{rupees(p.amount)}</td>
                 <td><button className="btn ghost small danger" onClick={() => remove(p)}>Delete</button></td></tr>
             ))}</tbody>
           </table>
         </div>
       )}
+      {pager}
     </div>
   );
 }
@@ -589,6 +598,7 @@ function Purchases({ draft }) {
 
 // ── Day end ─────────────────────────────────────────────
 function DayEnd() {
+  const { settings } = useApp();
   const [day, setDay] = useState(todayIST);
   const [s, setSummary] = useState(null);
   const [error, setError] = useState("");
@@ -597,9 +607,9 @@ function DayEnd() {
     api(`/admin/order-summary?from=${day}&to=${day}`).then(r => { setSummary(r); setError(""); }).catch(e => setError(e.message));
   }, [day]);
   const lines = s ? [
-    ["Bills paid", s.orders], ["Cash", rupees(s.cash)], ["UPI or card", rupees(s.digital)], ["Total", rupees(s.total)],
-    ["Discounts given", rupees(s.discount)], ["GST included", rupees(s.tax)],
-    ["Restaurant", rupees(s.channels.restaurant)], ["Zomato", rupees(s.channels.zomato)], ["Swiggy", rupees(s.channels.swiggy)],
+    ["Bills paid", s.orders], ["Cash", s.cash], ["UPI or card", s.digital], ["Total", s.total],
+    ["Discounts given", s.discount], ["GST included", s.tax],
+    ["Restaurant", s.channels.restaurant], ["Zomato", s.channels.zomato], ["Swiggy", s.channels.swiggy],
   ] : [];
   return (
     <div>
@@ -610,12 +620,12 @@ function DayEnd() {
       {error && <div className="notice bad" role="alert">{error}</div>}
       {!s ? <p>Loading…</p> : (
         <div className="receipt" id="zreport">
-          <h2>Day report {day}</h2>
-          <table><tbody>{lines.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}</tbody></table>
+          <header><h2>{settings.name}</h2><p className="receipt-kind">Day report {day}</p></header>
+          <table><tbody>{lines.map(([label, value]) => <tr key={label}><td>{label}</td><td>{label === "Bills paid" ? value : rupees(value)}</td></tr>)}</tbody></table>
           {s.top.length > 0 && <table><tbody>{s.top.map(d => <tr key={d.name}><td>{d.qty} × {d.name}</td><td>{rupees(d.total)}</td></tr>)}</tbody></table>}
         </div>
       )}
-      <ExportBar name={`day-${day}`} rows={lines.map(([Item, Value]) => ({ Item, Value }))} />
+      <ExportBar name={`day-${day}`} rows={lines.map(([Item, Value]) => ({ Item, Value }))} period={day} withTotals={false} />
     </div>
   );
 }
@@ -919,7 +929,7 @@ function Wastage() {
 }
 
 // ── Coupons / Promo Codes ───────────────────────────────
-function Coupons() {
+export function Coupons() {
   const toast = useToast();
   const { rows, loading, error, load } = useList("/admin/coupons");
   const [form, setForm] = useState({ code: "", kind: "percent", value: "10", min_order: "200", max_discount: "100", expires_at: "", note: "" });

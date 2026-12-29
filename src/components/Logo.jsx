@@ -6,7 +6,7 @@ export function Logo() {
   return (
     <span className="logo">
       <img src={settings.logo_url || "/brand/mark.png"} alt="" width="44" height="44" decoding="async" onError={e => { e.currentTarget.src = "/brand/mark.png"; }} />
-      <span className="logo-words">{settings.name}<small>Jodhpur fast food</small></span>
+      <span className="logo-words">{settings.name}{(settings.shop_line ?? "Jodhpur fast food") && <small>{settings.shop_line ?? "Jodhpur fast food"}</small>}</span>
     </span>
   );
 }
