@@ -40,6 +40,8 @@ jobs:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Install web dependencies & build dist/
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
         run: npm ci && npm run build
 
       - name: Install Tauri CLI

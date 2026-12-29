@@ -12,6 +12,8 @@
     "dev": "vite --host 0.0.0.0",
     "dev:all": "node scripts/dev.mjs",
     "build": "vite build",
+    "start": "node server.js",
+    "launch": "vite build && node server.js",
     "preview": "vite preview --host 0.0.0.0",
     "start:backend": "node server.js",
     "lint": "eslint .",

@@ -59,7 +59,7 @@ for (const [label, width, height] of [['phone', 390, 844], ['desktop', 1366, 800
 
   if (PASSWORD) {
     await page.goto(`${SITE}/admin`);
-    await page.getByLabel('Password').fill(PASSWORD);
+    await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('heading', { name: 'Overview' }).waitFor({ timeout: 10000 });
     for (const tab of ['Overview', 'Orders', 'Tables and QR', 'Table requests', 'Messages', 'Dishes', 'Back office', 'Site settings', 'Team', 'Activity', 'My account']) {
