@@ -14,7 +14,7 @@ import { hashPassword } from '../scripts/password.mjs';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-'));
 const BASE = 'http://localhost:3096';
 const PASSWORD = 'flows-password-123';
-const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '3096', DATABASE_PATH: `${dir}/m.sqlite`, LOG_PATH: `${dir}/l.log`, ADMIN_PASSWORD_HASH: await hashPassword(PASSWORD), SMTP_HOST: '', NODE_ENV: 'test' }, stdio: 'inherit' });
+const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '3096', DATABASE_PATH: `${dir}/m.sqlite`, LOG_PATH: `${dir}/l.log`, ADMIN_PASSWORD_HASH: await hashPassword(PASSWORD), SMTP_HOST: '', NODE_ENV: 'test', HTTPS_PORT: 'off' }, stdio: 'inherit' });
 for (let i = 0; i < 80; i++) { try { await fetch(`${BASE}/api/health`); break; } catch { await new Promise(r => setTimeout(r, 150)); } }
 
 let failed = 0;
@@ -60,7 +60,7 @@ const owner = await open();
 const tab = name => owner.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name, exact: true }).click();
 await step('owner signs in', async () => {
   await owner.goto(`${BASE}/admin`);
-  await owner.getByLabel('Password').fill(PASSWORD);
+  await owner.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await owner.getByRole('button', { name: 'Sign in' }).click();
   await owner.getByRole('navigation', { name: 'Dashboard sections' }).waitFor();
 });
@@ -69,13 +69,14 @@ await step('owner adds a table and gets its QR code', async () => {
   await tab('Tables and QR');
   await owner.getByLabel('Table name or number').fill('5');
   await owner.getByRole('button', { name: 'Add table' }).click();
-  tableUrl = await owner.getByRole('link', { name: 'Open' }).getAttribute('href');
+  tableUrl = await owner.getByRole('link', { name: 'Open', exact: true }).first().getAttribute('href');
 });
 
 // 3. Guest order, kitchen, payment, review
 await step('guest orders from the table', async () => {
   await guest.goto(tableUrl.replace(/^https?:\/\/[^/]+/, BASE));
   await guest.getByRole('button', { name: /^Add Classic Paneer Tikka/ }).click();
+  await guest.getByRole('button', { name: /View cart/ }).click();
   await guest.getByLabel('Your mobile number').fill('9812345678');
   await guest.getByRole('button', { name: 'Send order' }).click();
   await guest.getByText('Sent to the kitchen').first().waitFor();
@@ -83,7 +84,7 @@ await step('guest orders from the table', async () => {
 await step('kitchen moves it to paid', async () => {
   await tab('Orders');
   for (const name of ['Start cooking', 'Mark ready', 'Mark served', 'Paid cash']) await owner.getByRole('button', { name }).click();
-  await owner.getByRole('cell', { name: 'paid (cash)' }).waitFor();
+  await owner.getByText('Paid · cash').first().waitFor();
 });
 await step('guest reviews and it reaches the home page', async () => {
   await guest.reload();
@@ -133,7 +134,7 @@ await step('new restaurant name shows on the site', async () => {
   await tab('Site settings');
   await owner.getByLabel(/Restaurant name/).fill('Neel Rasoi');
   await owner.getByRole('button', { name: /Save/ }).click();
-  await owner.getByText('Saved.').waitFor();
+  await owner.getByText('Saved.').first().waitFor();
   const fresh = await open();
   await fresh.goto(`${BASE}/about`);
   await fresh.locator('header .logo', { hasText: 'Neel Rasoi' }).waitFor();
@@ -164,9 +165,9 @@ await step('back office: purchase, day end, exports', async () => {
     const [file] = await Promise.all([owner.waitForEvent('download'), owner.getByRole('button', { name: button, exact: true }).click()]);
     if (!file.suggestedFilename().endsWith(ext)) throw new Error('wrong file for ' + button);
   }
-  for (const name of ['Expenses', 'Daily sales', 'Reports', 'Bills and GST']) await section(name);
+  for (const name of ['Expenses', 'Daily sales', 'Reports', 'Bills & GST']) await section(name);
   await section('Day end');
-  await owner.getByRole('heading', { name: /Day report/ }).waitFor();
+  await owner.getByText(/Day report/).first().waitFor();
 });
 
 // 6. Screen sizes

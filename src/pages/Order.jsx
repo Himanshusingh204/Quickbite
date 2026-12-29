@@ -1,17 +1,16 @@
 /** Ordering from the table. The QR code on each table opens /order?t=<secret>. Payment is at the counter. */
 import { t } from "../lib/i18n.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PiMinus, PiPlus, PiCheckCircleFill } from "react-icons/pi";
+import { PiBellRinging, PiShoppingBag, PiX, PiArrowRight, PiArrowLeft, PiForkKnife, PiCalendarCheck, PiCheckCircle } from "react-icons/pi";
 import { api } from "../lib/api.js";
+import { PHONE_PATTERN, MOBILE_PATTERN } from "../lib/validate.js";
 import { useApp } from "../store/AppStore.jsx";
-import { categories, labelFor, placeholderFor, thumb } from "../constants.js";
-import { fallback } from "../components/MenuCard.jsx";
-import { Link } from "../lib/router.jsx";
-import { useStore, cartStore, tableStore, changeQty as change } from "../store/cart.js";
+import { OrderMenu, CartLines } from "./OrderMenu.jsx";
+import { HowSteps } from "../components/CartBar.jsx";
+import { Link, navigate } from "../lib/router.jsx";
+import { useVisit, TableStatus } from "./TableStatus.jsx";
+import { useStore, cartStore, tableStore } from "../store/cart.js";
 
-const STEPS = [["new", "Sent to the kitchen"], ["preparing", "Being cooked"], ["ready", "Ready"], ["served", "Served"], ["paid", "Paid"]];
-// Kept for half a day, so closing the browser tab does not lose a meal that is still cooking
-const stored = () => { try { return (JSON.parse(localStorage.getItem("myOrders")) || []).filter(o => Date.now() - o.at < 12 * 3600_000); } catch { return []; } };
 // Sent with each order, so a second tap or a retry can never make two
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
 const CALLS = [["waiter", "Call a waiter"], ["water", "Bring water"], ["bill", "Bring the bill"]];
@@ -34,11 +33,13 @@ export default function Order() {
   const [problem, setProblem] = useState("");
   const cart = useStore(cartStore);
   const [note, setNote] = useState("");
-  const [phone, setPhone] = useState("");
-  const [category, setCategory] = useState("all");
+  const [phone, setPhone] = useState(() => { try { return localStorage.getItem("guestPhone") || ""; } catch { return ""; } });
+  const sheet = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [mine, setMine] = useState(stored);
-  const [totals, setTotals] = useState({}); // what each live order costs, for the running total
+  const visit = useVisit(token);
+  const [view, setView] = useState(null); // "menu" or "status"; null until we know whether this table has ordered
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
   const [called, setCalled] = useState("");
   const online = useOnline();
   const key = useRef("");
@@ -55,7 +56,12 @@ export default function Order() {
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
   // Dishes picked earlier that the kitchen can no longer make
   const gone = loading ? [] : menu.filter(d => cart[d.id] && d.available === false);
-  const running = mine.reduce((s, o) => s + (totals[o.code] || 0), 0);
+  const ordered = visit.hasSaved || visit.orders.length > 0;
+  const showing = view ?? (ordered ? "status" : "menu");
+  // decided once, so a poll never moves a guest away from the menu they are choosing from
+  useEffect(() => { if (view === null && visit.loaded) setView(ordered ? "status" : "menu"); }, [view, visit.loaded, ordered]);
+  const open = next => { setView(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const pay = code => payOnline(code, setPaying, setPayError, () => { setPaying(false); visit.refresh(); });
 
   const callStaff = (kind, label) => api(`/tables/${token}/call`, { method: "POST", body: { kind } })
     .then(() => setCalled(t("{what}: our staff have been told.", { what: label })))
@@ -67,12 +73,12 @@ export default function Order() {
     try {
       key.current ||= newKey();
       const res = await api("/orders", { method: "POST", body: { table: token, note, phone, key: key.current, expect: total, items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
-      const next = [{ code: res.code, at: Date.now() }, ...mine.filter(o => o.code !== res.code)].slice(0, 8);
-      try { localStorage.setItem("myOrders", JSON.stringify(next)); } catch { /* storage blocked: tracked until the page closes */ }
-      setMine(next);
+      visit.remember(res);
+      try { localStorage.setItem("guestPhone", phone); } catch { /* storage blocked */ }
       cartStore.set({});
       setNote("");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      sheet.current?.close();
+      open("status");
     } catch (e) {
       setProblem(e.message);
       if (e.status === 404) { setTable(null); tableStore.set(""); } // the code was replaced or the table removed
@@ -85,77 +91,65 @@ export default function Order() {
     return <NoQrBooking menu={menu} problem={problem} lines={lines} total={total} />;
   }
 
-  const shown = menu.filter(d => category === "all" || d.category === category);
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const summary = t(count === 1 ? "1 item, ₹{total}" : "{n} items, ₹{total}", { n: count, total });
+  const send = e => { e.preventDefault(); place(); };
   return (
     <div className="wrap order-page">
-      <h1>{table ? t("Table {name}", { name: table.name }) : t("Loading your table…")}</h1>
-      <p className="lead">{t("Pick your dishes and send them to the kitchen. Pay at the counter when you finish.")}</p>
+      <header className="om-head">
+        <div>
+          <h1>{table ? t("Table {name}", { name: table.name }) : t("Loading your table…")}</h1>
+          <p>{t("Order from your phone. Pay when you finish.")}</p>
+        </div>
+        {table && (
+          <details className="om-call">
+            <summary className="btn ghost small"><PiBellRinging aria-hidden="true" /> {t("Call staff")}</summary>
+            <div role="group" aria-label="Ask our staff">
+              {CALLS.map(([kind, label]) => <button key={kind} type="button" onClick={e => { e.currentTarget.closest("details").open = false; callStaff(kind, t(label)); }}>{t(label)}</button>)}
+            </div>
+          </details>
+        )}
+      </header>
+      {called && <p className="notice good" role="status">{called}</p>}
       {!online && <p className="notice bad" role="status">{t("You are offline. Your picks are kept; send them when the connection is back.")}</p>}
-      {table && /Android|iPhone|iPad/.test(navigator.userAgent) && <p><a className="btn ghost small" href={`jhatpatbites://order?t=${encodeURIComponent(token)}`}>{t("Have our app? Open this table in it")}</a></p>}
       {table?.blocked && <p className="notice bad" role="status">{table.blocked}</p>}
-      {table && (
-        <div className="table-calls" role="group" aria-label="Ask our staff">
-          {CALLS.map(([kind, label]) => <button key={kind} className="btn ghost small" onClick={() => callStaff(kind, t(label))}>{t(label)}</button>)}
-          {called && <p role="status">{called}</p>}
+      {ordered && (
+        <div className="om-tabs" role="group" aria-label={t("Menu or your order")}>
+          <button type="button" aria-pressed={showing === "menu"} onClick={() => open("menu")}>{t("Add items")}</button>
+          <button type="button" aria-pressed={showing === "status"} onClick={() => open("status")}>{t("Your order and bill")}</button>
         </div>
       )}
-      {mine.map(o => <Tracker key={o.code} code={o.code} onTotal={setTotals} />)}
-      {mine.length > 1 && running > 0 && <p className="table-total">{t("Your orders together:")} <b>₹{running}</b> {t("before any discount or tax")}</p>}
-      {problem && lines.length === 0 && <p className="notice bad" role="alert">{problem}</p>}
-      {gone.length > 0 && <p className="notice bad" role="status">{t("Now sold out and left out of your order: {names}.", { names: gone.map(d => d.name).join(", ") })}</p>}
 
-      <div className="chips sticky" role="group" aria-label="Cuisine">
-        {categories.map(c => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{labelFor(c)}</button>)}
-      </div>
-      {loading && <p>Loading the menu…</p>}
-      <ul className="order-list">
-        {shown.map(d => (
-          <li key={d.id} className={d.available === false ? "is-unavailable" : ""}>
-            <img src={thumb(d.image) || placeholderFor(d.category)} alt="" loading="lazy" onError={fallback} />
-            <div>
-              <h2><Link to={`/dish/${d.id}`}>{d.name}</Link></h2>
-              <p><span className={`veg-mark ${d.veg !== false ? "is-veg" : "is-nonveg"}`} role="img" aria-label={d.veg !== false ? "Vegetarian" : "Non-vegetarian"} /> ₹{d.price}</p>
-            </div>
-            {d.available === false ? <span className="flag off">{t("Sold out")}</span> : cart[d.id] ? (
-              <div className="stepper">
-                <button onClick={() => change(d.id, -1)} aria-label={`One less ${d.name}`}><PiMinus size={16} /></button>
-                <b aria-live="polite">{cart[d.id]}</b>
-                <button onClick={() => change(d.id, 1)} aria-label={`One more ${d.name}`}><PiPlus size={16} /></button>
-              </div>
-            ) : <button className="btn ghost small" onClick={() => change(d.id, 1)} aria-label={`Add ${d.name}`}>{t("Add")}</button>}
-          </li>
-        ))}
-      </ul>
+      {showing === "status" ? <TableStatus visit={visit} tableName={table?.name || ""} onAddMore={() => open("menu")} onPay={pay} paying={paying} payError={payError} /> : (
+        <>
+          {problem && lines.length === 0 && <p className="notice bad" role="alert">{problem}</p>}
+          {gone.length > 0 && <p className="notice bad" role="status">{t("Now sold out and left out of your order: {names}.", { names: gone.map(d => d.name).join(", ") })}</p>}
+          {!ordered && <HowSteps steps={["Tap Add on the dishes you want", "Tap View cart and send your order", "Follow your food here and pay when done"]} />}
+          <OrderMenu menu={menu} loading={loading} />
+          {table && /Android|iPhone|iPad/.test(navigator.userAgent) && <p><a className="text-link" href={`jhatpatbites://order?t=${encodeURIComponent(token)}`}>{t("Have our app? Open this table in it")}</a></p>}
+        </>
+      )}
 
       {lines.length > 0 && (
-        <div className="cart glass">
-          <details>
-            <summary>{t(lines.length === 1 && lines[0].qty === 1 ? "1 item, ₹{total}" : "{n} items, ₹{total}", { n: lines.reduce((s, l) => s + l.qty, 0), total })}</summary>
-            <ul>{lines.map(l => <li key={l.id}>{l.qty} × {l.name} <span>₹{l.qty * l.price}</span></li>)}</ul>
-            <label className="field"><span>{t("Note for the kitchen")}</span><input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder={t("Less spicy, no onion")} /></label>
-          </details>
-          {problem && <p className="notice bad" role="alert">{problem}</p>}
-          <label className="field"><span>{t("Your mobile number")}</span><input type="tel" inputMode="numeric" autoComplete="tel" value={phone} maxLength={14} onChange={e => setPhone(e.target.value)} placeholder={t("Staff may call to confirm")} /></label>
-          <button className="btn marigold" onClick={place} disabled={busy || !table || !online || Boolean(table.blocked)}>{busy ? t("Sending…") : t("Send order")}</button>
-        </div>
+        <>
+          <button type="button" className="om-bar" onClick={() => sheet.current.showModal()}>
+            <i className="cart-count" aria-hidden="true"><PiShoppingBag /></i> <span>{summary}</span> <b>{t("View cart")} <PiArrowRight aria-hidden="true" /></b>
+          </button>
+          <dialog ref={sheet} className="om-sheet" aria-labelledby="sheet-title" onClick={e => e.target === e.currentTarget && e.currentTarget.close()}>
+            <form onSubmit={send}>
+              <div className="om-sheet-head">
+                <h2 id="sheet-title">{t("Your order")}</h2>
+                <button type="button" className="icon-btn" aria-label={t("Keep choosing")} onClick={() => sheet.current.close()}><PiX aria-hidden="true" /></button>
+              </div>
+              <CartLines lines={lines} />
+              <label className="field"><span>{t("Note for the kitchen")}</span><input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder={t("Less spicy, no onion")} /></label>
+              <label className="field"><span>{t("Your mobile number")}</span><input type="tel" inputMode="numeric" autoComplete="tel" required value={phone} maxLength={14} onChange={e => setPhone(e.target.value)} placeholder={t("Staff may call to confirm")} pattern={MOBILE_PATTERN} title={t("Enter a 10-digit mobile number")} /><small className="field-hint">{t("10 digits, for example 98765 43210")}</small></label>
+              {problem && <p className="notice bad" role="alert">{problem}</p>}
+              <button className="btn marigold om-send" disabled={busy || !table || !online || Boolean(table?.blocked)}>{busy ? t("Sending…") : <><span>{t("Send order")}</span> <b>₹{total}</b></>}</button>
+            </form>
+          </dialog>
+        </>
       )}
-    </div>
-  );
-}
-
-function Review({ code, onDone }) {
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState("");
-  const [error, setError] = useState("");
-  const send = () => api(`/orders/${code}/review`, { method: "POST", body: { rating, review } }).then(() => onDone(rating)).catch(e => setError(e.message));
-  return (
-    <div>
-      <div className="stars" role="group" aria-label={t("Rate your meal")}>
-        {[1, 2, 3, 4, 5].map(n => <button key={n} aria-pressed={rating >= n} aria-label={`${n} stars`} onClick={() => setRating(n)}>★</button>)}
-      </div>
-      <label className="field"><span>{t("Tell us about it (shown on our website)")}</span><input value={review} maxLength={240} onChange={e => setReview(e.target.value)} /></label>
-      {error && <p className="notice bad" role="alert">{error}</p>}
-      <button className="btn small" disabled={!rating} onClick={send}>{t("Send review")}</button>
     </div>
   );
 }
@@ -187,69 +181,37 @@ async function payOnline(code, setPaying, setError, done) {
   }
 }
 
-function Tracker({ code, onTotal }) {
-  const [order, setOrder] = useState(null);
-  const [error, setError] = useState("");
-  const [paying, setPaying] = useState(false);
-  const pay = () => payOnline(code, setPaying, setError, () => setOrder(o => ({ ...o, payable: false, paidOnline: true })));
-  const cancel = () => window.confirm(t("Cancel this order?")) && api(`/orders/${code}/cancel`, { method: "POST", body: {} })
-    .then(() => setOrder(o => ({ ...o, status: "cancelled", reason: "Cancelled by you" })))
-    .catch(e => setError(e.message));
-  useEffect(() => {
-    if (order) onTotal(t => ({ ...t, [code]: order.status === "cancelled" ? 0 : order.total }));
-  }, [order, code, onTotal]);
-  useEffect(() => {
-    let stop = false, timer;
-    const poll = () => api(`/orders/${code}`).then(o => {
-      if (stop) return;
-      setOrder(o);
-      if (!["paid", "cancelled"].includes(o.status)) timer = setTimeout(poll, 15000);
-    }).catch(e => { if (!stop && e.status !== 404) timer = setTimeout(poll, 30000); });
-    poll();
-    return () => { stop = true; clearTimeout(timer); };
-  }, [code]);
+/** When a guest opens /order without scanning a table QR code, let them book a table AND pre-order dishes safely. */
+const draft = () => { try { return JSON.parse(sessionStorage.getItem("bookDraft")) || {}; } catch { return {}; } };
 
-  if (!order) return null;
-  const at = STEPS.findIndex(s => s[0] === order.status);
+/** Where the guest is in the food order. */
+function Steps({ at }) {
   return (
-    <section className="tracker" aria-live="polite">
-      <h2><PiCheckCircleFill size={22} aria-hidden="true" /> {t("Order {id}, ₹{total}", { id: order.id, total: order.total })}</h2>
-      {order.status === "cancelled" ? <p>{t("This order was cancelled.")} {order.reason || t("Please ask our staff.")}</p> : (
-        <ol>{STEPS.map(([id, label], i) => <li key={id} className={i <= at ? "done" : ""} aria-current={i === at ? "step" : undefined}>{t(label)}</li>)}</ol>
-      )}
-      <ul>{order.items.map(i => <li key={i.id}>{i.qty} × {i.name}</li>)}</ul>
-      {order.payable && <button className="btn marigold small" onClick={pay} disabled={paying}>{paying ? t("Opening payment…") : t("Pay ₹{total} now", { total: order.total })}</button>}
-      {order.paidOnline && <p className="notice good">{t("Paid online. Thank you.")}</p>}
-      {order.status === "new" && !order.paidOnline && <button className="btn ghost small" onClick={cancel}>{t("Cancel order")}</button>}
-      {error && <p className="notice bad" role="alert">{error}</p>}
-      {order.status === "paid" && !order.rating && <Review code={code} onDone={rating => setOrder(o => ({ ...o, rating }))} />}
-      {order.rating > 0 && <p>{t("Thank you for rating your meal.")}</p>}
-    </section>
+    <ol className="steps-bar">
+      {["Choose dishes", "Your details", "We call you"].map((s, i) => <li key={s} className={i + 1 < at ? "done" : undefined} aria-current={i + 1 === at ? "step" : undefined}><b aria-hidden="true">{i + 1}</b>{t(s)}</li>)}
+    </ol>
   );
 }
 
-/** When a guest opens /order without scanning a table QR code, let them book a table AND pre-order dishes safely. */
+/** No table code: two clear paths, order food or book a table, each on its own screen. */
 function NoQrBooking({ menu, problem, lines, total }) {
+  const step = new URLSearchParams(window.location.search).get("step");
   const [tables, setTables] = useState([]);
   const [choice, setChoice] = useState("Any available table");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(() => draft().name || "");
+  const [phone, setPhone] = useState(() => draft().phone || "");
   const [date, setDate] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()));
   const [time, setTime] = useState("19:30");
   const [guests, setGuests] = useState("2");
   const [status, setStatus] = useState({ busy: false, type: "", text: "" });
-  const dirty = Boolean(name || phone || lines.length);
 
   useEffect(() => {
     api("/tables/public").then(setTables).catch(() => {});
   }, []);
-
+  // what was typed survives going back to add a dish
   useEffect(() => {
-    if (!dirty || status.type === "good") return;
-    const warn = e => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, status.type]);
+    try { sessionStorage.setItem("bookDraft", JSON.stringify({ name, phone })); } catch { /* storage blocked */ }
+  }, [name, phone]);
 
   async function submit(e) {
     e.preventDefault();
@@ -264,73 +226,89 @@ function NoQrBooking({ menu, problem, lines, total }) {
         body: { name, phone, date, time, guests: Number(guests) || 2, note },
       });
       cartStore.set({});
-      setName("");
-      setPhone("");
       setStatus({
         busy: false,
         type: "good",
         text: `Request${res.ref ? ` #${res.ref}` : ""} received for ${choice}! Our staff will confirm shortly.`,
       });
+      window.scrollTo(0, 0);
     } catch (err) {
       setStatus({ busy: false, type: "bad", text: err.message });
     }
   }
 
-  return (
+  if (status.type === "good") return (
+    <div className="wrap pad noqr noqr-done">
+      <PiCheckCircle aria-hidden="true" />
+      <h1>{t("Request sent")}</h1>
+      <p className="lead" role="status">{status.text}</p>
+      <p>{t("Keep your phone nearby. Your table is booked once we call you.")}</p>
+      <div className="actions">
+        <Link to="/menu" className="btn marigold">{t("See the menu")}</Link>
+        <Link to="/" className="btn ghost">{t("Back to home")}</Link>
+      </div>
+    </div>
+  );
+
+  if (step === "food") return (
     <div className="wrap pad noqr">
-      <h1>{t("Book or order for your table")}</h1>
-      <p className="lead">{problem || t("No QR code? Pick your table (or takeaway) below, select dishes if you like, and send your request directly to our staff.")}</p>
+      <button type="button" className="noqr-back" onClick={() => navigate("/order")}><PiArrowLeft aria-hidden="true" /> {t("Back")}</button>
+      <Steps at={1} />
+      <h1>{t("Order food")}</h1>
+      <HowSteps steps={["Tap Add on the dishes you want", "Tap View cart at the bottom", "Add your name and time, then send"]} />
+      <OrderMenu menu={menu} loading={false} />
+    </div>
+  );
 
-      <div className="noqr-grid">
-        <div className="card">
-          <h2>{t("Pick dishes (optional)")}</h2>
-          <ul className="order-list">
-            {menu.filter(d => d.available !== false).slice(0, 12).map(d => (
-              <li key={d.id}>
-                <img src={thumb(d.image) || placeholderFor(d.category)} alt="" loading="lazy" onError={fallback} />
-                <div>
-                  <h3>{d.name}</h3>
-                  <p>₹{d.price}</p>
-                </div>
-                {lines.find(l => l.id === d.id) ? (
-                  <div className="stepper">
-                    <button type="button" onClick={() => change(d.id, -1)} aria-label={`One less ${d.name}`}><PiMinus size={16} /></button>
-                    <b>{lines.find(l => l.id === d.id).qty}</b>
-                    <button type="button" onClick={() => change(d.id, 1)} aria-label={`One more ${d.name}`}><PiPlus size={16} /></button>
-                  </div>
-                ) : (
-                  <button type="button" className="btn ghost small" onClick={() => change(d.id, 1)}>{t("Add")}</button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p><Link className="text-link" to="/menu">{t("Browse the full menu")}</Link></p>
-        </div>
-
-        <form className="card" onSubmit={submit}>
-          <h2>{t("Your table request")}</h2>
-          {lines.length > 0 && (
-            <p className="notice good" role="status">
-              {lines.reduce((s, l) => s + l.qty, 0)} dish(es) attached · Est. ₹{total}
-            </p>
-          )}
-          <label className="field"><span>{t("Table or pickup")}</span>
-            <select value={choice} onChange={e => setChoice(e.target.value)}>
-              <option value="Any available table">Any available table</option>
-              <option value="Takeaway / Self-Pickup">Takeaway / Self-Pickup</option>
-              {tables.map(tb => <option key={tb.id} value={`Table ${tb.name}`}>Table {tb.name}</option>)}
-            </select>
-          </label>
-          <label className="field"><span>{t("Your name")}</span><input value={name} onChange={e => setName(e.target.value)} maxLength={80} required /></label>
-          <label className="field"><span>{t("Phone number")}</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} required /></label>
-          <div className="row">
-            <label className="field"><span>{t("Date")}</span><input type="date" value={date} min={date} onChange={e => setDate(e.target.value)} required /></label>
-            <label className="field"><span>{t("Time")}</span><input type="time" value={time} onChange={e => setTime(e.target.value)} required /></label>
-            <label className="field"><span>{t("Guests")}</span><input type="number" min="1" max="50" value={guests} onChange={e => setGuests(e.target.value)} required /></label>
+  if (step === "book") return (
+    <div className="wrap pad noqr noqr-book">
+      <button type="button" className="noqr-back" onClick={() => navigate("/order")}><PiArrowLeft aria-hidden="true" /> {t("Back")}</button>
+      {lines.length > 0 && <Steps at={2} />}
+      <h1>{lines.length ? t("Send your order") : t("Book a table")}</h1>
+      <form className="card" onSubmit={submit}>
+        {lines.length > 0 && (
+          <div className="noqr-picked">
+            <ul>{lines.map(l => <li key={l.id}><span>{l.qty} × {l.name}</span><b>₹{l.qty * l.price}</b></li>)}</ul>
+            <p><span>{t("Estimated total")}</span><b>₹{total}</b></p>
+            <button type="button" className="btn ghost small" onClick={() => navigate("/order?step=food")}>{t("Change dishes")}</button>
           </div>
-          {status.text && <p className={`notice ${status.type}`} role="status">{status.text}</p>}
-          <button className="btn marigold" disabled={status.busy}>{status.busy ? t("Sending…") : t("Send table request")}</button>
-        </form>
+        )}
+        <p className="form-help">{t("Fill in your details, then press the button. We phone you to confirm.")}</p>
+        <label className="field"><span>{t("Your name")}</span><input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={80} autoComplete="name" required /><small className="field-hint">{t("The name we ask for when we call")}</small></label>
+        <label className="field"><span>{t("Phone number")}</span><input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} pattern={PHONE_PATTERN} title={t("Use digits, for example 98765 43210")} required /><small className="field-hint">{t("10 digits, for example 98765 43210")}</small></label>
+        <label className="field"><span>{t("Table or pickup")}</span>
+          <select value={choice} onChange={e => setChoice(e.target.value)}>
+            <option value="Any available table">Any available table</option>
+            <option value="Takeaway / Self-Pickup">Takeaway / Self-Pickup</option>
+            {tables.map(tb => <option key={tb.id} value={`Table ${tb.name}`}>Table {tb.name}</option>)}
+          </select>
+        </label>
+        <div className="noqr-when">
+          <label className="field"><span>{t("Date")}</span><input type="date" value={date} min={date} onChange={e => setDate(e.target.value)} required /></label>
+          <label className="field"><span>{t("Time")}</span><input type="time" value={time} onChange={e => setTime(e.target.value)} required /></label>
+          <label className="field"><span>{t("Guests")}</span><input type="number" min="1" max="50" value={guests} onChange={e => setGuests(e.target.value)} required /></label>
+        </div>
+        {status.text && <p className={`notice ${status.type}`} role="alert">{status.text}</p>}
+        <button className="btn marigold om-send" disabled={status.busy}>{status.busy ? t("Sending…") : lines.length ? t("Send order request") : t("Send table request")}</button>
+      </form>
+    </div>
+  );
+
+  return (
+    <div className="wrap pad noqr noqr-start">
+      <h1>{t("What would you like to do?")}</h1>
+      <p className="lead">{problem || t("Sitting with us? Scan the card on your table to order straight away.")}</p>
+      <div className="noqr-choices">
+        <button type="button" onClick={() => navigate("/order?step=food")}>
+          <img src="/photos/gallery/thali.jpg" alt="" width="640" height="420" />
+          <b><PiForkKnife aria-hidden="true" /> {t("Order food")}</b>
+          <span>{t("Pick dishes, then tell us when you are coming or collecting.")}</span>
+        </button>
+        <button type="button" onClick={() => navigate("/order?step=book")}>
+          <img src="/photos/gallery/jharokha.jpg" alt="" width="640" height="420" />
+          <b><PiCalendarCheck aria-hidden="true" /> {t("Book a table")}</b>
+          <span>{t("Choose a date, time and number of guests.")}</span>
+        </button>
       </div>
     </div>
   );

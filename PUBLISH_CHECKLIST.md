@@ -28,6 +28,6 @@ The name, area and city in page titles, headings and footer follow Site settings
 
 ## Download page
 - [ ] `public/screens/desktop.jpg` and `phone.jpg` show the sample shop. Replace them with yours.
-- [ ] Install app only appears over HTTPS (or `localhost`) in Chrome and Edge.
+- [ ] Install app works only over trusted HTTPS (or `localhost`); a certificate from `npm run cert` is not trusted.
 - [ ] To offer installers, copy them into `downloads/`. No GitHub release exists yet.
 - [ ] The Android APK in `flutter_app/build` was built for an emulator. Rebuild it with your web address before offering it.

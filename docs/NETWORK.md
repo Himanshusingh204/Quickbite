@@ -19,7 +19,13 @@ flowchart LR
 | API and built site | `http://localhost:3001` |
 | Vite dev server | `http://localhost:5173` |
 
-A phone on the same Wi-Fi can use `http://<computer-ip>:3001` after `npm run build`.
+A phone on the same Wi-Fi: run `npm run build`, `npm run cert` and start the server, then open `https://<computer-ip>:3443`.
+
+- With a certificate present the server also listens on `HTTPS_PORT` (3443) and forwards page requests on the computer's address from 3001 to it. `http://localhost:3001` is unchanged.
+- QR codes and the sitemap use the computer's address when `SITE_URL` is `localhost` or empty.
+- The certificate is self-signed: browsers warn, and will not install the app from that address.
+- Windows: allow the ports from the local network only (PowerShell as administrator):
+  `New-NetFirewallRule -DisplayName "Restaurant menu phone" -Direction Inbound -Protocol TCP -LocalPort 3001,3443 -Action Allow -Profile Any -RemoteAddress LocalSubnet`
 
 ## Request path
 

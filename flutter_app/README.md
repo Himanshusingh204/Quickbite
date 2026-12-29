@@ -7,7 +7,7 @@ dashboard appears in the app within a minute.
 **Screens:** Home, Menu (search and categories), Book a table, Visit (hours,
 directions, message form).
 
-Ordering and the dashboard stay on the website.
+The dashboard stays on the website. The app is behind the website (no coupons, custom logo or newer dish details), and its name is fixed in the code. A phone build needs `API_URL` with a trusted `https` address.
 
 ## What you need
 

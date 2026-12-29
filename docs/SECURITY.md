@@ -1,4 +1,4 @@
-# Security — Neel Chulha
+# Security
 
 This file lists what is protected, how, and what you must do on the server. Tick the owner checklist before going live.
 
@@ -15,7 +15,7 @@ Public reads (menu, settings, reviews) have their own higher rate limit, so one 
 CSRF guard (JSON content type and trusted origin), CORS allow-list, Content-Security-Policy and security headers, parameterised SQL, input validation, rate limits, honeypot on public forms, no stack traces in responses.
 
 ## Limits
-No website can be promised to be unbreakable. Not included: two-factor sign-in, encryption of the database file at rest (use an encrypted disk), and an outside penetration test. Rate limits are per server process.
+No website can be promised to be unbreakable. Not included: encryption of the database file at rest (use an encrypted disk), and an outside penetration test. Rate limits are per server process.
 
 ## Owner checklist before going live
 - [ ] `ADMIN_PASSWORD_HASH` set with a strong password (12+ characters, unique)
@@ -39,3 +39,17 @@ No website can be promised to be unbreakable. Not included: two-factor sign-in, 
 - Optional two-factor sign-in (authenticator app). A code works once. `npm run reset-password` also turns it off.
 - Online payment amounts come from the database; both the checkout answer and the webhook are signature-checked.
 - The data export holds guests' phone numbers and table QR codes: keep it private. It has no passwords.
+
+## Local check, 2026-12-29
+Run against a temporary copy of the data:
+
+| Tried | Result |
+|---|---|
+| Dashboard data without signing in, or with a made-up cookie | Refused (401) |
+| SQL text in table code, order code, username | Refused; no effect on the database |
+| SQL text in a booking name | Stored as plain text; table unchanged |
+| Reading the database, TLS key or files outside `downloads/` | Not found |
+| Repeated wrong passwords | Blocked after five (429) |
+| Very large or broken request, request from another website | Refused (413, 400, 403) |
+
+This is a basic check, not a penetration test.

@@ -2,6 +2,9 @@
 
 See `ARCHITECTURE.md` and the other documents in this folder.
 
+## 2026-12-29
+Ordering flow, cart, dark theme, phone `https`, download and how-to-order pages: see `CHANGELOG.md`. The "Verified" notes below are older.
+
 ## Built
 - **Design**: indigo, mustard, brick and leaf palette; Rozha One + Plus Jakarta Sans; `react-icons`; full-width home page (photo hero, ticker, cuisine explorer, "day in our kitchen" panels, dish rail, photo bands).
 - **Motion**: CSS entrance animations and hover effects. Public pages added: cuisine pages (`/cuisine/<id>`), `/how-to-order`, refunds, food-safety, disclaimer, complaints, site-map (`src/pages/More.jsx`).

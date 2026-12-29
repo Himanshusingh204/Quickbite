@@ -12,7 +12,7 @@ export function PrintHub({ go }) {
   const [path, setPath] = useState("/menu");
   const [code, setCode] = useState(null);
   const [error, setError] = useState("");
-  useEffect(() => { api(`/qr?path=${encodeURIComponent(path)}`).then(c => { setCode(c); setError(""); }).catch(e => setError(e.message)); }, [path]);
+  useEffect(() => { api(`/qr?v=2&path=${encodeURIComponent(path)}`).then(c => { setCode(c); setError(""); }).catch(e => setError(e.message)); }, [path]);
   const heading = { "/menu": "Scan for our menu", "/contact": "Scan to book a table", "/": "Scan to visit us online" }[path];
   return (
     <section className="hub">

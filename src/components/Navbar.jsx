@@ -4,7 +4,6 @@ import { PiList, PiX, PiHouse, PiBookOpenText, PiCalendarCheck, PiQrCode, PiCare
 import { Link } from "../lib/router.jsx";
 import { OpenBadge } from "./OpenBadge.jsx";
 import { Logo } from "./Logo.jsx";
-import { useStore, tableStore } from "../store/cart.js";
 
 const LINKS = [["menu", "Menu"], ["about", "About"], ["gallery", "Gallery"], ["contact", "Contact"]];
 const MORE = [["download", "Download apps"], ["how-to-order", "Order by QR"], ["group-dining", "Group dining"], ["allergens", "Allergen guide"]];
@@ -13,7 +12,6 @@ const TABS = [["", "Home", PiHouse], ["menu", "Menu", PiBookOpenText], ["contact
 export function Navbar({ page }) {
   const [open, setOpen] = useState(false);
   const more = useRef(null);
-  const table = useStore(tableStore);
   const lang = useLang();
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("theme") === "dark"; } catch { return false; }
@@ -47,7 +45,7 @@ export function Navbar({ page }) {
             </details>
           </div>
           <span className="nav-status"><OpenBadge /></span>
-          <Link to={table ? "/order" : "/how-to-order"} className="btn ghost nav-order"><PiQrCode aria-hidden="true" /> {t("Order")}</Link>
+          <Link to="/order" className="btn ghost nav-order"><PiQrCode aria-hidden="true" /> {t("Order")}</Link>
           <Link to="/contact" className="btn marigold nav-book">{t("Book a table")}</Link>
           <button type="button" className="nav-theme" onClick={toggleTheme} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>{dark ? <PiSun aria-hidden="true" /> : <PiMoon aria-hidden="true" />}</button>
           <button type="button" className="nav-lang" onClick={() => setLang(lang === "hi" ? "en" : "hi")} lang={lang === "hi" ? "en" : "hi"} aria-label={lang === "hi" ? "Switch to English" : "हिन्दी में देखें"}>{lang === "hi" ? "EN" : "हि"}</button>

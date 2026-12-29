@@ -9,6 +9,8 @@ import { api } from "../lib/api.js";
 import { downloadICS } from "../lib/ics.js";
 import { OpenBadge } from "../components/OpenBadge.jsx";
 import { MapEmbed } from "../components/MapEmbed.jsx";
+import { HowSteps } from "../components/CartBar.jsx";
+import { PHONE_PATTERN } from "../lib/validate.js";
 
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
@@ -54,7 +56,7 @@ function Identity() {
   return (
     <>
       <Field label="Your name"><input name="name" autoComplete="name" maxLength={80} required /></Field>
-      <Field label="Phone number"><input name="phone" type="tel" autoComplete="tel" maxLength={20} required /></Field>
+      <Field label="Phone number"><input name="phone" type="tel" autoComplete="tel" maxLength={20} required pattern={PHONE_PATTERN} title={t("Use digits, for example 98765 43210")} /></Field>
       <input name="website" className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" />
     </>
   );
@@ -62,6 +64,7 @@ function Identity() {
 
 function BookingForm({ address, name }) {
   const { status, onSubmit } = useSubmit("/reservations", r => `Request${r.ref ? ` number ${r.ref}` : ""} received. We will call you to confirm.`);
+  const asked = new URLSearchParams(window.location.search); // from the reserve bar on the home page
   return (
     <form className="card" onSubmit={onSubmit}>
       <h2 className="sr-only">Request a table</h2>
@@ -69,9 +72,9 @@ function BookingForm({ address, name }) {
       <Identity />
       <Picks name="date" options={[["Today", dayPlus(0)], ["Tomorrow", dayPlus(1)]]} />
       <div className="row">
-        <Field label="Date"><input name="date" type="date" min={todayIST()} required /></Field>
-        <Field label="Time"><input name="time" type="time" required /></Field>
-        <Field label="Guests"><input name="guests" type="number" min="1" max="50" defaultValue="2" required /></Field>
+        <Field label="Date"><input name="date" type="date" min={todayIST()} defaultValue={asked.get("date") || ""} required /></Field>
+        <Field label="Time"><input name="time" type="time" defaultValue={asked.get("time") || ""} required /></Field>
+        <Field label="Guests"><input name="guests" type="number" min="1" max="50" defaultValue={asked.get("guests") || "2"} required /></Field>
       </div>
       <Picks name="time" options={[["Lunch 1 pm", "13:00"], ["Dinner 7:30", "19:30"], ["Late 9 pm", "21:00"]]} />
       <Picks name="guests" options={[["2 of us", 2], ["4", 4], ["6", 6], ["10", 10]]} />
@@ -136,7 +139,7 @@ export default function Contact() {
             <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}><PiChatCircleText aria-hidden="true" />{t("Send a message")}</button>
           </div>
           {/* Both stay mounted, so switching never loses what was typed */}
-          <div hidden={tab !== "book"}><BookingForm address={settings.address} name={settings.name} /></div>
+          <div hidden={tab !== "book"}><HowSteps steps={["Fill in your name, phone and time", "Press Request table", "We call you to confirm"]} /><BookingForm address={settings.address} name={settings.name} /></div>
           <div hidden={tab !== "write"}><MessageForm /></div>
         </div>
         <img className="arched" src="/photos/gallery/jharokha.jpg" alt="" width="960" height="718" loading="lazy" />

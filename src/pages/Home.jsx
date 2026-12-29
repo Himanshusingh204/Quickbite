@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api.js";
 import { PiQrCode, PiForkKnife, PiReceipt, PiCalendarCheck, PiHeart, PiPrinter, PiWarningCircle, PiUsersThree, PiBookOpenText, PiArrowRight, PiCaretLeft, PiCaretRight } from "react-icons/pi";
-import { Link } from "../lib/router.jsx";
+import { Link, navigate } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { localize } from "../lib/place.js";
 import { fallback } from "../components/MenuCard.jsx";
@@ -36,7 +36,7 @@ const HERO_SLIDES = [
     src: "/photos/hero.jpg",
     srcSet: "/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w",
     alt: "Curries in copper bowls, rice, breads and paneer tikka laid out on a table",
-    title: "Cooked when you order, in the blue city.",
+    title: "Cooked when you order, here in Jodhpur.",
     sub: "Curries, tandoor, dosas and sweets in Sardarpura, Jodhpur.",
     cta: ["/menu", "See the menu"],
   },
@@ -52,7 +52,7 @@ const HERO_SLIDES = [
     alt: "Fragrant vegetable dum biryani garnished with herbs",
     title: "Order at your table, or book with zero hassle.",
     sub: "Scan your table QR or pick a table online before you arrive.",
-    cta: ["/order", "Book or order now"],
+    cta: ["/order", "Order food"],
   },
   {
     src: "/photos/butter-dosa.jpg",
@@ -110,7 +110,7 @@ export default function Home() {
         </div>
         <div className="wrap hero-content" key={slide}>
           <OpenBadge />
-          <h1>{current.title}</h1>
+          <h1>{localize(current.title, settings)}</h1>
           <p>{slide === 0 ? localize("Curries, tandoor, dosas and sweets in Sardarpura, Jodhpur.", settings) : localize(current.sub, settings)}</p>
           <div className="actions">
             <Link to={current.cta[0]} className="btn marigold"><PiBookOpenText aria-hidden="true" /> {current.cta[1]}</Link>
@@ -126,7 +126,7 @@ export default function Home() {
                 type="button"
                 role="tab"
                 aria-selected={i === slide}
-                aria-label={`Show slide ${i + 1}: ${s.title}`}
+                aria-label={`Show slide ${i + 1}: ${localize(s.title, settings)}`}
                 className={i === slide ? "on" : ""}
                 onClick={() => setSlide(i)}
               />
@@ -147,6 +147,8 @@ export default function Home() {
           {QUICK.map(([to, Icon, title]) => <li key={to}><Link to={to}><Icon aria-hidden="true" />{title}</Link></li>)}
         </ul>
       </nav>
+
+      <ReserveBar />
 
       {!loading && <Showcase items={favourites} />}
       {error && <div className="wrap notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
@@ -177,10 +179,47 @@ export default function Home() {
         </div>
       </section>
 
+      <Glimpse />
+
       <Reviews />
 
       <FindUs title="Come by, or call ahead" />
     </>
+  );
+}
+
+const GLIMPSE = [
+  ["thali", "A full thali"], ["courtyard", "Our courtyard"], ["chai", "Masala chai"],
+  ["jharokha", "A carved window"], ["naan", "Naan from the tandoor"], ["spices", "Whole spices"],
+];
+const dayIST = n => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + n * 86400_000));
+
+/** Start a table request from the home page; the contact page opens with these filled in. */
+function ReserveBar() {
+  const go = e => {
+    e.preventDefault();
+    navigate(`/contact?${new URLSearchParams(new FormData(e.currentTarget))}`);
+  };
+  return (
+    <form className="wrap reserve-bar" onSubmit={go} aria-labelledby="reserve-title">
+      <h2 id="reserve-title">Reserve a table</h2>
+      <label><span>Date</span><input type="date" name="date" min={dayIST(0)} defaultValue={dayIST(0)} required /></label>
+      <label><span>Time</span><input type="time" name="time" defaultValue="19:30" required /></label>
+      <label><span>Guests</span><input type="number" name="guests" min="1" max="50" defaultValue="2" required /></label>
+      <button className="btn marigold"><PiCalendarCheck aria-hidden="true" /> Continue</button>
+    </form>
+  );
+}
+
+function Glimpse() {
+  return (
+    <section className="pad wrap" aria-labelledby="glimpse-title">
+      <h2 id="glimpse-title">A look inside</h2>
+      <ul className="glimpse">
+        {GLIMPSE.map(([file, alt]) => <li key={file}><img src={`/photos/gallery/thumbs/${file}.jpg`} alt={alt} loading="lazy" /></li>)}
+      </ul>
+      <p><Link to="/gallery" className="btn ghost">Open the gallery <PiArrowRight aria-hidden="true" /></Link></p>
+    </section>
   );
 }
 

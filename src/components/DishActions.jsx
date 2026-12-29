@@ -35,7 +35,7 @@ export function AddToOrder({ item }) {
   if (item.available === false) return null;
   if (!qty) return (
     <button type="button" className="btn marigold small" onClick={() => changeQty(item.id, 1)}>
-      {table ? t("Add to order") : t("Add to pre-order")}
+      {table ? t("Add to order") : t("Add to cart")}
     </button>
   );
   return (

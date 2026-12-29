@@ -3,6 +3,9 @@
 ## Run on your computer
 `npm install`, `npm run build`, `npm run start:backend`, then open http://localhost:3001. Dashboard: `/admin`.
 
+## Test on a phone
+`npm run build`, `npm run cert`, start the server, open the `https` address it prints. See `docs/NETWORK.md`.
+
 ## Deploy
 1. Render: New > Blueprint, pick this repo (`render.yaml`). It serves both the website and the API.
 2. Set `FRONTEND_URL` and `SITE_URL` to the site's address, plus `ADMIN_PASSWORD_HASH` (`npm run hash-password -- "..."`), `OWNER_EMAIL` and SMTP settings.

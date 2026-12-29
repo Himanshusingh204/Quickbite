@@ -207,13 +207,13 @@ export default function Dish({ id }) {
                     <button type="button" onClick={() => setQty(q => Math.min(20, q + 1))} aria-label="Increase quantity"><PiPlus /></button>
                   </div>
                   <button type="button" className="btn bd-add-btn" onClick={() => addSelected(false)}>
-                    {added ? <><PiCheck aria-hidden="true" /> Added to {table ? "order" : "pre-order"}</> : <>{table ? "Add to order" : "Add to pre-order"} · ₹{lineTotal}</>}
+                    {added ? <><PiCheck aria-hidden="true" /> Added to {table ? "order" : "cart"}</> : <>{table ? "Add to order" : "Add to cart"} · ₹{lineTotal}</>}
                   </button>
                 </div>
 
                 <div className="bd-secondary-row">
                   <button type="button" className="btn ghost small" onClick={() => addSelected(true)}>
-                    <PiBookOpenText aria-hidden="true" /> {cartQty > 0 ? `Go to ${table ? "order" : "pre-order"} (${cartQty})` : "Add & book table"}
+                    <PiBookOpenText aria-hidden="true" /> {cartQty > 0 ? `Go to order page (${cartQty})` : "Add and go to order page"}
                   </button>
                   <button type="button" className="btn ghost small" onClick={() => setShowQr(true)}><PiQrCode aria-hidden="true" /> Dish QR</button>
                   <ShareButton name={item.name} />

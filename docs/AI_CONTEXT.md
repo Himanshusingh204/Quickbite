@@ -1,6 +1,6 @@
-# AI_CONTEXT: Neel Chulha
+# AI_CONTEXT: Jhatpat Bites
 
-Read this first, then `HANDOFF.md`. Last updated 2026-12-26.
+Read this first, then `HANDOFF.md`. Last updated 2026-12-29.
 
 ## What it is
 One restaurant (Sardarpura, Jodhpur): public website, table ordering by QR (pay at counter), staff dashboard.
@@ -27,5 +27,8 @@ Design documents: `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `DATA_FLOW.md`, `N
 ## Rules worth knowing
 - New photos in `public/photos/` need a 560px copy in `public/photos/thumbs/`; without one the full photo is used.
 - The server sets order prices; never trust the browser's.
+- Addresses in QR codes come from `siteBase()` in `server.js`; never build them from the browser's address.
+- Field rules shown in the browser live in `src/lib/validate.js`; the server checks everything again.
+- Fixed pop-ups and bottom bars sit inside `<main>`, so do not leave a `transform` on it (animation fill must be `backwards`).
 - Every admin route uses `requirePermission(...)`. Roles: owner, manager, staff.
 - Writes need `Content-Type: application/json` and a same-site or allowed origin.

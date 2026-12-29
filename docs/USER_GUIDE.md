@@ -18,9 +18,9 @@ Large photo, price, story, ingredients, allergens, pairings, save and share.
 *What to expect:* Text comes from Dishes. Keep allergens correct.
 
 ### Order from the table (`/order`)
-A guest scans the table's QR code, adds dishes and sends the order.
+A guest scans the table's QR code, adds dishes, taps View cart and sends the order, then follows the food and gets a receipt. Without a code the page offers Order food or Book a table.
 
-*What to expect:* Works only with a table code. Guests can call a waiter, ask for water or the bill, and cancel before cooking starts. Payment is at the counter.
+*What to expect:* Ordering to the kitchen needs a table code. Guests can call a waiter, ask for water or the bill, and cancel before cooking starts. Payment is at the counter.
 
 ### Contact (`/contact`)
 One panel to book a table or send a message, with phone, directions and map.
@@ -52,7 +52,7 @@ Live board: New, Cooking, Ready, To be paid. New order takes a counter, takeaway
 ### Tables and QR
 Add tables, print or download their QR cards.
 
-*What to expect:* Print once. A new code or a deleted table stops the old card working. Set SITE_URL before printing for the live site.
+*What to expect:* Print once. A new code or a deleted table stops the old card working. Set SITE_URL before printing for the live site; on your own Wi-Fi the codes use this computer's address.
 
 ### Table requests
 Requests sent from the website.
@@ -63,6 +63,21 @@ Requests sent from the website.
 Messages sent from the website.
 
 *What to expect:* They are also emailed if email is set up.
+
+### Prep planner
+Shows how many plates you will likely sell tomorrow and what to buy.
+
+*What to expect:* It uses the same weekday in past weeks, so it improves as you take orders. Add recipes to get the shopping list.
+
+### Coupons
+Create discount codes, pause or delete them.
+
+*What to expect:* Give each offer an expiry date.
+
+### QR and printing
+Print the menu, a counter poster with a QR code, or go to the table cards.
+
+*What to expect:* In the print window choose A4 and turn background graphics on.
 
 ### Customers
 Everyone who has asked for a table or written, by phone number, with export.

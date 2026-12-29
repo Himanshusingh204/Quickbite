@@ -12,6 +12,7 @@ flowchart LR
   Guest --> U2(Request a table)
   Guest --> U3(Order from the table)
   Guest --> U4(Rate a paid order)
+  Guest --> U11(Follow food and keep the receipt)
   Staff --> U5(Run orders and bills)
   Staff --> U6(Handle requests and messages)
   Staff --> U7(Mark sold out, update stock)

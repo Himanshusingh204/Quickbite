@@ -35,7 +35,7 @@ export default function About() {
       </header>
 
       <section className="wrap ab-say">
-        <p className="reveal">We cook the food you order when you order it, in the blue city we call home.</p>
+        <p className="reveal">{localize("We cook the food you order when you order it, in Jodhpur, the city we call home.", settings)}</p>
         {menu.length > 0 && (
           <dl className="reveal">
             {counts.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}

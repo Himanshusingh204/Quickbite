@@ -2,6 +2,17 @@
 
 All notable updates to **Jhatpat Bites** are documented in this file.
 
+## Unreleased
+
+### Ordering, phones and dark theme
+- Table page: add items, **View cart**, send, follow each round, pay, receipt. **View cart** on every page.
+- Without a table code, `/order` offers **Order food** or **Book a table**, with step bar, field hints and checks.
+- "How to order" rebuilt as two clear paths. Download page rebuilt around downloads that work (menu QR, printable menu, dashboard shortcut).
+- Dark theme repaired on the website and dashboard, and remembered after a reload.
+- Phones on the same Wi-Fi: `https` with `npm run cert`; QR codes no longer say `localhost`; production build fixed when `.env` says `NODE_ENV=development`.
+- Dashboard: sales trend, payment mix, top dishes, recent orders and table floor.
+- `robots.txt` names the sitemap; pages set a canonical address; two development packages updated.
+
 ## Unreleased — Pro Owner Dashboard, ERP Suite, Branding & Cross-Platform Upgrade
 
 ### Owner Dashboard & Dish Studio (`src/admin/`)

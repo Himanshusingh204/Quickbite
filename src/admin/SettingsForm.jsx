@@ -178,7 +178,7 @@ export function SettingsForm() {
           </div>
           <div className="field">
             <label htmlFor="set-line">Short line under the logo</label>
-            <input id="set-line" className="input" maxLength={40} placeholder="e.g. Jodhpur fast food" value={form.shop_line} onChange={set("shop_line")} />
+            <input id="set-line" className="input" maxLength={40} placeholder="e.g. Family restaurant" value={form.shop_line} onChange={set("shop_line")} />
           </div>
           <div className="field">
             <label htmlFor="set-address">Address</label>
@@ -305,7 +305,7 @@ export function SettingsForm() {
           ))}
           <div className="field">
             <label htmlFor="set-footer">Receipt footer note</label>
-            <textarea id="set-footer" className="input" rows={2} maxLength={200} placeholder="Thank you for dining with us! Follow @jhatpatbites" value={form.receipt_footer} onChange={set("receipt_footer")} />
+            <textarea id="set-footer" className="input" rows={2} maxLength={200} placeholder="Thank you for dining with us! Follow @yourshop" value={form.receipt_footer} onChange={set("receipt_footer")} />
           </div>
 
           </div>

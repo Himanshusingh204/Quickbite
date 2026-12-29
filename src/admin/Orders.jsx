@@ -430,6 +430,7 @@ export function Tables({ canEdit }) {
         {rows?.length > 0 && <button className="btn ghost" onClick={() => printOnly(document.getElementById("qr-sheet"))}><PiPrinter aria-hidden="true" /> Print all QR cards</button>}
       </div>
       {(error || problem) && <p className="notice bad" role="alert">{error || problem}</p>}
+      {rows?.some(t => /\/\/(localhost|127\.)/.test(t.url)) && <p className="notice bad" role="alert">These codes point to this computer only, so a guest&apos;s phone cannot open them. Set SITE_URL to your web address (or open the dashboard by it) before printing.</p>}
       {rows?.length === 0 && (
         <div className="empty-state">
           <PiQrCode aria-hidden="true" />

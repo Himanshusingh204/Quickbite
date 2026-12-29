@@ -30,6 +30,8 @@ Demo data.
 
 ## Highlights
 
+- **Order from the table**: scan, choose, **View cart**, send, follow the food, and keep a receipt. Without a code, guests pick **Order food** or **Book a table**.
+- **Phone testing on your own Wi-Fi** over `https` (`npm run cert`), with QR codes that point at an address a phone can open.
 - **Prep planner**: likely plates for tomorrow from the same weekday in past weeks, with a shopping list from your recipes and stock.
 - **Coupons**, **QR and printing** (printed menu, counter poster, table cards) and your own shop name and logo throughout.
 
@@ -84,7 +86,7 @@ Demo data.
 | `desktop/` | Tauri 2 desktop POS scaffold (Windows / macOS / Linux) |
 | `deploy/` | Stage 2/3 scaling assets (`docker-compose.yml`, `postgres-schema.sql`) |
 | `.github/workflows/` | Automated desktop build workflow (`desktop-build.yml`) |
-| `tests/`, `scripts/` | Node unit/API tests (57), Vitest UI tests (8), Playwright E2E scripts, sitemap & password helpers |
+| `tests/`, `scripts/` | Node unit/API tests, Vitest UI tests, Playwright E2E scripts, sitemap & password helpers |
 | `docs/` | Guides, diagrams, security docs, and changelog |
 
 ## Quick start (local)
@@ -97,6 +99,16 @@ cp .env.example .env              # configure ADMIN_PASSWORD_HASH via: npm run h
 npm run start:backend             # API on http://localhost:3001 (also serves built dist/)
 npm run dev                       # Vite dev server on http://localhost:5173
 ```
+
+### Try it on your phone (same Wi-Fi)
+
+```bash
+npm run build
+npm run cert              # once, and again if the computer's IP address changes
+npm run start:backend     # prints the https address to open on the phone
+```
+
+The certificate is made on your computer, so the phone warns "not private" the first time, and **Install app** stays off on that address. Windows Firewall must allow ports 3001 and 3443 from the local network. For real customers, host the site online.
 
 On Windows you can also double-click `scripts/start-backend.bat` and `scripts/start-frontend.bat`.
 
@@ -130,9 +142,11 @@ See `.env.example` for the full annotated list. Never commit `.env` or `.env.loc
 | `npm run dev` | Start Vite frontend dev server |
 | `npm run start:backend` | Start Express API + static built site server |
 | `npm run build` | Build production bundle into `dist/` |
+| `npm run cert` | Make the certificate for `https` on the local network |
 | `npm run lint` | Run ESLint checks |
-| `npm test` | Run backend unit, billing, security, SEO/GEO & API tests (57 tests) |
-| `npm run test:ui` | Run Vitest component & logic tests (8 tests) |
+| `npm test` | Run backend unit, billing, security, SEO/GEO & API tests |
+| `npm run test:ui` | Run Vitest component & logic tests |
+| `npm run test:flows` | Click through ordering, forms and settings in a real browser |
 | `npm run test:e2e` | Run Playwright browser E2E suite |
 
 ## Deployment
@@ -145,7 +159,8 @@ See `.env.example` for the full annotated list. Never commit `.env` or `.env.loc
 
 Runtime files are intentionally excluded from Git via `.gitignore` so secrets and customer records are never pushed to GitHub:
 - `.env` (your local configuration & password hash)
-- `data/` (`menu.sqlite`, `uploads/`, `backups/`, `messages.log`)
+- `data/` (`menu.sqlite`: menu, orders, bookings, accounts; `uploads/`: your photos; `backups/`; `messages.log`; `tls/`)
+- `downloads/` installers you added, `flutter_app/build/` app builds
 
 If you want to keep your live database, uploaded dish photos, or `.env` settings, back them up privately before removing your local folder.
 

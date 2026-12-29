@@ -13,7 +13,7 @@
 | Email | Nodemailer | Requests and messages to the owner |
 | QR codes | qrcode | Table cards |
 | Images | sharp | Resizing photos |
-| Offline | Service worker, web app manifest | Installable site |
+| Offline | Service worker, web app manifest | Installable site (needs trusted HTTPS or localhost) |
 | Mobile | Flutter (`flutter_app/`) | Android, iOS, web app |
 | Quality | ESLint, Node test runner, Vitest, Playwright, axe | Checks and tests |
 | CI | GitHub Actions | Lint, tests, build, audit |

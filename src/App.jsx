@@ -30,6 +30,7 @@ import { useApp } from "./store/AppStore.jsx";
 import { useReveal } from "./lib/reveal.js";
 import { localize } from "./lib/place.js";
 import { ToTop } from "./components/ToTop.jsx";
+import { CartBar } from "./components/CartBar.jsx";
 import { CommandPalette } from "./components/CommandPalette.jsx";
 import Home from "./pages/Home.jsx";
 import MenuPage from "./pages/Menu.jsx";
@@ -56,7 +57,7 @@ const PAGES = {
   order: [Order, "Order from your table | Jhatpat Bites", "Scan the QR code on your table to order."],
   menu: [MenuPage, "Menu and prices | Jhatpat Bites, Jodhpur", "The full menu with prices in rupees. Search, filter by cuisine, or show vegetarian dishes only."],
   dish: [Dish, "Dish | Jhatpat Bites, Jodhpur", "A dish from our menu, with its price and description."],
-  gallery: [Gallery, "Gallery | Jhatpat Bites, Jodhpur", "Photographs of our food and of the blue city around us."],
+  gallery: [Gallery, "Gallery | Jhatpat Bites, Jodhpur", "Photographs of our food and of Jodhpur around us."],
   about: [About, "About | Jhatpat Bites, Jodhpur", "A neighbourhood kitchen in Sardarpura, Jodhpur, cooking to order."],
   contact: [Contact, "Book a table and contact | Jhatpat Bites, Jodhpur", "Request a table, send a message, and find our address and opening hours."],
   "print-menu": [PrintMenu, "Printable menu | Jhatpat Bites", "The full menu with photographs, ready to print."],
@@ -64,8 +65,8 @@ const PAGES = {
   "under-200": [Budget, "Dishes under ₹200 | Jhatpat Bites, Jodhpur", "Every dish priced at ₹200 or less."],
   "sweets-and-drinks": [Sweets, "Sweets and drinks | Jhatpat Bites, Jodhpur", "Desserts, lassi, coffee and coolers."],
   visit: [Visit, "Visit us | Jhatpat Bites, Jodhpur", "Opening hours, address, map and how to pay."],
-  download: [Download, "Download apps | Jhatpat Bites", "Install Jhatpat Bites HQ for macOS, Windows, Linux, iPhone, iPad and Android."],
-  install: [Download, "Install Jhatpat Bites | Every device", "Install Jhatpat Bites HQ for macOS, Windows, Linux, iPhone, iPad and Android."],
+  download: [Download, "Download apps | Jhatpat Bites", "Install Jhatpat Bites on your computer or phone."],
+  install: [Download, "Install Jhatpat Bites | Every device", "Install Jhatpat Bites on your computer or phone."],
   cookies: [Cookies, "Cookies and storage | Jhatpat Bites", "What this site stores on your device."],
   "cancellation-policy": [Cancellation, "Bookings and cancellations | Jhatpat Bites", "How to change or cancel a table request."],
   accessibility: [Accessibility, "Accessibility | Jhatpat Bites", "How we try to make this site usable by everyone."],
@@ -114,7 +115,11 @@ export default function App() {
     meta('meta[property="og:title"]', localize(title, { name, address }));
     meta('meta[property="og:description"]', localize(description, { name, address }));
     meta('meta[name="robots"]', route && page !== "order" ? "index,follow" : "noindex");
-  }, [route, admin, path, page, name]);
+    // one address per page for search engines, without ?t= and the like
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) document.head.append(canonical = Object.assign(document.createElement("link"), { rel: "canonical" }));
+    canonical.href = window.location.origin + window.location.pathname;
+  }, [route, admin, path, page, name, address]);
 
   if (page === "print-menu") return <Suspense fallback={null}><PrintMenu /></Suspense>;
 
@@ -139,6 +144,7 @@ export default function App() {
         </RouteErrorBoundary>
       </main>
       <Footer />
+      <CartBar page={page} />
       <ToTop />
       <CommandPalette />
     </Fragment>

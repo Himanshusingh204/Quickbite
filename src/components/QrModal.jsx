@@ -9,7 +9,7 @@ export function QrModal({ path = "/menu", title = "Menu QR Code", onClose }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    api(`/qr?path=${encodeURIComponent(path)}`)
+    api(`/qr?v=2&path=${encodeURIComponent(path)}`)
       .then(setData)
       .catch(e => setErr(e.message));
   }, [path]);

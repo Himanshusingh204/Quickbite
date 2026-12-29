@@ -68,11 +68,19 @@ On phones the side menu becomes a Menu button that opens a two-column grid.
 ## Table order, phone
 
 ```
-+----------------------+
-| Table 4              |
-| dish        [ - 1 + ]|
-| dish          [ Add ]|
-| note                 |
-| Total   [Send order] |
-+----------------------+
++----------------------+      +----------------------+
+| Table 4   [Call staff]|     | [Add items][Order]   |
+| search, veg, cuisine |      | The kitchen has it   |
+| dish          [ Add ]|      | [Add more items]     |
+| dish        [ - 1 + ]|      | Round 1  ====----    |
+| [2 items  View cart] |      | bill, then receipt   |
++----------------------+      +----------------------+
+```
+
+## Order without a table code
+
+```
+What would you like to do?
+[ Order food ]   [ Book a table ]
+Order food: dishes > View cart > your details > request sent
 ```

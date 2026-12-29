@@ -5,6 +5,35 @@
 import { useSyncExternalStore } from "react";
 
 const HI = {
+  // cart and directions
+  "View cart": "कार्ट देखें", "Your cart": "आपका कार्ट", "Add to cart": "कार्ट में जोड़ें", "Empty the cart": "कार्ट खाली करें",
+  "Continue to send order": "ऑर्डर भेजने के लिए आगे बढ़ें", "Continue to table request": "टेबल अनुरोध के लिए आगे बढ़ें",
+  "Next: add your mobile number and send the order to the kitchen.": "आगे: मोबाइल नंबर भरें और ऑर्डर रसोई को भेजें।",
+  "Nothing is ordered yet. Next: send these with a table request and we will call you to confirm.": "अभी कुछ ऑर्डर नहीं हुआ है। आगे: इन्हें टेबल अनुरोध के साथ भेजें, हम पुष्टि के लिए फ़ोन करेंगे।",
+  "Tap Add on the dishes you want": "मनचाहे व्यंजन पर जोड़ें दबाएँ", "Tap View cart and send your order": "कार्ट देखें दबाकर ऑर्डर भेजें", "Follow your food here and pay when done": "खाने की स्थिति यहीं देखें और बाद में भुगतान करें",
+  "Pick dishes if you like": "चाहें तो व्यंजन चुनें", "Fill in your table request below": "नीचे टेबल अनुरोध भरें", "We call you to confirm": "हम पुष्टि के लिए फ़ोन करेंगे",
+  "Tap Add on a dish, then View cart at the bottom of the screen.": "किसी व्यंजन पर जोड़ें दबाएँ, फिर नीचे कार्ट देखें।", "Go to order page": "ऑर्डर पेज पर जाएँ", "Order food": "खाना ऑर्डर करें",
+  "Book a table now": "अभी टेबल बुक करें", "Choose dishes first": "पहले व्यंजन चुनें",
+  "Fill in your name, phone number and time, then press Send. Dishes are optional.": "नाम, फ़ोन नंबर और समय भरें, फिर भेजें दबाएँ। व्यंजन चुनना ज़रूरी नहीं।",
+  "Tap Add to cart on the dishes you like": "पसंद के व्यंजन पर कार्ट में जोड़ें दबाएँ", "Tap View cart at the bottom": "नीचे कार्ट देखें दबाएँ", "Send it from your table or with a booking": "टेबल से या बुकिंग के साथ भेजें",
+  "Fill in your name, phone and time": "नाम, फ़ोन और समय भरें", "Press Request table": "टेबल का अनुरोध भेजें दबाएँ",
+  "What would you like to do?": "आप क्या करना चाहेंगे?", "Sitting with us? Scan the card on your table to order straight away.": "हमारे यहाँ बैठे हैं? सीधे ऑर्डर के लिए टेबल का कार्ड स्कैन करें।",
+  "Pick dishes, then tell us when you are coming or collecting.": "व्यंजन चुनें, फिर बताएँ कब आएँगे या ले जाएँगे।", "Choose a date, time and number of guests.": "तारीख, समय और मेहमानों की संख्या चुनें।",
+  "Add your name and time, then send": "नाम और समय भरकर भेजें", "Back": "वापस", "Send your order": "अपना ऑर्डर भेजें", "Estimated total": "अनुमानित कुल", "Change dishes": "व्यंजन बदलें",
+  "Fill in your details, then press the button. We phone you to confirm.": "अपनी जानकारी भरें और बटन दबाएँ। हम पुष्टि के लिए फ़ोन करेंगे।", "Send order request": "ऑर्डर अनुरोध भेजें",
+  "Request sent": "अनुरोध भेज दिया गया", "Keep your phone nearby. Your table is booked once we call you.": "फ़ोन पास रखें। हमारे फ़ोन के बाद ही टेबल पक्की होगी।", "Back to home": "मुख्य पेज पर जाएँ",
+  "Enter a 10-digit mobile number": "10 अंकों का मोबाइल नंबर भरें", "10 digits, for example 98765 43210": "10 अंक, जैसे 98765 43210", "The name we ask for when we call": "फ़ोन पर हम यही नाम पूछेंगे",
+  "Use digits, for example 98765 43210": "अंक लिखें, जैसे 98765 43210", "Choose dishes": "व्यंजन चुनें", "Your details": "आपकी जानकारी", "We call you": "हम फ़ोन करेंगे",
+  "₹{price} each": "₹{price} प्रति", "Add more dishes": "और व्यंजन जोड़ें",
+  // ordering screen
+  "Order from your phone. Pay when you finish.": "फ़ोन से ऑर्डर करें। खाने के बाद भुगतान करें।", "Call staff": "स्टाफ़ बुलाएँ", "Search a dish": "व्यंजन खोजें", "Veg only": "सिर्फ़ शाकाहारी",
+  "No dish matches that.": "ऐसा कोई व्यंजन नहीं मिला।", "Show everything": "सब दिखाएँ", "View order": "ऑर्डर देखें", "Your order": "आपका ऑर्डर", "Keep choosing": "और चुनें",
+  // table order progress and receipt
+  "Add items": "आइटम जोड़ें", "Add more items": "और आइटम जोड़ें", "Your order and bill": "आपका ऑर्डर और बिल", "Round {n}": "बारी {n}",
+  "The kitchen has your order": "रसोई को आपका ऑर्डर मिल गया है", "Your food is being cooked": "आपका खाना बन रहा है", "Your food is ready": "आपका खाना तैयार है", "Enjoy your meal": "भोजन का आनंद लें",
+  "Paid. Thank you for eating with us": "भुगतान हो गया। भोजन के लिए धन्यवाद", Receipt: "रसीद", "Your bill so far": "अब तक का बिल", Total: "कुल", "To pay": "देय राशि",
+  "Print or save receipt": "रसीद छापें या सहेजें", "Start a new order": "नया ऑर्डर शुरू करें",
+  "Pay at the counter when you finish. Your receipt appears here once paid.": "खाने के बाद काउंटर पर भुगतान करें। भुगतान के बाद रसीद यहाँ दिखेगी।",
   // navigation
   Home: "होम", Menu: "मेन्यू", About: "हमारे बारे में", Gallery: "तस्वीरें", Contact: "संपर्क", Book: "बुकिंग", Order: "ऑर्डर", More: "और",
   "Book a table": "टेबल बुक करें", "Order by QR": "QR से ऑर्डर", "Group dining": "समूह भोजन", "Allergen guide": "एलर्जी जानकारी", "Printable menu": "छापने योग्य मेन्यू", Questions: "प्रश्न",

@@ -1968,3 +1968,69 @@ th[aria-sort="descending"] .th-sort::after { content: " ↓"; opacity: 1; }
 :root[data-theme="dark"] .an-seg, :root[data-theme="dark"] .an-kpis, :root[data-theme="dark"] .an-panel, :root[data-theme="dark"] .set-pane, :root[data-theme="dark"] .howto-body details, :root[data-theme="dark"] .hub-card { background: #141c2d; }
 /* Phone: the search gets its own line inside the screen */
 @media (max-width: 900px) { .admin .admin-topbar .topbar-actions { flex: 1 1 100%; min-width: 0; } .admin .global-search { flex: 1 1 100%; width: auto; min-width: 0; } }
+
+/* Overview widgets */
+.ov-split { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 16px; }
+.ov-split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ov-split > :only-child { grid-column: 1 / -1; }
+.ov-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: #f1f5f9; }
+.ov-seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .8rem; font-weight: 600; color: #475569; cursor: pointer; }
+.ov-seg button[aria-pressed="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgb(15 23 42 / .14); }
+.ov-trend-total { margin: 0; }
+.ov-trend-total b { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.ov-trend-total span, .ov-trend-read { color: #64748b; font-size: .85rem; }
+.ov-trend-read { margin: 2px 0 12px; }
+.ov-plot { position: relative; height: 180px; touch-action: pan-y; cursor: crosshair; border-bottom: 1px solid #e3e7ef; }
+.ov-plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ov-area { fill: #2c4c85; opacity: .1; }
+.ov-line { fill: none; stroke: #2c4c85; stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ov-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: #cbd5e1; pointer-events: none; }
+.ov-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: #2c4c85; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.ov-data { font-size: .84rem; margin-top: 8px; }
+.ov-data summary { cursor: pointer; color: #64748b; }
+.ov-data table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.ov-data th, .ov-data td { text-align: left; padding: 4px 8px 4px 0; }
+.ov-mix, .ov-dishes, .ov-recent, .ov-floor { list-style: none; padding: 0; margin: 0; }
+.ov-mix { display: grid; gap: 18px; }
+.ov-mix li { display: grid; grid-template-columns: 1fr auto; gap: 6px; font-size: .9rem; }
+.ov-mix i { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: #eef1f7; overflow: hidden; }
+.ov-mix em { display: block; height: 100%; border-radius: 999px; background: #2c4c85; }
+.ov-mix small { color: #64748b; }
+.ov-dishes, .ov-recent { display: grid; gap: 12px; }
+.ov-dishes li, .ov-recent li { display: grid; align-items: center; gap: 12px; grid-template-columns: 46px minmax(0, 1fr) auto; }
+.ov-recent li { grid-template-columns: minmax(0, 1fr) auto 72px; }
+.ov-dishes img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; }
+.ov-dishes span, .ov-recent li > span:first-child { display: grid; min-width: 0; }
+.ov-dishes b, .ov-recent b { font-size: .9rem; }
+.ov-dishes small, .ov-recent small { color: #64748b; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-dishes strong, .ov-recent strong { font-variant-numeric: tabular-nums; text-align: right; font-size: .9rem; }
+.ov-floor { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.ov-floor button { width: 100%; display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px dashed #cbd5e1; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ov-floor button b { font-size: 1.1rem; }
+.ov-floor button small { font-size: .76rem; color: #64748b; }
+.ov-floor button[class^="tone-"] { border-style: solid; }
+.ov-floor button.tone-rose { background: #fdecec; border-color: #f3b4b4; }
+.ov-floor button.tone-amber { background: #fff4df; border-color: #f0cd8a; }
+.ov-floor button.tone-emerald { background: #e6f6ee; border-color: #a6dcc0; }
+.ov-floor button.tone-blue { background: #eaf0fd; border-color: #b4c6f0; }
+.ov-floor button[class^="tone-"] small { color: #334155; }
+@media (max-width: 1000px) { .ov-split, .ov-split.even { grid-template-columns: minmax(0, 1fr); } }
+:root[data-theme="dark"] .ov-seg { background: #1e293b; }
+:root[data-theme="dark"] .ov-seg button { color: #cbd5e1; }
+:root[data-theme="dark"] .ov-seg button[aria-pressed="true"] { background: #334155; color: #fff; }
+:root[data-theme="dark"] .ov-plot { border-color: #334155; }
+:root[data-theme="dark"] .ov-area { fill: #6f9bf0; opacity: .16; }
+:root[data-theme="dark"] .ov-line { stroke: #6f9bf0; }
+:root[data-theme="dark"] .ov-dot { background: #6f9bf0; box-shadow: 0 0 0 2px #0f172a; }
+:root[data-theme="dark"] .ov-mix i { background: #1e293b; }
+:root[data-theme="dark"] .ov-mix em { background: #6f9bf0; }
+:root[data-theme="dark"] .ov-floor button.tone-rose { background: rgb(244 63 94 / .16); border-color: rgb(244 63 94 / .4); }
+:root[data-theme="dark"] .ov-floor button.tone-amber { background: rgb(245 158 11 / .16); border-color: rgb(245 158 11 / .4); }
+:root[data-theme="dark"] .ov-floor button.tone-emerald { background: rgb(16 185 129 / .16); border-color: rgb(16 185 129 / .4); }
+:root[data-theme="dark"] .ov-floor button.tone-blue { background: rgb(59 130 246 / .16); border-color: rgb(59 130 246 / .4); }
+:root[data-theme="dark"] .ov-floor button[class^="tone-"] small { color: #e2e8f0; }
+
+/* dark theme: one arrow per dropdown, readable selected tabs, and a poster that stays paper */
+:root[data-theme="dark"] .admin select { background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; }
+:root[data-theme="dark"] :is(.an-seg button[aria-pressed="true"], .set > nav button[aria-current], .howto > nav button[aria-current]) { background: linear-gradient(135deg, #f8cd6f, #dd9a26); color: #10162b; }
+:root[data-theme="dark"] .poster h3 { color: #141a33; }

@@ -5,6 +5,7 @@ import { PiMagnifyingGlass, PiPrinter, PiSlidersHorizontal, PiX, PiQrCode } from
 import { PageHead } from "../components/PageHead.jsx";
 import { MenuCard } from "../components/MenuCard.jsx";
 import { QrModal } from "../components/QrModal.jsx";
+import { HowSteps } from "../components/CartBar.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { useStore, savedStore } from "../store/cart.js";
 import { Link } from "../lib/router.jsx";
@@ -59,7 +60,7 @@ export default function MenuPage() {
         <p>{t("Prices are in rupees. A green square marks vegetarian food.")}</p>
         <div className="actions">
           <button type="button" className="btn marigold" onClick={() => setShowQr(true)}><PiQrCode size={18} aria-hidden="true" /> {t("Show Menu QR")}</button>
-          <Link to="/order" className="btn light">{t("Book or order for table")}</Link>
+          <Link to="/order" className="btn light">{t("Go to order page")}</Link>
           <Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> {t("Print")}</Link>
         </div>
       </PageHead>
@@ -120,6 +121,7 @@ export default function MenuPage() {
             <button className="clear" onClick={() => setF(START)}>{t("Clear all")}</button>
           </p>
         )}
+        {!loading && !error && <HowSteps steps={["Tap Add to cart on the dishes you like", "Tap View cart at the bottom", "Send it from your table or with a booking"]} />}
         {error && <div className="notice bad" role="alert">{error} <button className="btn small" onClick={retry}>Try again</button></div>}
         {!loading && !error && <p className="count" role="status">{t(shown.length === 1 ? "{n} dish" : "{n} dishes", { n: shown.length })}</p>}
         {loading && <div className="dish-grid" aria-busy="true">{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <div key={i} className="dish skeleton" />)}</div>}

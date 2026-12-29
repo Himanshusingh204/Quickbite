@@ -1,9 +1,11 @@
 /** QR ordering guide, further policy pages and the site map. Each states only what this site really does. */
 import { useEffect, useState } from "react";
-import { PiQrCode, PiForkKnife, PiReceipt, PiStar, PiBookOpenText, PiMapPin, PiShieldCheck } from "react-icons/pi";
+import { PiQrCode, PiForkKnife, PiReceipt, PiStar, PiBookOpenText, PiMapPin, PiShieldCheck, PiCheckCircle, PiPhoneCall } from "react-icons/pi";
 import { Page } from "./Policies.jsx";
+import { PageHead } from "../components/PageHead.jsx";
 import { Link } from "../lib/router.jsx";
 import { categories, labelFor } from "../constants.js";
+import { api } from "../lib/api.js";
 
 const g = n => `/photos/gallery/${n}.jpg`;
 const STEPS = [
@@ -16,7 +18,8 @@ const STEPS = [
 function MenuQr() {
   const [src, setSrc] = useState("");
   useEffect(() => {
-    import("qrcode").then(q => q.toDataURL(`${window.location.origin}/menu`, { width: 480, margin: 1 })).then(setSrc).catch(() => {});
+    // the server knows the address a phone can open; without a server, use this page's own address
+    api("/qr?v=2&path=/menu").then(c => setSrc(c.qr)).catch(() => import("qrcode").then(q => q.toDataURL(`${window.location.origin}/menu`, { width: 480, margin: 1 })).then(setSrc).catch(() => {}));
   }, []);
   return (
     <figure className="menu-qr">
@@ -26,13 +29,34 @@ function MenuQr() {
   );
 }
 
+const PATHS = [
+  { title: "At the restaurant", note: "You are sitting at one of our tables.", image: g("thali"), steps: STEPS },
+  { title: "From home", note: "You want to book a table, or order before you come.", image: g("courtyard"), to: "/order", action: "Start now", steps: [
+    [PiForkKnife, "Pick Order food or Book a table", "Open the Order page and choose one."],
+    [PiCheckCircle, "Add your details", "Your name, phone number, and when you are coming."],
+    [PiPhoneCall, "Wait for our call", "Your table is booked once we phone you."],
+  ] },
+];
+
 export const HowToOrder = () => (
-  <Page title="Order with a QR code" image={g("thali")} intro="Sit down, scan, and the order goes straight to the kitchen.">
-    <ol className="qr-steps">
-      {STEPS.map(([Icon, title, text]) => <li key={title}><Icon aria-hidden="true" /><div><h2>{title}</h2><p>{text}</p></div></li>)}
-    </ol>
-    <MenuQr />
-  </Page>
+  <>
+    <PageHead image={g("thali")} title="Order with a QR code"><p>Two ways to order. Pick the one that fits you.</p></PageHead>
+    <div className="wrap pad how">
+      {PATHS.map(path => (
+        <section key={path.title} className="how-path" aria-label={path.title}>
+          <figure><img src={path.image} alt="" loading="lazy" width="640" height="420" /></figure>
+          <div>
+            <h2>{path.title}</h2>
+            <p>{path.note}</p>
+            <ol>
+              {path.steps.map(([Icon, title, text]) => <li key={title}><Icon aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></li>)}
+            </ol>
+            {path.to ? <Link to={path.to} className="btn marigold">{path.action}</Link> : <MenuQr />}
+          </div>
+        </section>
+      ))}
+    </div>
+  </>
 );
 
 export const Refunds = () => (

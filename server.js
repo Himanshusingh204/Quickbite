@@ -26,6 +26,8 @@ import { redactSensitive } from './lib/security.mjs';
 import { newSecret, checkCode } from './lib/totp.mjs';
 import { paymentsOn, paymentKey, createPaymentOrder, checkoutSignatureOk, webhookSignatureOk } from './lib/payments.mjs';
 import QRCode from 'qrcode';
+import os from 'node:os';
+import https from 'node:https';
 import compression from 'compression';
 import { localize } from './src/lib/place.js';
 
@@ -77,6 +79,34 @@ app.use(helmet({
 
 // ── CORS (credentials needed for the admin cookie) ─────
 const isTrusted = (req, origin) => ALLOWED_ORIGINS.includes(origin) || origin === `${req.protocol}://${req.get('host')}`;
+/** This computer's address on the shop's Wi-Fi, so a phone can open what "localhost" means here. */
+function lanAddress() {
+  const found = Object.entries(os.networkInterfaces())
+    .filter(([name]) => !/vethernet|wsl|docker|virtual|vmware|tailscale|wireguard|warp|loopback/i.test(name))
+    .flatMap(([, list]) => list)
+    .find(a => a.family === 'IPv4' && !a.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address));
+  return found?.address || '';
+}
+/** https for phones on the Wi-Fi, once `npm run cert` has made a certificate. */
+const TLS_KEY = './data/tls/key.pem', TLS_CERT = './data/tls/cert.pem';
+const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 3443;
+const TLS_ON = process.env.HTTPS_PORT !== 'off' && fs.existsSync(TLS_KEY) && fs.existsSync(TLS_CERT);
+/** The web address to put in QR codes and links: SITE_URL, else where the request came from; never "localhost" if avoidable. */
+function siteBase(req, origin = '') {
+  const set = (process.env.SITE_URL || '').replace(/\/$/, '');
+  const local = /\/\/(localhost|127\.0\.0\.1|\[::1\])(?=[:/]|$)/;
+  if (set && !local.test(set)) return set;
+  const base = origin || `${req.protocol}://${req.get('host')}`;
+  const lan = lanAddress();
+  if (!lan) return base;
+  const shared = base.replace(local, `//${lan}`);
+  return TLS_ON && shared.startsWith(`http://${lan}`) ? `https://${lan}:${HTTPS_PORT}` : shared;
+}
+// A phone that opens the plain address is moved to the encrypted one. This computer may keep using http://localhost.
+app.use((req, res, next) => {
+  if (!TLS_ON || req.secure || req.method !== 'GET' || req.hostname !== lanAddress()) return next();
+  res.redirect(307, `https://${req.hostname}:${HTTPS_PORT}${req.originalUrl}`);
+});
 // API versioning alias: /api/v1/* maps transparently to /api/* for mobile & desktop clients
 app.use((req, res, next) => {
   if (req.url.startsWith('/api/v1/')) req.url = '/api/' + req.url.slice(8);
@@ -191,7 +221,7 @@ const pollLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 1500, standardHea
 // Menu, settings and reviews are read on every page load, and a whole dining room shares one Wi-Fi address
 const readLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 3000, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests. Please slow down.' } });
 const isPublicRead = req => req.method === 'GET' && ['/menu', '/settings', '/reviews'].includes(req.path);
-const isPoll = req => req.method === 'GET' && (req.path.startsWith('/orders/') || req.path === '/admin/orders' || req.path === '/admin/calls');
+const isPoll = req => req.method === 'GET' && (req.path.startsWith('/orders/') || /^\/tables\/[^/]+\/orders$/.test(req.path) || req.path === '/admin/orders' || req.path === '/admin/calls');
 app.use('/api', (req, res, next) => (isPublicRead(req) ? readLimit : isPoll(req) ? pollLimit : apiLimit)(req, res, next));
 
 const str = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
@@ -747,10 +777,10 @@ app.get('/downloads/:name', (req, res) => {
 
 app.get('/api/qr', async (req, res) => {
   const rel = typeof req.query.path === 'string' && /^\/[a-zA-Z0-9/_-]{0,120}$/.test(req.query.path) ? req.query.path : '/menu';
-  const base = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const base = siteBase(req);
   const url = `${base}${rel}`;
   const dataUrl = await QRCode.toDataURL(url, { margin: 2, width: 320, color: { dark: '#1f2b4d', light: '#ffffff' } });
-  res.set('Cache-Control', 'public, max-age=3600').json({ url, qr: dataUrl });
+  res.set('Cache-Control', 'no-store').json({ url, qr: dataUrl }); // the address can change with the Wi-Fi
 });
 
 app.get('/api/tables/public', (req, res) => {
@@ -761,6 +791,20 @@ app.get('/api/tables/:token', (req, res) => {
   const table = tableFor(req.params.token);
   if (!table) return res.status(404).json({ error: 'This table code is not valid. Please ask our staff.' });
   res.json({ name: table.name, blocked: orderBlock() });
+});
+
+// Everything ordered at this table in this sitting: the guest's progress screen and receipt.
+// No order codes or phone numbers, so one guest cannot cancel or pay another's order.
+app.get('/api/tables/:token/orders', (req, res) => {
+  const table = tableFor(req.params.token);
+  if (!table) return res.status(404).json({ error: 'This table code is not valid. Please ask our staff.' });
+  const seen = String(req.query.seen || '').split(',').filter(ID_INT_OK).slice(0, 60).map(Number);
+  const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+  res.set('Cache-Control', 'no-store').json({ orders: orderDB.visit(table.name, seen, since).map(o => ({
+    id: o.id, items: o.items, status: o.status, at: o.at, total: o.total, discount: o.discount, cgst: o.cgst, sgst: o.sgst, tax: o.tax,
+    method: o.method, invoiceNo: o.invoice_no, rating: o.rating, reason: o.cancel_reason, paidOnline: Boolean(o.paid_ref),
+    payable: paymentsOn() && !o.paid_ref && !o.source && !['paid', 'cancelled'].includes(o.status),
+  })) });
 });
 
 // "Call a waiter", "bring the bill" and "water" buttons on the table's page
@@ -828,7 +872,7 @@ app.post('/api/orders', orderLimit, (req, res) => {
   if (orderBlock()) return res.status(409).json({ error: orderBlock() });
   const phone = mobileNumber(req.body.phone);
   if (!phone) return res.status(400).json({ error: 'Enter your 10-digit mobile number so our staff can confirm the order.' });
-  if (orderDB.waitingFor(phone) >= 2) return res.status(429).json({ error: 'This number already has orders waiting. Please speak to our staff.' });
+  if (orderDB.waitingFor(phone) >= 5) return res.status(429).json({ error: 'This number already has orders waiting. Please speak to our staff.' });
   if (orderDB.openCount(table.name) >= 5) return res.status(429).json({ error: 'This table already has several open orders. Please call our staff.' });
   placeOrder(table, req.body, res);
 });
@@ -923,7 +967,7 @@ app.patch('/api/admin/orders/:id/review', requirePermission('settings'), (req, r
 
 // Sitemap built from the live menu, so new dishes appear without a rebuild
 app.get('/sitemap.xml', (req, res) => {
-  const base = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '').replace(/[<>&"']/g, '');
+  const base = siteBase(req).replace(/[<>&"']/g, '');
   const pages = ['', 'menu', 'gallery', 'about', 'contact', 'faq', 'privacy', 'terms', 'credits', 'cookies', 'cancellation-policy', 'accessibility', 'allergens', 'group-dining', 'print-menu', 'how-to-order', 'refunds', 'food-safety', 'disclaimer', 'complaints', 'site-map', 'popular', 'under-200', 'sweets-and-drinks', 'visit', ...['snacks', 'main-course', 'south-indian', 'chinese', 'fast-food', 'desserts', 'drinks'].map(c => `cuisine/${c}`), ...menuDB.list().map(d => `dish/${d.id}`)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(p => `<url><loc>${base}/${p}</loc></url>`).join('')}</urlset>`);
 });
@@ -1050,7 +1094,7 @@ app.get('/api/admin/gst', requirePermission('finance'), (req, res) => {
 app.get('/api/admin/tables', requirePermission('orders'), async (req, res) => {
   // QR codes point at the website address the dashboard is opened from (or SITE_URL)
   const origin = req.get('origin') || (req.get('referer') ? new URL(req.get('referer')).origin : '');
-  const base = (process.env.SITE_URL || (origin && isTrusted(req, origin) ? origin : `${req.protocol}://${req.get('host')}`)).replace(/\/$/, '');
+  const base = siteBase(req, origin && isTrusted(req, origin) ? origin : '');
   res.json(await Promise.all(orderDB.tables().map(async t => {
     const url = `${base}/order?t=${t.token}`;
     return { id: t.id, name: t.name, url, qr: await QRCode.toDataURL(url, { width: 480, margin: 1 }) };
@@ -1611,15 +1655,19 @@ if (HAS_SITE) {
     res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()' + (RZP ? '' : ', payment=()'));
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   };
-  const INDEX = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  const MANIFEST = fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8');
+  // Read on each request: a rebuild renames the asset files, so a copy kept from startup gives a blank page
+  const built = file => fs.readFileSync(path.join(DIST, file), 'utf8');
   // Characters that could break out of HTML or JSON are removed from the owner's values
   const own = text => {
     const { name, address } = menuDB.settings();
     const safe = v => String(v || '').replace(/[<>"\\&]/g, '');
     return localize(text, { name: safe(name), address: safe(address) });
   };
-  app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(own(MANIFEST)));
+  app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(own(built('manifest.webmanifest'))));
+  // robots.txt names the sitemap at whatever address the site is served from
+  app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'no-cache')
+    .send(`${built('robots.txt').replace(/^# Add "Sitemap:.*$/m, '').trimEnd()}\n\nSitemap: ${siteBase(req).replace(/[<>&"'\s]/g, '')}/sitemap.xml\n`));
+  app.get('/llms.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'no-cache').send(own(built('llms.txt'))));
   app.use(express.static(DIST, {
     index: false,
     dotfiles: 'deny',
@@ -1637,7 +1685,7 @@ if (HAS_SITE) {
     siteHeaders(res);
     res.set('Cache-Control', 'no-cache');
     if (req.path === '/') res.set('Link', '</photos/hero-768.jpg>; rel=preload; as=image; imagesrcset="/photos/hero-768.jpg 768w, /photos/hero.jpg 1344w"; imagesizes="100vw"');
-    res.type('html').send(own(INDEX));
+    res.type('html').send(own(built('index.html')));
   });
 }
 
@@ -1658,7 +1706,13 @@ function dailyBackup() {
   catch (err) { console.error('Automation failed:', err.message); opsDB.logError('automation', err.message); }
 }
 
+if (!process.env.NO_LISTEN && TLS_ON) {
+  https.createServer({ key: fs.readFileSync(TLS_KEY), cert: fs.readFileSync(TLS_CERT) }, app)
+    .on('error', err => console.warn(`https not started: ${err.message}`))
+    .listen(HTTPS_PORT);
+}
 if (!process.env.NO_LISTEN) app.listen(PORT, () => {
+  if (HAS_SITE && lanAddress()) console.log(`On a phone on the same Wi-Fi: ${TLS_ON ? `https://${lanAddress()}:${HTTPS_PORT}` : `http://${lanAddress()}:${PORT}`}`);
   dailyBackup();
   setInterval(dailyBackup, 60 * 60 * 1000).unref();
   console.log(`\n✅ Backend running → http://localhost:${PORT}/api/menu`);

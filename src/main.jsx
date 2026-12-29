@@ -14,6 +14,9 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
+// the saved theme applies from the first paint; the printable menu is paper, so it stays light
+try { if (window.location.pathname !== "/print-menu" && localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch { /* storage blocked */ }
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>

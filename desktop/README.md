@@ -2,6 +2,8 @@
 
 A lightweight **Tauri 2** desktop shell (`~8–15 MB` installer) that wraps the already-built `src/admin/` React POS/ERP dashboard and adds native **restaurant-LAN thermal printing (ESC/POS TCP :9100)** and **cash-drawer kick** — locked strictly to private RFC-1918 LAN IPs so printers can never be targeted over the internet.
 
+**Status:** not built or tried. As written it opens the website home page rather than the dashboard, and sign-in from the app window is expected to fail until the server allows its origin.
+
 ## Prerequisites
 1. **Node.js 22.13+** (already installed)
 2. **Rust toolchain** (`cargo` / `rustc`): https://rustup.rs

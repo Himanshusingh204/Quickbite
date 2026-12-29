@@ -88,3 +88,6 @@ This is the flow the dashboard offers. The API accepts any known status from per
 ## Table request states
 
 `new` to `confirmed` to `seated`, or `cancelled`.
+
+## Progress at the table
+The table page polls `GET /api/tables/{code}/orders` every 15 seconds and shows each round, the bill and, once paid, the receipt.

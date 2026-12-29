@@ -10,6 +10,7 @@ import {
   PiArrowUpRight, PiCookingPot, PiFlame, PiBellRinging, PiChartBar,
 } from "react-icons/pi";
 import { labelFor } from "../constants.js";
+import { SalesTrend, PaymentMix, TopDishes, RecentOrders, TableFloor } from "./DashWidgets.jsx";
 
 const rupees = n => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 const dayIST = offset => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - offset * 86400_000));
@@ -17,7 +18,7 @@ const dayIST = offset => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolk
 export function Overview({ can, go }) {
   const { menu, settings } = useApp();
   const toast = useToast();
-  const [data, setData] = useState({ bookings: [], messages: [], sales: [], report: null, stock: [], orders: [], day: null, month: null });
+  const [data, setData] = useState({ bookings: [], messages: [], sales: [], report: null, stock: [], orders: [], day: null, trend: null, tables: [] });
   const [error, setError] = useState("");
   const [again, setAgain] = useState(0);
   const act = (path, body, okMsg) => api(path, { method: "PATCH", body }).then(() => { setAgain(n => n + 1); if (okMsg) toast.success(okMsg); }).catch(e => { setError(e.message); toast.error(e.message); });
@@ -33,8 +34,9 @@ export function Overview({ can, go }) {
       get(can("stock"), "/admin/inventory", []),
       get(can("orders"), "/admin/orders", []),
       get(can("finance"), `/admin/order-summary?from=${dayIST(0)}&to=${dayIST(0)}`, null),
-      get(can("finance"), `/admin/order-summary?from=${from}`, null),
-    ]).then(([bookings, messages, sales, report, stock, orders, day, month]) => setData({ bookings, messages, sales, report, stock, orders, day, month }))
+      get(can("finance"), "/admin/insights?days=30", null),
+      get(can("orders"), "/tables/public", []),
+    ]).then(([bookings, messages, sales, report, stock, orders, day, trend, tables]) => setData({ bookings, messages, sales, report, stock, orders, day, trend, tables }))
       .catch(e => setError(e.message));
   }, [can, again]);
 
@@ -45,8 +47,13 @@ export function Overview({ can, go }) {
   const low = data.stock.filter(i => i.low);
   const out = menu.filter(i => i.available === false);
 
+  // today against yesterday, from the same paid orders the trend chart draws
+  const [prev, now] = data.trend?.daily.slice(-2) || [];
+  const change = now && prev?.sales ? Math.round(((now.sales - prev.sales) / prev.sales) * 100) : null;
+  const versus = change === null ? "" : `, ${change >= 0 ? "up" : "down"} ${Math.abs(change)}% on yesterday`;
+
   const kpis = [
-    data.day && { label: "Order sales today", value: rupees(data.day.total), sub: `${data.day.orders} paid bill${data.day.orders === 1 ? "" : "s"}`, icon: PiReceipt, tone: "blue", tab: "orders" },
+    data.day && { label: "Order sales today", value: rupees(data.day.total), sub: `${data.day.orders} paid bill${data.day.orders === 1 ? "" : "s"}${versus}`, icon: PiReceipt, tone: "blue", tab: "orders" },
     data.day && { label: "Average bill", value: rupees(data.day.orders ? Math.round(data.day.total / data.day.orders) : 0), sub: "Today's ticket size", icon: PiCurrencyInr, tone: "amber", tab: "insights" },
     can("bookings") && { label: "Guests expected", value: upcoming.filter(b => b.day === today).reduce((s, b) => s + b.guests, 0), sub: `${fresh.length} new request${fresh.length === 1 ? "" : "s"}`, icon: PiUsers, tone: "emerald", tab: "bookings" },
     can("bookings") && { label: "Open messages", value: unread.length, sub: unread.length ? "Needs reply" : "Inbox clear", icon: PiChatCircleText, tone: unread.length ? "rose" : "slate", tab: "messages" },
@@ -145,6 +152,13 @@ export function Overview({ can, go }) {
         ))}
       </div>
 
+      {data.trend && (
+        <div className="ov-split">
+          <SalesTrend daily={data.trend.daily} />
+          <PaymentMix methods={data.trend.methods} />
+        </div>
+      )}
+
       <div className="ov-mid-grid">
         {can("orders") && (
           <section className="ov-panel" aria-label="Kitchen pipeline">
@@ -193,9 +207,18 @@ export function Overview({ can, go }) {
         </section>
       </div>
 
+      {can("orders") && <TableFloor tables={data.tables} orders={data.orders} go={go} />}
+
+      {(can("orders") || data.trend) && (
+        <div className="ov-split even">
+          {can("orders") && <RecentOrders orders={data.orders} go={go} />}
+          {data.trend && <TopDishes items={data.trend.items} menu={menu} go={go} />}
+        </div>
+      )}
+
       <div className="charts">
-        {can("finance") && <Columns title="Daily sales, last 30 days" rows={sales} />}
-        {data.month && <Bars title="Best sellers (30 days)" rows={data.month.top.map(d => [d.name, d.qty])} format={String} />}
+        {/* sales typed into the ledger by hand, for shops that bill outside this system */}
+        {can("finance") && data.trend?.now.orders === 0 && <Columns title="Daily sales, last 30 days" rows={sales} />}
         {data.report && <Bars title="Expenses by category" rows={data.report.byCategory.map(c => [labelFor(c.category), c.total])} format={rupees} />}
         <Bars title="Menu by cuisine" rows={Object.entries(menu.reduce((a, i) => ({ ...a, [i.category]: (a[i.category] || 0) + 1 }), {})).map(([c, n]) => [labelFor(c), n])} format={String} />
       </div>
