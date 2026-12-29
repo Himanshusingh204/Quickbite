@@ -17,6 +17,8 @@ Demo data.
 | ![Dish](docs/images/dish-desktop.jpg) | ![Contact](docs/images/contact-desktop.jpg) |
 | **Dashboard** | **Kitchen board** |
 | ![Overview](docs/images/dashboard-overview.jpg) | ![Orders](docs/images/dashboard-orders.jpg) |
+| ![Insights](docs/images/dashboard-insights.jpg) | ![Prep planner](docs/images/dashboard-prep.jpg) |
+| ![Download page](docs/images/download-desktop.jpg) | |
 
 <p>
 <img src="docs/images/home-mobile.jpg" width="19%" alt="Home on a phone">
@@ -28,16 +30,19 @@ Demo data.
 
 ## Highlights
 
+- **Prep planner**: likely plates for tomorrow from the same weekday in past weeks, with a shopping list from your recipes and stock.
+- **Coupons**, **QR and printing** (printed menu, counter poster, table cards) and your own shop name and logo throughout.
+
 ### Public Website (React 19 + Vite 7 PWA)
-- Animated **Hero Carousel**, interactive **Dish Detail** page (multi-photo lightbox, spice/preference chips, prep time, calories, dietary tags, Dish QR code), **Command Palette** (`Ctrl+K`), privacy-first click-to-load map (`MapEmbed`), **404 page**, **Light & Dark themes**, and **Download / Install** page (`/download`, `/install`) for Android, iOS, Windows, macOS, and Linux.
+- Animated **Hero Carousel**, interactive **Dish Detail** page (multi-photo lightbox, spice/preference chips, prep time, calories, dietary tags, Dish QR code), **Command Palette** (`Ctrl+K`), privacy-first click-to-load map (`MapEmbed`), **404 page**, **Light & Dark themes**, and **Download / Install** page (`/download`): install from the browser on any device, or download a desktop shortcut.
 - SEO, GEO & Accessibility ready: OpenGraph/Twitter tags, JSON-LD `Restaurant` schema, dynamic `/sitemap.xml`, `public/llms.txt`, `public/robots.txt`, `public/.well-known/security.txt`, skip links, and English/Hindi i18n helper.
 
 ### Owner Dashboard & Restaurant ERP (`/admin`)
 - Redesigned with **frosted glassmorphism + soft neumorphism**, `Plus Jakarta Sans` typography, Light & Dark theme toggle, **Notification Bell**, global **Toast alerts**, and accessible **in-app confirmation/form modals** (no raw browser alerts/prompts).
 - **Dish Studio**: Grid/Table views, real **JPG/PNG/WebP drag-and-drop image upload** (magic-byte verified, max 4 MB), **47-photo built-in library picker**, multi-photo gallery (up to 6 photos), live Menu Card preview, **SKU / item code**, **Prep time (mins)**, **Calories (kcal)**, **GST slab override**, dietary/highlight **tags** (`Bestseller`, `Chef Special`, `Jain`, `Vegan`, `Gluten-Free`, `New`), bulk actions, and CSV export.
 - **Kitchen Board (KDS) & Table QR**: Real-time SSE sync, sound alerts, auto-print KOT, **live ticking order aging badges** (`<10m` emerald, `10–19m` amber, `≥20m` pulsing rose), active ticket search filter, split payments (`order_payments`), B2B GSTIN invoices (Rule-46, SAC `996331`, amount in words), gapless invoice & credit note numbering, and printable QR tent cards.
-- **Back Office ERP**: Stock ledger with **quick reorder**, **Wastage / Spoilage log** (auto-deducts stock + reversible undo), **Recipes / BOM** (idempotent auto-deduction on paid orders), **Suppliers** directory, **Purchases**, **Coupons / Promo Codes** (flat ₹ or % with min order, cap, expiry, auto generator, live POS check), **Expenses**, **Daily sales**, **Cash-drawer shifts** (open / blind close), **Reports**, **Bills & GST** (with credit notes net), **Day end Z-report**, and **Staff pay**.
-- **Site Settings**: Brand **logo & hero banner upload**, multi-currency (`INR`, `USD`, `GBP`, `EUR`, `AED`, `SAR`, `CAD`, `AUD`), place of supply, invoice prefix, service charge %, packaging fee, custom receipt footer, default prep time, seating capacity, and **LAN-only ESC/POS thermal printer IP/port**.
+- **Back Office ERP**: Stock ledger with **quick reorder**, **Wastage / Spoilage log** (auto-deducts stock + reversible undo), **Recipes / BOM** (idempotent auto-deduction on paid orders), **Suppliers** directory, **Purchases**, **Expenses**, **Daily sales**, **Cash-drawer shifts** (open / blind close), **Reports**, **Bills & GST** (with credit notes net), **Day end Z-report**, and **Staff pay**.
+- **Site Settings**: Brand **logo & hero banner upload**, multi-currency (`INR`, `USD`, `GBP`, `EUR`, `AED`, `SAR`, `CAD`, `AUD`), place of supply, invoice prefix, custom receipt footer and default prep time, grouped into simple sections.
 - **Guest CRM & Security**: Privacy-first customer directory with VIP/repeat badges and persisted owner notes, **Active logged-in devices** with one-click sign-out of other sessions, **Two-factor sign-in (TOTP)**, **Role-based access control** (`owner`, `manager`, `staff`), and **SHA-256 hash-chained audit log** with tamper verification.
 
 ### Mobile & Desktop Apps
