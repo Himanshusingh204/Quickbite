@@ -17,6 +17,7 @@ import {
   PiBookOpenText,
 } from "react-icons/pi";
 import { useApp } from "../store/AppStore.jsx";
+import { localize } from "../lib/place.js";
 import { useStore, tableStore, cartStore, changeQty } from "../store/cart.js";
 import { Link, navigate } from "../lib/router.jsx";
 import { MenuCard, fallback } from "../components/MenuCard.jsx";
@@ -56,8 +57,8 @@ export default function Dish({ id }) {
     setPrefs([]);
     setTab("overview");
     setAdded(false);
-    if (item) document.title = `${item.name} | Jhatpat Bites, Jodhpur`;
-  }, [item, id]);
+    if (item) document.title = `${item.name} | ${settings.name}`;
+  }, [item, id, settings.name]);
 
   useEffect(() => {
     if (!zoom) return;
@@ -241,7 +242,7 @@ export default function Dish({ id }) {
               </div>
               <div className="bd-tab-body" role="tabpanel">
                 {tab === "overview" && (
-                  <p><PiUsersThree aria-hidden="true" /> {item.story || `${item.description} Prepared fresh when ordered in our Sardarpura kitchen.`}</p>
+                  <p><PiUsersThree aria-hidden="true" /> {item.story || localize(`${item.description} Prepared fresh when ordered in our Sardarpura kitchen.`, settings)}</p>
                 )}
                 {tab === "ingredients" && item.ingredients && (
                   <ul className="bd-ing-list"><PiForkKnife aria-hidden="true" />{item.ingredients.split(",").map(x => <li key={x}>{x.trim()}</li>)}</ul>

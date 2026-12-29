@@ -1,4 +1,4 @@
-/** Contact page: ways to reach us beside one panel that books a table or sends a message; then the map and quick answers. */
+/** Contact page: a row of ways to reach us, the booking or message panel beside an arched window, then map and quick answers. */
 import { t } from "../lib/i18n.js";
 import { PiPhone, PiNavigationArrow, PiWhatsappLogo, PiCalendarCheck, PiStar, PiArrowRight, PiChatCircleText } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
@@ -60,7 +60,7 @@ function Identity() {
   );
 }
 
-function BookingForm({ address }) {
+function BookingForm({ address, name }) {
   const { status, onSubmit } = useSubmit("/reservations", r => `Request${r.ref ? ` number ${r.ref}` : ""} received. We will call you to confirm.`);
   return (
     <form className="card" onSubmit={onSubmit}>
@@ -78,7 +78,7 @@ function BookingForm({ address }) {
       <Field label="Email (optional, we send a confirmation)"><input name="email" type="email" autoComplete="email" maxLength={100} /></Field>
       <Field label="Note (optional)"><textarea name="note" rows="2" maxLength={300} /></Field>
       <Status status={status} />
-      {status.type === "good" && <button type="button" className="btn ghost" onClick={() => downloadICS(status.sent, address)}>Add to my calendar</button>}
+      {status.type === "good" && <button type="button" className="btn ghost" onClick={() => downloadICS(status.sent, address, name)}>Add to my calendar</button>}
       <button className="btn" disabled={status.busy}>{status.busy ? t("Sending…") : t("Request table")}</button>
     </form>
   );
@@ -116,34 +116,34 @@ export default function Contact() {
   ].filter(Boolean);
   return (
     <>
-      <div className="wrap ct">
-        <div className="ct-intro">
-          <h1>{t("Contact us")}</h1>
-          <p>{t("Book a table, find your way here or ask us anything.")}</p>
-          <p className="ct-hours"><OpenBadge /><span>{settings.hours}</span></p>
-        </div>
+      <header className="wrap cx-head">
+        <h1>{t("Contact us")}</h1>
+        <p>{t("Book a table, find your way here or ask us anything.")}</p>
+        <p className="cx-hours"><OpenBadge /><span>{settings.hours}</span></p>
+      </header>
 
+      <ul className="wrap cx-ways">
+        {ways.map(({ Icon, title, text, href, ...rest }) => {
+          const body = <><Icon aria-hidden="true" /><b>{t(title)}</b><small>{text}</small></>;
+          return <li key={title}>{href ? <a href={href} {...rest}>{body}</a> : <div>{body}</div>}</li>;
+        })}
+      </ul>
+
+      <div className="wrap cx-main">
         <div className="ct-panel">
           <div className="ct-tabs" role="group" aria-label="What would you like to do?">
             <button type="button" aria-pressed={tab === "book"} onClick={() => setTab("book")}><PiCalendarCheck aria-hidden="true" />{t("Book a table")}</button>
             <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}><PiChatCircleText aria-hidden="true" />{t("Send a message")}</button>
           </div>
           {/* Both stay mounted, so switching never loses what was typed */}
-          <div hidden={tab !== "book"}><BookingForm address={settings.address} /></div>
+          <div hidden={tab !== "book"}><BookingForm address={settings.address} name={settings.name} /></div>
           <div hidden={tab !== "write"}><MessageForm /></div>
         </div>
-
-        <ul className="ct-ways">
-          {ways.map(({ Icon, title, text, href, ...rest }) => {
-            const body = <><Icon aria-hidden="true" /><span><b>{t(title)}</b><small>{text}</small></span>{href && <PiArrowRight className="ct-go" aria-hidden="true" />}</>;
-            return <li key={title}>{href ? <a href={href} {...rest}>{body}</a> : <div>{body}</div>}</li>;
-          })}
-        </ul>
+        <img className="arched" src="/photos/gallery/jharokha.jpg" alt="" width="960" height="718" loading="lazy" />
       </div>
 
-      <div className="wrap ct-place">
+      <div className="wrap cx-map">
         <MapEmbed address={settings.address} className="ct-map" />
-        <img src="/photos/gallery/courtyard.jpg" alt="" width="960" height="638" loading="lazy" />
       </div>
 
       <section className="wrap ct-quick" aria-labelledby="quick-title">

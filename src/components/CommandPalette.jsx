@@ -14,7 +14,7 @@ const STATIC_COMMANDS = [
   ["/download", "Download apps (Mac, Windows, Linux, iOS, Android)"],
   ["/contact", "Book a table & contact"],
   ["/gallery", "Photo gallery"],
-  ["/about", "About Jhatpat Bites"],
+  ["/about", "About us"],
   ["/allergens", "Allergen guide"],
   ["/faq", "Questions & answers"],
   ["/admin", "Owner dashboard (staff login)"],

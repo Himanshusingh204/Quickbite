@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import { AppProvider } from "./store/AppStore.jsx";
 import { ErrorBoundary, watchErrors } from "./components/ErrorBoundary.jsx";
+import { watchInstall } from "./lib/install.js";
 import "./styles.css";
 
 watchErrors();
+watchInstall();
 
 // Offline support and "add to home screen": production builds only, so development is never served from cache
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

@@ -3,6 +3,7 @@ import { Link } from "../lib/router.jsx";
 import { Logo } from "./Logo.jsx";
 import { useApp } from "../store/AppStore.jsx";
 import { RESTAURANT_INFO } from "../constants.js";
+import { placeOf } from "../lib/place.js";
 
 const EXPLORE = [
   ["menu", "Menu"],
@@ -63,7 +64,7 @@ export function Footer() {
       </div>
 
       <div className="wrap footer-base">
-        <p>© {new Date().getFullYear()} {settings.name}, Jodhpur{settings.fssai ? ` · FSSAI ${settings.fssai}` : ""}</p>
+        <p>© {new Date().getFullYear()} {settings.name}{placeOf(settings.address).city && `, ${placeOf(settings.address).city}`}{settings.fssai ? ` · FSSAI ${settings.fssai}` : ""}</p>
         <nav aria-label="Legal">
           <Link to="/terms">Terms</Link>
           <Link to="/cookies">Cookies</Link>

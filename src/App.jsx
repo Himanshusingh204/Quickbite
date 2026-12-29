@@ -28,6 +28,7 @@ import { Footer } from "./components/Footer.jsx";
 import { usePath, navigate } from "./lib/router.jsx";
 import { useApp } from "./store/AppStore.jsx";
 import { useReveal } from "./lib/reveal.js";
+import { localize } from "./lib/place.js";
 import { ToTop } from "./components/ToTop.jsx";
 import { CommandPalette } from "./components/CommandPalette.jsx";
 import Home from "./pages/Home.jsx";
@@ -90,7 +91,7 @@ export default function App() {
   const route = PAGES[page];
   useReveal(path);
   const lang = useLang(); // the public pages are redrawn when the language changes
-  const { name } = useApp().settings;
+  const { name, address } = useApp().settings;
 
   // Old links looked like /#menu and /#dish/x; send them to the new addresses
   useEffect(() => {
@@ -107,11 +108,11 @@ export default function App() {
 
   useEffect(() => {
     const [, title, description] = route || [null, admin ? "Dashboard | Jhatpat Bites" : "Page not found | Jhatpat Bites", ""];
-    document.title = title.replace("Jhatpat Bites", name);
+    document.title = localize(title, { name, address });
     const meta = (sel, value) => document.querySelector(sel)?.setAttribute("content", value);
-    meta('meta[name="description"]', description);
-    meta('meta[property="og:title"]', title);
-    meta('meta[property="og:description"]', description);
+    meta('meta[name="description"]', localize(description, { name, address }));
+    meta('meta[property="og:title"]', localize(title, { name, address }));
+    meta('meta[property="og:description"]', localize(description, { name, address }));
     meta('meta[name="robots"]', route && page !== "order" ? "index,follow" : "noindex");
   }, [route, admin, path, page, name]);
 

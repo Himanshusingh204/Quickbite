@@ -14,7 +14,7 @@ const START = { search: "", category: "all", diet: "any", heat: "any", max: 0, s
 const SORTS = { low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, name: (a, b) => a.name.localeCompare(b.name) };
 
 export default function MenuPage() {
-  const { menu, loading, error, retry } = useApp();
+  const { menu, settings, loading, error, retry } = useApp();
   const saved = useStore(savedStore);
   const [f, setF] = useState(() => {
     const q = new URLSearchParams(window.location.search);
@@ -63,7 +63,7 @@ export default function MenuPage() {
           <Link to="/print-menu" className="btn light"><PiPrinter size={18} aria-hidden="true" /> {t("Print")}</Link>
         </div>
       </PageHead>
-      {showQr && <QrModal path="/menu" title="Jhatpat Bites Menu QR" onClose={() => setShowQr(false)} />}
+      {showQr && <QrModal path="/menu" title={`${settings.name} menu QR`} onClose={() => setShowQr(false)} />}
 
       <div className="filter-bar">
         <div className="wrap">

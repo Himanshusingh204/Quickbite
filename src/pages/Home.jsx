@@ -4,6 +4,7 @@ import { api } from "../lib/api.js";
 import { PiQrCode, PiForkKnife, PiReceipt, PiCalendarCheck, PiHeart, PiPrinter, PiWarningCircle, PiUsersThree, PiBookOpenText, PiArrowRight, PiCaretLeft, PiCaretRight } from "react-icons/pi";
 import { Link } from "../lib/router.jsx";
 import { useApp } from "../store/AppStore.jsx";
+import { localize } from "../lib/place.js";
 import { fallback } from "../components/MenuCard.jsx";
 import { OpenBadge } from "../components/OpenBadge.jsx";
 import { Showcase } from "../components/Showcase.jsx";
@@ -110,7 +111,7 @@ export default function Home() {
         <div className="wrap hero-content" key={slide}>
           <OpenBadge />
           <h1>{current.title}</h1>
-          <p>{slide === 0 ? `Curries, tandoor, dosas and sweets in ${settings.address.split(",")[0]}, Jodhpur.` : current.sub}</p>
+          <p>{slide === 0 ? localize("Curries, tandoor, dosas and sweets in Sardarpura, Jodhpur.", settings) : localize(current.sub, settings)}</p>
           <div className="actions">
             <Link to={current.cta[0]} className="btn marigold"><PiBookOpenText aria-hidden="true" /> {current.cta[1]}</Link>
             <Link to="/contact" className="btn light"><PiCalendarCheck aria-hidden="true" /> Book a table</Link>

@@ -27,3 +27,7 @@ Thumbs.db
 
 # Flutter SDK, if unpacked here. It does not belong to this project.
 flutter/
+
+# Installer files offered on the Download page (large binaries)
+/downloads/*
+!/downloads/README.md
