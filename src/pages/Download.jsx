@@ -38,7 +38,7 @@ export default function Download() {
   const own = files.filter(f => device.files.test(f.name));
 
   useEffect(() => {
-    api("/downloads").then(setFiles).catch(() => setFiles([]));
+    api("/downloads").then(list => setFiles(Array.isArray(list) ? list : [])).catch(() => setFiles([]));
     // A code that says "localhost" would not open on a phone, so it is not shown
     api("/qr?path=/download").then(c => { if (!/\/\/(localhost|127\.)/.test(c.url)) setCode(c); }).catch(() => {});
   }, []);
